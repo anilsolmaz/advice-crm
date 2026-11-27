@@ -33,13 +33,15 @@ export default async function MarketingPage({ params }: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-gray-900">Toplu Bildirim & Pazarlama</h1>
+        <h1 className="text-xl font-bold text-gray-900">
+          Toplu Pazarlama (Aday / Lead Kampanyaları)
+        </h1>
         <p className="text-xs text-gray-500 mt-1">
-          Leadlerinize ve kayıtlı öğrencilerinize hedeflenmiş SMS veya E-posta kampanyaları gönderin.
+          Henüz kayıt olmamış potansiyel adaylara (leadlere) erken kayıt, bilgilendirme ve kampanya mesajları gönderin.
         </p>
       </div>
 
-      <BulkMarketingPanel initialProgram={program} />
+      <BulkMarketingPanel initialProgram={program} initialAudience="LEADS" />
     </div>
   );
 }

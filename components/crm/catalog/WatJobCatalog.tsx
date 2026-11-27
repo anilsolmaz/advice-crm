@@ -67,6 +67,7 @@ export interface WatJobRecord {
   filledPlacements: number;
   bonus: string | null;
   additionalInfo: string | null;
+  imageUrls?: string[];
   assignments?: WatJobAssignmentSerialized[];
 }
 
@@ -90,6 +91,8 @@ const GENDER_PREFS = ["Males and Females", "Females Only", "Males Only"];
 
 export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
   const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState<"JOBS" | "PLACEMENTS">("JOBS");
+  const [studentModalSearch, setStudentModalSearch] = useState("");
   const [sponsorFilter, setSponsorFilter] = useState<string>("ALL");
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
   const [selectedJob, setSelectedJob] = useState<WatJobRecord | null>(null);
@@ -125,6 +128,7 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
     numPlacements: 6,
     bonus: "$250 Sezon Sonu Tamamlama Bonusu",
     additionalInfo: "",
+    imageUrls: ["", "", ""],
   });
 
   const filtered = initialJobs.filter((j) => {
@@ -184,6 +188,122 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
 
   return (
     <div className="space-y-6">
+      {/* ── View Switcher (Job List vs Tüm İş Yerleşim Listesi) ─────────── */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+          <button
+            type="button"
+            onClick={() => setViewMode("JOBS")}
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
+              viewMode === "JOBS"
+                ? "bg-[#0f172a] text-white"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            Job List ({initialJobs.length} İş)
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("PLACEMENTS")}
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors ${
+              viewMode === "PLACEMENTS"
+                ? "bg-[#0f172a] text-white"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            Genel Öğrenci–İş Yerleşim Listesi (
+            {initialJobs.reduce((acc, j) => acc + (j.assignments?.length || 0), 0)})
+          </button>
+        </div>
+      </div>
+
+      {viewMode === "PLACEMENTS" ? (
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-100 p-4 flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                Tüm İşleri Kapsayan Genel Öğrenci Yerleşim Listesi
+              </h3>
+              <p className="text-xs text-slate-500">
+                Hangi işe hangi öğrencinin atandığı ve kabul/red durumlarının toplu görünümü.
+              </p>
+            </div>
+            <input
+              type="text"
+              placeholder="Öğrenci, iş veya sponsor ara…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-64 rounded-xl border border-slate-200 px-3 py-1.5 text-xs"
+            />
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 border-b border-slate-100 text-[10px] font-bold uppercase text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">Öğrenci</th>
+                  <th className="px-4 py-3">İş / Pozisyon</th>
+                  <th className="px-4 py-3">Sponsor</th>
+                  <th className="px-4 py-3">Lokasyon</th>
+                  <th className="px-4 py-3">Durum</th>
+                  <th className="px-4 py-3">Tarih</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {initialJobs
+                  .flatMap((j) =>
+                    (j.assignments || []).map((a) => ({ job: j, asg: a })),
+                  )
+                  .filter(({ job, asg }) => {
+                    const q = search.toLowerCase();
+                    if (!q) return true;
+                    return (
+                      asg.studentName.toLowerCase().includes(q) ||
+                      job.jobTitle.toLowerCase().includes(q) ||
+                      job.sponsor.toLowerCase().includes(q) ||
+                      job.location.toLowerCase().includes(q)
+                    );
+                  })
+                  .map(({ job, asg }) => (
+                    <tr key={asg.id} className="hover:bg-slate-50">
+                      <td className="px-4 py-2.5 font-bold text-slate-900">
+                        <a
+                          href={`/students/${asg.studentId}`}
+                          className="hover:text-blue-600 hover:underline"
+                        >
+                          {asg.studentName}
+                        </a>
+                      </td>
+                      <td className="px-4 py-2.5 font-semibold text-slate-800">
+                        {job.jobTitle}
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-600">{job.sponsor}</td>
+                      <td className="px-4 py-2.5 text-slate-600">{job.location}</td>
+                      <td className="px-4 py-2.5">
+                        {asg.status === "ACCEPTED" ? (
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                            ONAYLADI
+                          </span>
+                        ) : asg.status === "DECLINED" ? (
+                          <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800">
+                            REDDETTİ
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                            YANIT BEKLENİYOR
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-500">
+                        {formatDate(asg.createdAt)}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <>
       {/* ── Top Action & Filter Bar ──────────────────────────────────────── */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="relative min-w-[240px] flex-1">
@@ -699,6 +819,29 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
                     className="w-full rounded-xl border border-slate-200 p-3"
                   />
                 </div>
+
+                {/* İş Görselleri (2-3 Görsel URL) */}
+                <div className="sm:col-span-3 rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                  <label className="block font-bold text-slate-700">
+                    İş / Tesis Görselleri (2–3 Fotoğraf URL — Öğrenciye Fikir Verir)
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {[0, 1, 2].map((idx) => (
+                      <input
+                        key={idx}
+                        type="url"
+                        placeholder={`Görsel ${idx + 1} URL (https://...)`}
+                        value={(newJob.imageUrls || ["", "", ""])[idx] || ""}
+                        onChange={(e) => {
+                          const arr = [...(newJob.imageUrls || ["", "", ""])];
+                          arr[idx] = e.target.value;
+                          setNewJob({ ...newJob, imageUrls: arr });
+                        }}
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                      />
+                    ))}
+                  </div>
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
@@ -905,31 +1048,76 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
-                  <select
-                    value={selectedStudentId}
-                    onChange={(e) => setSelectedStudentId(e.target.value)}
-                    className="flex-1 min-w-[220px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-900"
-                  >
-                    <option value="">— Öğrenci Seçin —</option>
-                    {watStudents.map((st) => (
-                      <option key={st.id} value={st.id}>
-                        {st.fullName} ({st.email})
-                      </option>
+                {/* Job Images Gallery if present */}
+                {selectedJob.imageUrls && selectedJob.imageUrls.length > 0 && (
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {selectedJob.imageUrls.map((url, idx) => (
+                      <a
+                        key={idx}
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block overflow-hidden rounded-xl border border-slate-200 bg-slate-100 h-28"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={url}
+                          alt={`${selectedJob.jobTitle} görsel ${idx + 1}`}
+                          className="h-full w-full object-cover hover:scale-105 transition-transform"
+                        />
+                      </a>
                     ))}
-                  </select>
+                  </div>
+                )}
 
-                  <button
-                    type="button"
-                    disabled={isPending || !selectedStudentId}
-                    onClick={() => handleAssignLink(selectedJob.id)}
-                    className="flex items-center gap-2 rounded-xl bg-[#0f172a] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-50"
-                  >
-                    <Link2 className="h-4 w-4 text-sky-400" />
-                    {isPending
-                      ? "Link Üretiliyor…"
-                      : "Öğrenciye Özel İş Linki Üret & Gönder"}
-                  </button>
+                <div className="space-y-2.5">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={studentModalSearch}
+                      onChange={(e) => setStudentModalSearch(e.target.value)}
+                      placeholder="Öğrenci listesinde ara (isim veya e-posta)…"
+                      className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <select
+                      value={selectedStudentId}
+                      onChange={(e) => setSelectedStudentId(e.target.value)}
+                      className="flex-1 min-w-[220px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-900"
+                    >
+                      <option value="">— Öğrenci Seçin —</option>
+                      {watStudents
+                        .filter(
+                          (st) =>
+                            !studentModalSearch ||
+                            st.fullName
+                              .toLowerCase()
+                              .includes(studentModalSearch.toLowerCase()) ||
+                            st.email
+                              .toLowerCase()
+                              .includes(studentModalSearch.toLowerCase()),
+                        )
+                        .map((st) => (
+                          <option key={st.id} value={st.id}>
+                            {st.fullName} ({st.email})
+                          </option>
+                        ))}
+                    </select>
+
+                    <button
+                      type="button"
+                      disabled={isPending || !selectedStudentId}
+                      onClick={() => handleAssignLink(selectedJob.id)}
+                      className="flex items-center gap-2 rounded-xl bg-[#0f172a] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-50"
+                    >
+                      <Link2 className="h-4 w-4 text-sky-400" />
+                      {isPending
+                        ? "Link Üretiliyor…"
+                        : "Öğrenciye Özel İş Linki Üret & Gönder"}
+                    </button>
+                  </div>
                 </div>
 
                 {generatedLink && (
@@ -967,7 +1155,15 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
                       Bu İş İçin Gönderilen Öğrenci Linkleri &amp; Yanıt Durumu
                     </h5>
                     <div className="space-y-1.5">
-                      {selectedJob.assignments.map((asg) => (
+                      {selectedJob.assignments
+                        .filter(
+                          (asg) =>
+                            !studentModalSearch ||
+                            asg.studentName
+                              .toLowerCase()
+                              .includes(studentModalSearch.toLowerCase()),
+                        )
+                        .map((asg) => (
                         <div
                           key={asg.id}
                           className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white border border-slate-200 px-3.5 py-2"
@@ -1007,6 +1203,8 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

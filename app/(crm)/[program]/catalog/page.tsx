@@ -115,6 +115,7 @@ export default async function ProgramCatalogPage({ params }: Props) {
     filledPlacements: j.filledPlacements,
     bonus: j.bonus,
     additionalInfo: j.additionalInfo,
+    imageUrls: j.imageUrls || [],
     assignments: j.assignments.map((a) => ({
       id: a.id,
       studentId: a.studentId,
@@ -189,14 +190,18 @@ export default async function ProgramCatalogPage({ params }: Props) {
             <ProgramBadge program={programEnum} showIcon size="md" />
           </div>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0f172a]">
-            {title} — İş, Okul &amp; Kontenjan Havuzu
+            {isWat
+              ? `${title} — Job List`
+              : params.program === "language"
+              ? `${title} — Partner Okullarımız`
+              : `${title} — İş, Okul & Kontenjan Havuzu`}
           </h1>
           <p className="text-sm text-slate-500 mt-1">
             {isWat
-              ? "22 kriterli Work and Travel iş havuzu, yeni iş ekleme ve öğrenciye özel onay linki oluşturma merkezi."
+              ? "22 kriterli Work and Travel Job List, iş görselleri, öğrenci arama ve iş bazlı yerleşim takibi."
               : isSummer
               ? "Yaz okulu 6 adımlı grup rezervasyon (Booking & Allocation) sihirbazı."
-              : "Partner üniversite ve dil okulu havuzu, kontenjanlar ve komisyon oranları."}
+              : "Partner okullarımız, program seçenekleri ve komisyon oranları."}
           </p>
         </div>
       </div>

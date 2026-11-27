@@ -27,14 +27,14 @@ export default async function ProgramNotificationsPage({ params }: Props) {
           </div>
         )}
         <h1 className="text-2xl font-bold tracking-tight text-gray-900">
-          {title ? `${title} — ` : ""}Toplu Bildirim & Pazarlama
+          {title ? `${title} — ` : ""}Toplu Bildirim (Kayıtlı Öğrencilere Operasyonel Duyuru)
         </h1>
         <p className="text-sm text-gray-500 mt-1">
-          Bu programın leadlerine ve kayıtlı öğrencilerine hedeflenmiş SMS veya E-posta duyuruları iletin.
+          Kayıtlı öğrencilerinize DS-160, vize randevusu, evrak teslimi ve oryantasyon duyurularını tek seferde iletin.
         </p>
       </div>
 
-      <BulkMarketingPanel initialProgram={program} />
+      <BulkMarketingPanel initialProgram={program} initialAudience="STUDENTS" />
     </div>
   );
 }

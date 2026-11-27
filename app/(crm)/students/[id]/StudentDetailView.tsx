@@ -52,8 +52,17 @@ import {
   createStudentPaymentPlan,
   enrollExistingStudentInNewProgram,
 } from "@/actions/crm/students";
-import { createStudentJobLink } from "@/actions/crm/jobs";
+import { createStudentJobLink, createBulkStudentJobLinks } from "@/actions/crm/jobs";
 import { createAdvisorNote } from "@/actions/crm/notes";
+import {
+  sendDs160ReminderEmail,
+  sendDocumentReminderEmail,
+  sendPaymentReceiptEmail,
+} from "@/actions/crm/templates";
+import { CieeProfileTab } from "@/components/crm/students/wat/CieeProfileTab";
+import { WatVisaTab } from "@/components/crm/students/wat/WatVisaTab";
+import { WatContractPanel } from "@/components/crm/students/wat/WatContractPanel";
+import { Ds160PrintableModal } from "@/components/crm/students/wat/Ds160PrintableModal";
 import {
   createAcademicApplication,
   updateAcademicApplication,
@@ -103,19 +112,27 @@ export function StudentDetailView({
   availableWatJobs = [],
 }: Props) {
   const router = useRouter();
+  const isWatStudent = student.program === "WORK_AND_TRAVEL";
   const [activeTab, setActiveTab] = useState<
     | "personal"
+    | "visa"
     | "program"
     | "applications"
     | "payments"
     | "documents"
     | "notes"
     | "logs"
-  >("notes");
+  >(isWatStudent ? "personal" : "notes");
   const [isPending, startTransition] = useTransition();
   const [noteText, setNoteText] = useState("");
   const [noteTitle, setNoteTitle] = useState("Görüşme Notu");
   const [showEmailModal, setShowEmailModal] = useState(false);
+  const [showDs160Modal, setShowDs160Modal] = useState(false);
+  const [selectedBulkJobIds, setSelectedBulkJobIds] = useState<string[]>([]);
+  const [docReminderType, setDocReminderType] = useState<string>("TRANSCRIPT");
+  const [docReminderMsg, setDocReminderMsg] = useState<string | null>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [paymentToast, setPaymentToast] = useState<string | null>(null);
   const [showNewProgramModal, setShowNewProgramModal] = useState(false);
   const [newProgramForm, setNewProgramForm] = useState({
     program: "LANGUAGE_SCHOOL" as Program,
@@ -145,15 +162,55 @@ export function StudentDetailView({
   );
   const [watSavedMsg, setWatSavedMsg] = useState<string | null>(null);
 
-  // Advisor New Payment Plan State
+  // Advisor New Payment Plan State (with Pre-Registration Fee + Manual Custom Installments)
   const [showNewPaymentForm, setShowNewPaymentForm] = useState(false);
   const [newPaymentForm, setNewPaymentForm] = useState({
-    description: "Program Kayıt & Danışmanlık Bedeli",
-    totalAmount: "3200",
+    description: "Work & Travel Program Bedeli",
+    totalAmount: "3000",
+    preRegistrationFee: "750",
+    preRegistrationPaid: true,
     currency: "USD" as "USD" | "EUR" | "GBP" | "TRY",
     installmentCount: 3,
     firstDueDate: new Date().toISOString().slice(0, 10),
   });
+  const [customInstallments, setCustomInstallments] = useState<
+    { amount: string; dueDate: string }[]
+  >(() => {
+    const start = new Date();
+    return [0, 1, 2].map((i) => {
+      const d = new Date(start);
+      d.setMonth(d.getMonth() + i + 1);
+      return { amount: "750", dueDate: d.toISOString().slice(0, 10) };
+    });
+  });
+
+  function recalculateEqualInstallments(
+    totalStr: string,
+    preRegStr: string,
+    count: number,
+    firstDateStr: string,
+  ) {
+    const total = Number(totalStr) || 0;
+    const preReg = Math.max(0, Number(preRegStr) || 0);
+    const rem = Math.max(0, Math.round((total - preReg) * 100) / 100);
+    const safeCount = Math.max(1, Math.min(12, count || 1));
+    const per = Math.round((rem / safeCount) * 100) / 100;
+    const start = firstDateStr ? new Date(firstDateStr) : new Date();
+    setCustomInstallments(
+      Array.from({ length: safeCount }).map((_, idx) => {
+        const d = new Date(start);
+        d.setMonth(d.getMonth() + idx + (preReg > 0 ? 1 : 0));
+        const amt =
+          idx === safeCount - 1
+            ? Math.round((rem - per * (safeCount - 1)) * 100) / 100
+            : per;
+        return {
+          amount: String(amt),
+          dueDate: d.toISOString().slice(0, 10),
+        };
+      }),
+    );
+  }
 
   // Advisor Document Upload State
   const [advisorDocType, setAdvisorDocType] = useState("DS_2019");
@@ -680,23 +737,39 @@ export function StudentDetailView({
 
       {/* ── Tab Navigation ───────────────────────────────────────────────── */}
       <div className="flex flex-wrap border-b border-slate-200">
-        <button
-          onClick={() => setActiveTab("notes")}
-          className={cn(
-            "flex items-center gap-2 border-b-2 px-5 py-3 text-xs font-bold transition-colors",
-            activeTab === "notes"
-              ? "border-[#0f172a] text-[#0f172a]"
-              : "border-transparent text-slate-500 hover:text-slate-900",
-          )}
-        >
-          <MessageSquare className="h-4 w-4" />
-          Notlar &amp; İletişim ({notes?.length || 0})
-        </button>
+        {isWatStudent && (
+          <>
+            <button
+              onClick={() => setActiveTab("personal")}
+              className={cn(
+                "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
+                activeTab === "personal"
+                  ? "border-[#0f172a] text-[#0f172a]"
+                  : "border-transparent text-slate-500 hover:text-slate-900",
+              )}
+            >
+              <User className="h-4 w-4" />
+              Profil / Kimlik
+            </button>
+            <button
+              onClick={() => setActiveTab("visa")}
+              className={cn(
+                "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
+                activeTab === "visa"
+                  ? "border-[#0f172a] text-[#0f172a]"
+                  : "border-transparent text-slate-500 hover:text-slate-900",
+              )}
+            >
+              <Stamp className="h-4 w-4" />
+              Vize Detayları
+            </button>
+          </>
+        )}
 
         <button
           onClick={() => setActiveTab("program")}
           className={cn(
-            "flex items-center gap-2 border-b-2 px-5 py-3 text-xs font-bold transition-colors",
+            "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
             activeTab === "program"
               ? "border-[#0f172a] text-[#0f172a]"
               : "border-transparent text-slate-500 hover:text-slate-900",
@@ -706,36 +779,38 @@ export function StudentDetailView({
           Program Operasyonu &amp; Aşamalar
         </button>
 
-        <button
-          onClick={() => setActiveTab("applications")}
-          className={cn(
-            "flex items-center gap-2 border-b-2 px-5 py-3 text-xs font-bold transition-colors",
-            activeTab === "applications"
-              ? "border-[#0f172a] text-[#0f172a]"
-              : "border-transparent text-slate-500 hover:text-slate-900",
-          )}
-        >
-          <GraduationCap className="h-4 w-4" />
-          Başvuru Süreçleri ({applications.length})
-        </button>
+        {!isWatStudent && (
+          <button
+            onClick={() => setActiveTab("applications")}
+            className={cn(
+              "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
+              activeTab === "applications"
+                ? "border-[#0f172a] text-[#0f172a]"
+                : "border-transparent text-slate-500 hover:text-slate-900",
+            )}
+          >
+            <GraduationCap className="h-4 w-4" />
+            Başvuru Süreçleri ({applications.length})
+          </button>
+        )}
 
         <button
           onClick={() => setActiveTab("documents")}
           className={cn(
-            "flex items-center gap-2 border-b-2 px-5 py-3 text-xs font-bold transition-colors",
+            "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
             activeTab === "documents"
               ? "border-[#0f172a] text-[#0f172a]"
               : "border-transparent text-slate-500 hover:text-slate-900",
           )}
         >
           <FileText className="h-4 w-4" />
-          Belgeler &amp; Evrak ({documents?.length || 0})
+          Belgeler &amp; Sözleşme ({documents?.length || 0})
         </button>
 
         <button
           onClick={() => setActiveTab("payments")}
           className={cn(
-            "flex items-center gap-2 border-b-2 px-5 py-3 text-xs font-bold transition-colors",
+            "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
             activeTab === "payments"
               ? "border-[#0f172a] text-[#0f172a]"
               : "border-transparent text-slate-500 hover:text-slate-900",
@@ -746,31 +821,49 @@ export function StudentDetailView({
         </button>
 
         <button
-          onClick={() => setActiveTab("personal")}
+          onClick={() => setActiveTab("notes")}
           className={cn(
-            "flex items-center gap-2 border-b-2 px-5 py-3 text-xs font-bold transition-colors",
-            activeTab === "personal"
+            "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
+            activeTab === "notes"
               ? "border-[#0f172a] text-[#0f172a]"
               : "border-transparent text-slate-500 hover:text-slate-900",
           )}
         >
-          <User className="h-4 w-4" />
-          Profil, Kimlik &amp; Eğitim
+          <MessageSquare className="h-4 w-4" />
+          Notlar &amp; İletişim ({notes?.length || 0})
         </button>
+
+        {!isWatStudent && (
+          <button
+            onClick={() => setActiveTab("personal")}
+            className={cn(
+              "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
+              activeTab === "personal"
+                ? "border-[#0f172a] text-[#0f172a]"
+                : "border-transparent text-slate-500 hover:text-slate-900",
+            )}
+          >
+            <User className="h-4 w-4" />
+            Profil, Kimlik &amp; Eğitim
+          </button>
+        )}
 
         <button
           onClick={() => setActiveTab("logs")}
           className={cn(
-            "flex items-center gap-2 border-b-2 px-5 py-3 text-xs font-bold transition-colors",
+            "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
             activeTab === "logs"
               ? "border-[#0f172a] text-[#0f172a]"
               : "border-transparent text-slate-500 hover:text-slate-900",
           )}
         >
           <Clock className="h-4 w-4" />
-          İşlem Geçmişi &amp; Loglar ({student.activityLogs?.length || 0})
+          İşlem Geçmişi ({student.activityLogs?.length || 0})
         </button>
       </div>
+
+      {/* ── WAT VİZE DETAYLARI SEKME İÇERİĞİ ─────────────────────────────── */}
+      {activeTab === "visa" && isWatStudent && <WatVisaTab student={student} />}
 
       {/* ── 1. NOTLAR & İLETİŞİM SEKME İÇERİĞİ (Sol: Notlar, Sağ: Yeni Not & İletişim) ── */}
       {activeTab === "notes" && (
@@ -1069,10 +1162,10 @@ export function StudentDetailView({
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
                 <div>
                   <h3 className="text-base font-bold text-[#0f172a]">
-                    Work and Travel Operasyon, İş Linki, DS-160 &amp; Konaklama Komisyonu
+                    Work and Travel Operasyon, İş Linki &amp; DS-160
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Sponsor: {watDetail?.sponsorName || "AWA"} · DS-2019:{" "}
+                    Sponsor: {watDetail?.sponsorName || "Belirtilmedi"} · DS-2019:{" "}
                     {watDetail?.sponsorDsNumber || "Bekleniyor"} · SEVIS:{" "}
                     {watDetail?.sevisId || "Bekleniyor"}
                   </p>
@@ -1087,97 +1180,117 @@ export function StudentDetailView({
                     DS-2019 Geldi
                   </button>
                   <button
-                    onClick={() => handleAdvanceWat(6)}
-                    disabled={isPending}
+                    onClick={() => setActiveTab("visa")}
                     className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
                   >
-                    Vize Onaylandı
+                    Vize Detaylarına Git →
                   </button>
                 </div>
               </div>
 
-              {/* Son Teslim Tarihleri & DS-160 Durumu */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                <div className="rounded-xl border border-red-200 bg-red-50/40 p-4">
-                  <span className="text-[10px] font-bold uppercase text-red-700 block">
-                    Pasaport &amp; Vize Son Teslim Tarihleri
-                  </span>
-                  <p className="mt-1 font-bold text-slate-900">
-                    Pasaport Son Teslim:{" "}
-                    {watDetail?.passportDeadline
-                      ? formatDate(watDetail.passportDeadline)
-                      : "15 Mart 2026"}
-                  </p>
-                  <p className="font-bold text-red-700 mt-0.5">
-                    Vize Son Teslim:{" "}
-                    {watDetail?.visaDeadline
-                      ? formatDate(watDetail.visaDeadline)
-                      : "20 Nisan 2026"}
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4">
-                  <span className="text-[10px] font-bold uppercase text-blue-800 block">
-                    DS-160 Form Durumu
-                  </span>
-                  <div className="mt-1.5 flex items-center gap-1.5">
+              {/* Otomatik Aşama & DS-160 Kartları (Konaklama Satışı ve Son Teslim Tarihleri kaldırıldı) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 flex flex-col justify-between gap-2">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-indigo-800 block">
+                      Güncel Aşama (Otomatik Hesaplanır)
+                    </span>
                     {(() => {
-                      const dsStatus = formatDs160Status(watDetail?.ds160Status);
+                      const hasAcceptedJob =
+                        Boolean(watDetail?.employerName) ||
+                        jobAssignments.some((a: any) => a.status === "ACCEPTED");
+                      const autoStage =
+                        watDetail?.usArrivalDate
+                          ? "8. Amerika'ya Gidiş / Seyahat"
+                          : watDetail?.visaApproved || watDetail?.visaStatus === "VISA_APPROVED"
+                          ? "6. Vize Onaylandı → Seyahat Hazırlığı"
+                          : watDetail?.visaInterviewDate
+                          ? "5. Vize Randevusu Alındı"
+                          : watDetail?.sponsorDsNumber
+                          ? "4. DS-2019 Geldi → Vize Aşaması"
+                          : hasAcceptedJob
+                          ? "3. İş Yerleşimi Tamam → Vize / DS-2019 Aşaması"
+                          : jobAssignments.length > 0
+                          ? "2. İş Seçimi (Teklif Gönderildi)"
+                          : "1. Ön Kayıt & Profil Tamamlama";
                       return (
-                        <span
-                          className={cn(
-                            "inline-flex items-center rounded-lg border px-2.5 py-0.5 text-xs font-bold",
-                            dsStatus.badgeClass,
-                          )}
-                        >
-                          {dsStatus.label}
-                        </span>
+                        <p className="mt-1.5 text-sm font-extrabold text-[#0f172a]">
+                          {autoStage}
+                        </p>
                       );
                     })()}
                   </div>
-                  <p className="text-slate-600 mt-1 font-mono text-[11px]">
-                    Onay No: {watDetail?.ds160ConfirmationNo || "Henüz girilmedi"}
+                  <p className="text-[11px] text-slate-500">
+                    İş teklifi onayı, DS-2019 girişi ve vize durumu değiştikçe sistem aşamayı otomatik ilerletir.
                   </p>
                 </div>
 
-                {/* WAT Accommodation Sold & Commission (§4 & §8) */}
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2">
-                  <span className="text-[10px] font-bold uppercase text-emerald-800 block">
-                    WAT Konaklama Satışı &amp; Komisyon
-                  </span>
-                  <div className="flex items-center gap-3">
-                    <label className="flex items-center gap-1.5 font-bold text-slate-900">
-                      <input
-                        type="checkbox"
-                        checked={accSold}
-                        onChange={(e) => setAccSold(e.target.checked)}
-                      />
-                      <span>Konaklama Satıldı</span>
-                    </label>
-                    <input
-                      type="number"
-                      value={accComm}
-                      onChange={(e) => setAccComm(e.target.value)}
-                      className="w-24 rounded-lg border border-emerald-300 bg-white px-2 py-1 font-bold text-emerald-900"
-                      placeholder="$ Komisyon"
-                    />
+                <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 flex flex-col justify-between gap-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase text-blue-800 block">
+                        DS-160 Form Durumu
+                      </span>
+                      <div className="mt-1.5 flex items-center gap-1.5">
+                        {(() => {
+                          const dsStatus = formatDs160Status(watDetail?.ds160Status);
+                          return (
+                            <span
+                              className={cn(
+                                "inline-flex items-center rounded-lg border px-2.5 py-0.5 text-xs font-bold",
+                                dsStatus.badgeClass,
+                              )}
+                            >
+                              {dsStatus.label}
+                            </span>
+                          );
+                        })()}
+                      </div>
+                      <p className="text-slate-600 mt-1 font-mono text-[11px]">
+                        Onay No: {watDetail?.ds160ConfirmationNo || "Henüz girilmedi"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {(!watDetail?.ds160Status ||
+                      watDetail.ds160Status === "NOT_STARTED" ||
+                      watDetail.ds160Status === "IN_PROGRESS") && (
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => {
+                          startTransition(async () => {
+                            const res = await sendDs160ReminderEmail(student.id);
+                            if (res.success) {
+                              setWatSavedMsg(
+                                "Öğrenciye DS-160 doldurma hatırlatma e-postası gönderildi!",
+                              );
+                            }
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-amber-400"
+                      >
+                        <Mail className="h-3.5 w-3.5" />
+                        DS-160 Hatırlat (Mail)
+                      </button>
+                    )}
                     <button
                       type="button"
-                      disabled={isPending}
-                      onClick={handleSaveWatAccommodation}
-                      className="rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800"
+                      onClick={() => setShowDs160Modal(true)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#0f172a] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#1e3a8a]"
                     >
-                      Muhasebeye Yansıt
+                      <Printer className="h-3.5 w-3.5 text-sky-400" />
+                      DS-160 Form Görünümü / Yazdır
                     </button>
                   </div>
                 </div>
               </div>
 
-              {/* Editable WAT Placement, Visa & Stage Form */}
+              {/* Editable WAT Placement & DS-2019 Form */}
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3 text-xs">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-[#0f172a] uppercase tracking-wider">
-                    İş Yerleştirme, DS-2019, Vize &amp; Aşama Bilgilerini Düzenle
+                    Sponsor, İş Yerleştirme &amp; DS-2019 Bilgilerini Düzenle
                   </h4>
                   {watSavedMsg && (
                     <span className="font-bold text-emerald-700">
@@ -1186,29 +1299,7 @@ export function StudentDetailView({
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                  <div>
-                    <label className="mb-1 block font-semibold text-slate-600">
-                      Güncel Aşama (8 Adım)
-                    </label>
-                    <select
-                      value={watForm.currentStage}
-                      onChange={(e) =>
-                        setWatForm({ ...watForm, currentStage: e.target.value })
-                      }
-                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold"
-                    >
-                      <option value="PRE_REGISTRATION">1. Ön Kayıt</option>
-                      <option value="JOB_SELECTION">2. İş Seçimi</option>
-                      <option value="JOB_PLACEMENT">3. İş Yerleşimi</option>
-                      <option value="PAYMENT_COMPLETED">4. Ücret Tamamlandı</option>
-                      <option value="VISA_APPOINTMENT">5. Vize Randevusu</option>
-                      <option value="VISA_APPROVED">6. Vize Onayı</option>
-                      <option value="ORIENTATION">7. Oryantasyon</option>
-                      <option value="DEPARTURE">8. Amerika&apos;ya Gidiş</option>
-                    </select>
-                  </div>
-
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
                     <label className="mb-1 block font-semibold text-slate-600">
                       Sponsor Kuruluş
@@ -1392,48 +1483,80 @@ export function StudentDetailView({
 
               {/* Direct Job Assignment from WAT Job Pool */}
               <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h4 className="font-bold text-[#1e3a8a] flex items-center gap-1.5">
-                      <Link2 className="h-4 w-4" />
-                      İş Havuzundan Bu Öğrenciye Özel İş Teklifi Ata
-                    </h4>
-                    <p className="text-[11px] text-slate-500">
-                      Seçtiğiniz iş öğrencinin portalına düşer; öğrenci onayladığında işveren ve aşama otomatik güncellenir.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <select
-                      value={selectedJobPoolId}
-                      onChange={(e) => setSelectedJobPoolId(e.target.value)}
-                      className="rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
-                    >
-                      {availableWatJobs.map((j) => (
-                        <option key={j.id} value={j.id}>
-                          [{j.sponsor}] {j.jobTitle} ({j.location}) — ${j.hourlyWage}/saat
-                        </option>
-                      ))}
-                    </select>
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="font-bold text-[#1e3a8a] flex items-center gap-1.5">
+                        <Link2 className="h-4 w-4" />
+                        Job List&apos;ten Öğrenciye Çoklu İş Teklifi Gönder
+                      </h4>
+                      <p className="text-[11px] text-slate-500">
+                        Birden fazla iş seçip tek seferde öğrenci portalına gönderebilirsiniz. Öğrenci onayladığında işveren ve aşama otomatik güncellenir.
+                      </p>
+                    </div>
                     <button
                       type="button"
-                      disabled={isPending || !selectedJobPoolId}
+                      disabled={isPending || selectedBulkJobIds.length === 0}
                       onClick={() => {
                         startTransition(async () => {
-                          const res = await createStudentJobLink(
-                            selectedJobPoolId,
+                          const res = await createBulkStudentJobLinks(
+                            selectedBulkJobIds,
                             student.id,
                           );
                           if (res.success) {
+                            setSelectedBulkJobIds([]);
                             setWatSavedMsg(
-                              "İş teklifi öğrenci portalına tanımlandı ve bildirim gönderildi!",
+                              `${res.sentCount} adet iş teklifi tek seferde öğrenci portalına gönderildi!`,
                             );
+                            router.refresh();
                           }
                         });
                       }}
-                      className="rounded-xl bg-[#1e3a8a] px-4 py-2 text-xs font-bold text-white hover:bg-blue-800"
+                      className="rounded-xl bg-[#1e3a8a] px-4 py-2 text-xs font-bold text-white hover:bg-blue-800 disabled:opacity-40"
                     >
-                      Öğrenciye İş Teklifi Gönder
+                      Seçili İşleri Gönder ({selectedBulkJobIds.length})
                     </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
+                    {availableWatJobs.map((j) => {
+                      const checked = selectedBulkJobIds.includes(j.id);
+                      return (
+                        <label
+                          key={j.id}
+                          className={cn(
+                            "flex items-start gap-2 rounded-xl border p-2.5 cursor-pointer transition-colors",
+                            checked
+                              ? "border-blue-500 bg-blue-50/70"
+                              : "border-slate-200 bg-white hover:bg-slate-50",
+                          )}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              setSelectedBulkJobIds((prev) =>
+                                e.target.checked
+                                  ? [...prev, j.id]
+                                  : prev.filter((id) => id !== j.id),
+                              );
+                            }}
+                            className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                          />
+                          <div className="min-w-0 text-[11px]">
+                            <p className="font-bold text-slate-900 truncate">
+                              {j.jobTitle}
+                            </p>
+                            <p className="text-slate-500 truncate">
+                              {j.sponsor} · {j.location} ·{" "}
+                              <strong className="text-emerald-700">
+                                ${j.hourlyWage}/saat
+                              </strong>
+                            </p>
+                          </div>
+                        </label>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -2002,7 +2125,11 @@ export function StudentDetailView({
       )}
 
       {/* ── 3. PERSONAL & ACADEMIC PROFILE TAB (§6) ──────────────────────── */}
-      {activeTab === "personal" && (
+      {activeTab === "personal" && isWatStudent && (
+        <CieeProfileTab student={student} />
+      )}
+
+      {activeTab === "personal" && !isWatStudent && (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
             <h3 className="text-sm font-bold text-[#0f172a] flex items-center gap-2">
@@ -2131,130 +2258,245 @@ export function StudentDetailView({
             </div>
           </div>
 
-          {showNewPaymentForm && (
-            <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 space-y-3 text-xs">
-              <h4 className="font-bold text-[#1e3a8a]">
-                Öğrenci İçin Yeni Ödeme &amp; Taksit Planı Oluştur
-              </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-                <div className="sm:col-span-2">
-                  <label className="mb-1 block font-semibold text-slate-700">
-                    Açıklama
-                  </label>
-                  <input
-                    type="text"
-                    value={newPaymentForm.description}
-                    onChange={(e) =>
-                      setNewPaymentForm({
-                        ...newPaymentForm,
-                        description: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-semibold text-slate-700">
-                    Toplam Tutar
-                  </label>
-                  <input
-                    type="number"
-                    value={newPaymentForm.totalAmount}
-                    onChange={(e) =>
-                      setNewPaymentForm({
-                        ...newPaymentForm,
-                        totalAmount: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-bold"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-semibold text-slate-700">
-                    Döviz &amp; Taksit Sayısı
-                  </label>
-                  <div className="flex gap-1.5">
-                    <select
-                      value={newPaymentForm.currency}
+          {paymentToast && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800">
+              ✓ {paymentToast}
+            </div>
+          )}
+
+          {showNewPaymentForm && (() => {
+            const totalNum = Number(newPaymentForm.totalAmount) || 0;
+            const preRegNum = Math.max(0, Number(newPaymentForm.preRegistrationFee) || 0);
+            const remainingNum = Math.max(0, Math.round((totalNum - preRegNum) * 100) / 100);
+            const sumCustom = Math.round(
+              customInstallments.reduce((s, x) => s + (Number(x.amount) || 0), 0) * 100,
+            ) / 100;
+            const isMismatch = Math.abs(sumCustom - remainingNum) > 0.05;
+
+            return (
+              <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 space-y-4 text-xs">
+                <h4 className="font-bold text-[#1e3a8a]">
+                  Ön Kayıt &amp; Manuel Düzenlenebilir Taksit Planı Oluştur
+                </h4>
+
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block font-semibold text-slate-700">
+                      Açıklama
+                    </label>
+                    <input
+                      type="text"
+                      value={newPaymentForm.description}
                       onChange={(e) =>
-                        setNewPaymentForm({
-                          ...newPaymentForm,
-                          currency: e.target.value as any,
-                        })
+                        setNewPaymentForm({ ...newPaymentForm, description: e.target.value })
                       }
-                      className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-bold"
-                    >
-                      <option value="USD">USD</option>
-                      <option value="EUR">EUR</option>
-                      <option value="GBP">GBP</option>
-                      <option value="TRY">TRY</option>
-                    </select>
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">
+                      Toplam Program Bedeli
+                    </label>
+                    <div className="flex gap-1">
+                      <input
+                        type="number"
+                        value={newPaymentForm.totalAmount}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setNewPaymentForm({ ...newPaymentForm, totalAmount: v });
+                          recalculateEqualInstallments(
+                            v,
+                            newPaymentForm.preRegistrationFee,
+                            newPaymentForm.installmentCount,
+                            newPaymentForm.firstDueDate,
+                          );
+                        }}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-bold"
+                      />
+                      <select
+                        value={newPaymentForm.currency}
+                        onChange={(e) =>
+                          setNewPaymentForm({
+                            ...newPaymentForm,
+                            currency: e.target.value as any,
+                          })
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-bold"
+                      >
+                        <option value="USD">USD</option>
+                        <option value="EUR">EUR</option>
+                        <option value="GBP">GBP</option>
+                        <option value="TRY">TRY</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">
+                      Ön Kayıt Ücreti (Ayrı Satır)
+                    </label>
+                    <input
+                      type="number"
+                      value={newPaymentForm.preRegistrationFee}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setNewPaymentForm({ ...newPaymentForm, preRegistrationFee: v });
+                        recalculateEqualInstallments(
+                          newPaymentForm.totalAmount,
+                          v,
+                          newPaymentForm.installmentCount,
+                          newPaymentForm.firstDueDate,
+                        );
+                      }}
+                      className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 font-bold text-emerald-800"
+                    />
+                    <label className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-600">
+                      <input
+                        type="checkbox"
+                        checked={newPaymentForm.preRegistrationPaid}
+                        onChange={(e) =>
+                          setNewPaymentForm({
+                            ...newPaymentForm,
+                            preRegistrationPaid: e.target.checked,
+                          })
+                        }
+                      />
+                      Ön kayıt tahsil edildi
+                    </label>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-slate-700">
+                      Kalan Taksit Sayısı
+                    </label>
                     <input
                       type="number"
                       min={1}
                       max={12}
                       value={newPaymentForm.installmentCount}
-                      onChange={(e) =>
-                        setNewPaymentForm({
-                          ...newPaymentForm,
-                          installmentCount: Number(e.target.value),
-                        })
-                      }
-                      className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-center font-bold"
-                      title="Taksit Sayısı"
+                      onChange={(e) => {
+                        const cnt = Math.max(1, Math.min(12, Number(e.target.value) || 1));
+                        setNewPaymentForm({ ...newPaymentForm, installmentCount: cnt });
+                        recalculateEqualInstallments(
+                          newPaymentForm.totalAmount,
+                          newPaymentForm.preRegistrationFee,
+                          cnt,
+                          newPaymentForm.firstDueDate,
+                        );
+                      }}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-bold"
                     />
                   </div>
                 </div>
-                <div>
-                  <label className="mb-1 block font-semibold text-slate-700">
-                    İlk Taksit Vadesi
-                  </label>
-                  <input
-                    type="date"
-                    value={newPaymentForm.firstDueDate}
-                    onChange={(e) =>
-                      setNewPaymentForm({
-                        ...newPaymentForm,
-                        firstDueDate: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
-                  />
+
+                {/* Editable Individual Installments */}
+                <div className="rounded-xl bg-white border border-blue-100 p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-slate-700">
+                      Kalan Tutar ({remainingNum} {newPaymentForm.currency}) — Taksit Tutarlarını Elle Düzenleyebilirsiniz:
+                    </span>
+                    <span
+                      className={cn(
+                        "rounded-full px-2.5 py-0.5 text-[11px] font-bold",
+                        isMismatch
+                          ? "bg-rose-100 text-rose-700"
+                          : "bg-emerald-100 text-emerald-700",
+                      )}
+                    >
+                      Taksit Toplamı: {sumCustom} / {remainingNum} {newPaymentForm.currency}
+                    </span>
+                  </div>
+
+                  {isMismatch && (
+                    <p className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-1.5 text-[11px] font-bold text-rose-700">
+                      ⚠ Uyarı: Taksitlerin toplamı ({sumCustom} {newPaymentForm.currency}), kalan tutarla ({remainingNum} {newPaymentForm.currency}) eşleşmiyor! Fark:{" "}
+                      {Math.round((remainingNum - sumCustom) * 100) / 100} {newPaymentForm.currency}
+                    </p>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {customInstallments.map((ci, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-lg border border-slate-200 bg-slate-50 p-2 space-y-1.5"
+                      >
+                        <span className="text-[10px] font-bold uppercase text-slate-500">
+                          {idx + 1}. Taksit
+                        </span>
+                        <div className="flex gap-1.5">
+                          <input
+                            type="number"
+                            value={ci.amount}
+                            onChange={(e) => {
+                              const next = [...customInstallments];
+                              next[idx] = { ...next[idx], amount: e.target.value };
+                              setCustomInstallments(next);
+                            }}
+                            className="w-24 rounded-md border border-slate-200 bg-white px-2 py-1 font-bold text-slate-900"
+                          />
+                          <input
+                            type="date"
+                            value={ci.dueDate}
+                            onChange={(e) => {
+                              const next = [...customInstallments];
+                              next[idx] = { ...next[idx], dueDate: e.target.value };
+                              setCustomInstallments(next);
+                            }}
+                            className="flex-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-slate-700"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {paymentError && (
+                  <p className="text-xs font-bold text-rose-600">{paymentError}</p>
+                )}
+
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPaymentForm(false)}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-600"
+                  >
+                    İptal
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isPending || isMismatch}
+                    onClick={() => {
+                      setPaymentError(null);
+                      startTransition(async () => {
+                        const res = await createStudentPaymentPlan({
+                          studentId: student.id,
+                          description: newPaymentForm.description,
+                          totalAmount: totalNum,
+                          preRegistrationFee: preRegNum,
+                          preRegistrationPaid: newPaymentForm.preRegistrationPaid,
+                          currency: newPaymentForm.currency,
+                          installmentCount: customInstallments.length,
+                          firstDueDate: newPaymentForm.firstDueDate,
+                          customInstallments: customInstallments.map((c) => ({
+                            amount: Number(c.amount) || 0,
+                            dueDate: c.dueDate,
+                          })),
+                        });
+                        if (res.success) {
+                          setShowNewPaymentForm(false);
+                          setPaymentToast("Ön kayıt ve özel taksit planı oluşturuldu.");
+                          router.refresh();
+                        } else {
+                          setPaymentError(res.error);
+                        }
+                      });
+                    }}
+                    className="rounded-lg bg-[#0f172a] px-4 py-1.5 font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-40"
+                  >
+                    Ödeme Planını Oluştur
+                  </button>
                 </div>
               </div>
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowNewPaymentForm(false)}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-600"
-                >
-                  İptal
-                </button>
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => {
-                    startTransition(async () => {
-                      const res = await createStudentPaymentPlan({
-                        studentId: student.id,
-                        description: newPaymentForm.description,
-                        totalAmount: Number(newPaymentForm.totalAmount),
-                        currency: newPaymentForm.currency,
-                        installmentCount: newPaymentForm.installmentCount,
-                        firstDueDate: newPaymentForm.firstDueDate,
-                      });
-                      if (res.success) {
-                        setShowNewPaymentForm(false);
-                      }
-                    });
-                  }}
-                  className="rounded-lg bg-[#0f172a] px-4 py-1.5 font-bold text-white hover:bg-[#1e3a8a]"
-                >
-                  Ödeme Planını Oluştur
-                </button>
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {payments && payments.length > 0 ? (
             payments.map((payment: any) => (
@@ -2306,7 +2548,13 @@ export function StudentDetailView({
                       {payment.installments.map((inst: any) => (
                         <tr key={inst.id} className="hover:bg-slate-50/60">
                           <td className="px-4 py-3 font-bold text-slate-700">
-                            #{inst.sequence}
+                            {inst.notes === "Ön Kayıt Ücreti" ? (
+                              <span className="rounded bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
+                                Ön Kayıt
+                              </span>
+                            ) : (
+                              `#${inst.sequence}`
+                            )}
                           </td>
                           <td className="px-4 py-3 text-slate-600">
                             {formatDate(inst.dueDate)}
@@ -2353,22 +2601,48 @@ export function StudentDetailView({
                             )}
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <button
-                              onClick={() =>
-                                handleToggleInstallment(inst.id, inst.isPaid)
-                              }
-                              disabled={isPending}
-                              className={cn(
-                                "rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
-                                inst.isPaid
-                                  ? "border border-slate-200 text-slate-600 hover:bg-slate-100"
-                                  : "bg-emerald-600 text-white hover:bg-emerald-700",
+                            <div className="flex items-center justify-end gap-1.5">
+                              {inst.isPaid && (
+                                <button
+                                  type="button"
+                                  disabled={isPending}
+                                  onClick={() => {
+                                    startTransition(async () => {
+                                      const res = await sendPaymentReceiptEmail(
+                                        student.id,
+                                        inst.id,
+                                      );
+                                      if (res.success) {
+                                        setPaymentToast(
+                                          `Makbuz e-postası ${student.user.email} adresine gönderildi!`,
+                                        );
+                                        setTimeout(() => setPaymentToast(null), 3500);
+                                      }
+                                    });
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-100"
+                                >
+                                  <Mail className="h-3 w-3" />
+                                  Makbuzu Mail Gönder
+                                </button>
                               )}
-                            >
-                              {inst.isPaid
-                                ? "Ödenmedi Yap"
-                                : "Tahsilatı Onayla (Ödendi)"}
-                            </button>
+                              <button
+                                onClick={() =>
+                                  handleToggleInstallment(inst.id, inst.isPaid)
+                                }
+                                disabled={isPending}
+                                className={cn(
+                                  "rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
+                                  inst.isPaid
+                                    ? "border border-slate-200 text-slate-600 hover:bg-slate-100"
+                                    : "bg-emerald-600 text-white hover:bg-emerald-700",
+                                )}
+                              >
+                                {inst.isPaid
+                                  ? "Ödenmedi Yap"
+                                  : "Tahsilatı Onayla (Ödendi)"}
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -2396,6 +2670,60 @@ export function StudentDetailView({
               <p className="text-xs text-slate-500">
                 Öğrencinin yüklediği belgeleri onaylayabilir veya DS-2019, Job Offer, Sözleşme gibi belgeleri doğrudan yükleyebilirsiniz.
               </p>
+            </div>
+          </div>
+
+          {/* PandaDoc Online Contract Panel */}
+          <WatContractPanel
+            studentId={student.id}
+            studentName={student.user.fullName}
+            contracts={student.contracts || []}
+          />
+
+          {/* Per-Document One-Click Reminder Bar */}
+          <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-bold text-amber-900">
+                Öğrenciden Belirli Bir Belge İste:
+              </span>
+              <select
+                value={docReminderType}
+                onChange={(e) => setDocReminderType(e.target.value)}
+                className="rounded-lg border border-amber-200 bg-white px-3 py-1.5 font-semibold text-slate-800"
+              >
+                {Object.entries(DOCUMENT_TYPE_LABELS).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
+              {docReminderMsg && (
+                <span className="font-bold text-emerald-700">
+                  ✓ {docReminderMsg}
+                </span>
+              )}
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => {
+                  startTransition(async () => {
+                    const res = await sendDocumentReminderEmail(
+                      student.id,
+                      docReminderType as any,
+                    );
+                    if (res.success) {
+                      setDocReminderMsg("Belge hatırlatma e-postası ve bildirimi gönderildi!");
+                      setTimeout(() => setDocReminderMsg(null), 3500);
+                    }
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 font-bold text-slate-950 hover:bg-amber-400"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                Belge Bildirimi Gönder
+              </button>
             </div>
           </div>
 
@@ -2606,6 +2934,15 @@ export function StudentDetailView({
             </div>
           )}
         </div>
+      )}
+
+      {showDs160Modal && (
+        <Ds160PrintableModal
+          studentName={student.user.fullName}
+          confirmationNo={watDetail?.ds160ConfirmationNo}
+          ds160Data={(watDetail?.ds160Data as Record<string, any>) || null}
+          onClose={() => setShowDs160Modal(false)}
+        />
       )}
 
       {showEmailModal && (

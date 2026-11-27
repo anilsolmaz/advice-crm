@@ -5,7 +5,11 @@ import GroupsClient, { type GroupStudentRow } from "./GroupsClient";
 
 export const dynamic = "force-dynamic";
 
-export default async function GroupsPage() {
+export default async function GroupsPage({
+  searchParams,
+}: {
+  searchParams?: { program?: string };
+}) {
   await requireStaff();
 
   const rawStudents = await prisma.student.findMany({
@@ -32,9 +36,12 @@ export default async function GroupsPage() {
       s.summerCampDetail?.ukviLink || s.visaDetail?.ukviLink || null;
 
     const visaStatus =
-      s.summerCampDetail?.visaStatus ||
-      s.visaDetail?.decisionStatus ||
-      (s.watDetail?.visaApproved ? "APPROVED" : "PENDING");
+      s.program === "WORK_AND_TRAVEL"
+        ? s.watDetail?.visaStatus ||
+          (s.watDetail?.visaApproved ? "VISA_APPROVED" : "WAITING_APPOINTMENT")
+        : s.summerCampDetail?.visaStatus ||
+          s.visaDetail?.decisionStatus ||
+          "PENDING";
 
     const approvedDocs = s.documents.filter(
       (d) => d.verificationStatus === "APPROVED",
@@ -53,8 +60,7 @@ export default async function GroupsPage() {
       sponsor:
         s.watDetail?.sponsorName ||
         s.summerCampDetail?.campProvider ||
-        s.lead?.sponsor ||
-        "Advice",
+        "—",
       dateOfBirth: s.profile?.dateOfBirth
         ? s.profile.dateOfBirth.toISOString()
         : null,
@@ -66,7 +72,8 @@ export default async function GroupsPage() {
         s.visaDetail?.notes ||
         s.watDetail?.notes ||
         null,
-      city: s.profile?.city || s.lead?.city || "İstanbul",
+      city: s.watDetail?.visaCity || s.profile?.city || s.lead?.city || "İstanbul",
+      isGroupInterview: Boolean(s.watDetail?.isGroupInterview),
       visaStatus,
       totalDocs: s.documents.length,
       approvedDocs,
@@ -78,5 +85,7 @@ export default async function GroupsPage() {
     };
   });
 
-  return <GroupsClient rows={rows} />;
+  const initialMode = searchParams?.program === "summer" ? "SUMMER" : "WAT";
+
+  return <GroupsClient rows={rows} initialMode={initialMode} />;
 }

@@ -474,6 +474,10 @@ export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   STUDENT_CERTIFICATE: "Öğrenci Belgesi",
   DS_160_CONFIRMATION: "DS-160 Onay Sayfası",
   PAYMENT_RECEIPT: "Ödeme Dekontu",
+  CONSENT_FORM: "Muvafakatname (Noter)",
+  HEALTH_ALLERGY_FORM: "Sağlık & Alerji Formu",
+  TRAVEL_INSURANCE: "Seyahat Sigortası",
+  PHOTO_CONSENT: "Fotoğraf Paylaşım İzni",
   OTHER: "Diğer",
 } as const;
 

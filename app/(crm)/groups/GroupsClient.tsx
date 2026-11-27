@@ -28,18 +28,52 @@ export interface GroupStudentRow {
   appointmentDate: string | null;
   notes: string | null;
   city: string;
+  isGroupInterview?: boolean;
   visaStatus: string;
   totalDocs: number;
   approvedDocs: number;
   guardianPhone: string;
 }
 
-export default function GroupsClient({ rows }: { rows: GroupStudentRow[] }) {
+const WAT_VISA_LABELS: Record<string, string> = {
+  WAITING_APPOINTMENT: "Randevu Bekliyor",
+  APPOINTMENT_SCHEDULED: "Randevu Alındı",
+  VISA_APPROVED: "Vize Onaylandı",
+  VISA_DENIED: "Vize Reddedildi",
+  ADMIN_PROCESSING: "İdari İşlem (221g)",
+};
+
+export default function GroupsClient({
+  rows,
+  initialMode = "WAT",
+}: {
+  rows: GroupStudentRow[];
+  initialMode?: "WAT" | "SUMMER";
+}) {
+  const [viewMode, setViewMode] = useState<"WAT" | "SUMMER">(initialMode);
   const [groupFilter, setGroupFilter] = useState("ALL");
+  const [cityFilter, setCityFilter] = useState("ALL");
   const [search, setSearch] = useState("");
   const [onlyWarnings, setOnlyWarnings] = useState(false);
 
-  const groups = Array.from(new Set(rows.map((r) => r.groupName)));
+  const watRows = rows.filter((r) => r.program === "WORK_AND_TRAVEL");
+  const summerRows = rows.filter((r) => r.program !== "WORK_AND_TRAVEL");
+
+  const filteredWat = watRows.filter((r) => {
+    if (cityFilter !== "ALL" && r.city !== cityFilter) return false;
+    const q = search.toLowerCase();
+    if (
+      q &&
+      !r.fullName.toLowerCase().includes(q) &&
+      !r.sponsor.toLowerCase().includes(q) &&
+      !r.city.toLowerCase().includes(q)
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  const groups = Array.from(new Set(summerRows.map((r) => r.groupName)));
 
   function hasWarning(r: GroupStudentRow) {
     if (!r.passportNumber) return true;
@@ -53,7 +87,7 @@ export default function GroupsClient({ rows }: { rows: GroupStudentRow[] }) {
     return false;
   }
 
-  const filtered = rows.filter((r) => {
+  const filtered = summerRows.filter((r) => {
     if (groupFilter !== "ALL" && r.groupName !== groupFilter) return false;
     if (onlyWarnings && !hasWarning(r)) return false;
     const q = search.toLowerCase();
@@ -118,23 +152,150 @@ export default function GroupsClient({ rows }: { rows: GroupStudentRow[] }) {
         <div>
           <h1 className="text-2xl font-bold text-[#0f172a] flex items-center gap-2">
             <UsersRound className="h-6 w-6 text-[#1e3a8a]" />
-            Grup Görünümü &amp; UKVI / Vize Takip Tablosu
+            {viewMode === "WAT"
+              ? "Work & Travel — Grup Vize & Mülakat Takibi"
+              : "Yaz Okulları — Grup Görünümü & UKVI Takip Tablosu"}
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Yaz okulu grupları, UKVI vize başvuru linkleri, pasaport numaraları, randevu tarihleri ve veli iletişim bilgileri.
+            {viewMode === "WAT"
+              ? "WAT öğrencilerinin sponsor, mülakat tarihi, randevu şehri (Ankara / İstanbul), grup mülakatı ve vize durumu listesi."
+              : "Yaz okulu grupları, UKVI vize başvuru linkleri, pasaport numaraları, randevu tarihleri ve veli iletişim bilgileri."}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={exportCsv}
-          className="flex items-center gap-2 rounded-xl bg-[#0f172a] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#1e3a8a]"
-        >
-          <Download className="h-4 w-4 text-sky-400" />
-          Excel / CSV Dışa Aktar
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+            <button
+              type="button"
+              onClick={() => setViewMode("WAT")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                viewMode === "WAT"
+                  ? "bg-[#0f172a] text-white"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Work &amp; Travel ({watRows.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("SUMMER")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                viewMode === "SUMMER"
+                  ? "bg-[#0f172a] text-white"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Yaz Okulu / UKVI ({summerRows.length})
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={exportCsv}
+            className="flex items-center gap-2 rounded-xl bg-[#0f172a] px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#1e3a8a]"
+          >
+            <Download className="h-4 w-4 text-sky-400" />
+            CSV Dışa Aktar
+          </button>
+        </div>
       </div>
 
+      {viewMode === "WAT" ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Öğrenci adı, sponsor veya şehir ara…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-xs sm:text-sm"
+              />
+            </div>
+            <select
+              value={cityFilter}
+              onChange={(e) => setCityFilter(e.target.value)}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700"
+            >
+              <option value="ALL">Tüm Konsolosluk Şehirleri</option>
+              <option value="İstanbul">İstanbul</option>
+              <option value="Ankara">Ankara</option>
+            </select>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-100 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3">Öğrenci</th>
+                    <th className="px-4 py-3">Sponsor</th>
+                    <th className="px-4 py-3">Mülakat Tarihi</th>
+                    <th className="px-4 py-3">Randevu Şehri</th>
+                    <th className="px-4 py-3">Grup Mülakatı</th>
+                    <th className="px-4 py-3">Vize Durumu</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredWat.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-10 text-center text-slate-400">
+                        Kayıtlı Work &amp; Travel öğrencisi bulunamadı.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredWat.map((r) => (
+                      <tr key={r.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3 font-bold text-slate-900">
+                          <Link
+                            href={`/students/${r.id}`}
+                            className="hover:text-blue-600 hover:underline"
+                          >
+                            {r.fullName}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-indigo-700">
+                          {r.sponsor}
+                        </td>
+                        <td className="px-4 py-3 font-mono text-slate-700">
+                          {r.appointmentDate ? formatDate(r.appointmentDate) : "Belirlenmedi"}
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-slate-800">
+                          {r.city}
+                        </td>
+                        <td className="px-4 py-3">
+                          {r.isGroupInterview ? (
+                            <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[10px] font-bold text-blue-700">
+                              Evet (Grup)
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">Bireysel</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                              r.visaStatus === "VISA_APPROVED"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : r.visaStatus === "VISA_DENIED"
+                                ? "bg-rose-100 text-rose-800"
+                                : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            {WAT_VISA_LABELS[r.visaStatus] || r.visaStatus}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="relative flex-1 min-w-[220px]">
@@ -296,6 +457,8 @@ export default function GroupsClient({ rows }: { rows: GroupStudentRow[] }) {
           </table>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

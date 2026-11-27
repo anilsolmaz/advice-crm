@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { loginAction } from "@/lib/auth/actions";
 import type { ActionResult } from "@/lib/auth/actions";
-import { DemoLoginWidget } from "@/components/auth/DemoLoginWidget";
 
 const DESTINATIONS = [
   {
@@ -359,13 +358,14 @@ export default function StudentLoginPage() {
         </div>
       </div>
 
-      {/* Discrete Dev-Only Demo Login Floating Pill (Remove before production) */}
-      <DemoLoginWidget
-        onSelectAccount={(demoEmail, demoPass) => {
-          setEmail(demoEmail);
-          setPassword(demoPass);
-        }}
-      />
+      <div className="relative z-10 mt-4 text-center">
+        <Link
+          href="/kurumsal-giris"
+          className="text-xs font-medium text-slate-500 hover:text-[#1e3a8a] hover:underline"
+        >
+          Danışman &amp; Kurumsal Panel Girişi →
+        </Link>
+      </div>
     </div>
   );
 }

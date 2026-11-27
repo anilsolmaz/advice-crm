@@ -9,6 +9,7 @@ import { LEAD_STATUS_LABELS, PROGRAM_LABELS } from "@/types/crm";
 
 interface Props {
   initialProgram?: Program;
+  initialAudience?: "LEADS" | "STUDENTS";
 }
 
 const TEMPLATE_VARIABLES = [
@@ -18,8 +19,11 @@ const TEMPLATE_VARIABLES = [
   { tag: "{Kalan_Bakiye}", label: "Kalan Borç Tutarı" },
 ];
 
-export function BulkMarketingPanel({ initialProgram }: Props) {
-  const [audience, setAudience] = useState<"LEADS" | "STUDENTS">("LEADS");
+export function BulkMarketingPanel({
+  initialProgram,
+  initialAudience = "LEADS",
+}: Props) {
+  const [audience, setAudience] = useState<"LEADS" | "STUDENTS">(initialAudience);
   const [selectedProgram, setSelectedProgram] = useState<Program | undefined>(initialProgram);
   const [leadStatus, setLeadStatus] = useState<LeadStatus | "ALL">("ALL");
   const [channel, setChannel] = useState<"SMS" | "EMAIL" | "BOTH">("SMS");

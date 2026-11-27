@@ -26,7 +26,7 @@ export async function submitProfileChangeForApproval(
   // Verify that the student record belongs to the authenticated user
   const student = await prisma.student.findUnique({
     where: { id: studentId },
-    select: { id: true, userId: true },
+    select: { id: true, userId: true, advisorId: true },
   });
 
   if (!student || student.userId !== user.id) {
@@ -39,6 +39,131 @@ export async function submitProfileChangeForApproval(
   if (changedFields.length === 0) {
     return { success: false, error: "Herhangi bir değişiklik tespit edilmedi." };
   }
+
+  // Real-time sync: immediately mirror student-entered profile & WAT info into CRM
+  // while keeping an activity log + advisor notification for visibility.
+  if (entityType === "STUDENT_PROFILE" || entityType === "PASSPORT_DETAILS" || entityType === "EMERGENCY_CONTACT") {
+    const allowedProfileKeys = [
+      "nationalId",
+      "dateOfBirth",
+      "placeOfBirth",
+      "nationality",
+      "gender",
+      "maritalStatus",
+      "motherName",
+      "fatherName",
+      "addressLine1",
+      "addressLine2",
+      "city",
+      "district",
+      "postalCode",
+      "country",
+      "emergencyContactName",
+      "emergencyContactRelationship",
+      "emergencyContactPhone",
+      "passportNumber",
+      "passportIssueDate",
+      "passportExpiry",
+      "passportCountry",
+      "highSchoolName",
+      "universityName",
+      "universityGpa",
+      "fieldOfStudy",
+      "academicLevel",
+      "workExperience",
+      "preferences",
+    ];
+    const profilePatch: Record<string, any> = {};
+    for (const k of allowedProfileKeys) {
+      if (k in newData) {
+        const val = newData[k];
+        if (
+          (k === "dateOfBirth" || k === "passportIssueDate" || k === "passportExpiry") &&
+          typeof val === "string" &&
+          val
+        ) {
+          profilePatch[k] = new Date(val);
+        } else if (k === "universityGpa" && val !== null && val !== "") {
+          profilePatch[k] = Number(val);
+        } else {
+          profilePatch[k] = val;
+        }
+      }
+    }
+
+    if (Object.keys(profilePatch).length > 0) {
+      await prisma.studentProfile.upsert({
+        where: { studentId: student.id },
+        update: profilePatch,
+        create: {
+          studentId: student.id,
+          nationalId: (profilePatch.nationalId as string) || "",
+          dateOfBirth: (profilePatch.dateOfBirth as Date) || new Date("2002-01-01"),
+          placeOfBirth: (profilePatch.placeOfBirth as string) || "",
+          ...profilePatch,
+        },
+      });
+    }
+  } else if (entityType === "WAT_DETAIL") {
+    const allowedWatKeys = [
+      "englishLevel",
+      "canSwim",
+      "smokes",
+      "hasDriversLicense",
+      "visitedUsBefore",
+      "previousVisaRefusal",
+      "previousUsEmployer",
+      "jobStartDate",
+      "jobEndDate",
+    ];
+    const watPatch: Record<string, any> = {};
+    for (const k of allowedWatKeys) {
+      if (k in newData) {
+        const val = newData[k];
+        if ((k === "jobStartDate" || k === "jobEndDate") && typeof val === "string" && val) {
+          watPatch[k] = new Date(val);
+        } else {
+          watPatch[k] = val;
+        }
+      }
+    }
+    if (Object.keys(watPatch).length > 0) {
+      await prisma.watDetail.upsert({
+        where: { studentId: student.id },
+        update: watPatch,
+        create: { studentId: student.id, ...watPatch },
+      });
+    }
+  }
+
+  // Log activity and notify assigned advisor
+  await prisma.activityLog.create({
+    data: {
+      studentId: student.id,
+      actorId: user.id,
+      actorName: user.fullName,
+      actorRole: user.role,
+      actionType: "PROFILE_UPDATED",
+      title: "Öğrenci portalından profil bilgileri güncellendi",
+      description: `Güncellenen alan sayısı: ${changedFields.length}`,
+    },
+  });
+
+  if (student.advisorId) {
+    await prisma.notification.create({
+      data: {
+        userId: student.advisorId,
+        type: "NEW_LEAD",
+        title: `${user.fullName} profilini güncelledi`,
+        message: `Öğrenci portalından ${changedFields.length} alan güncellendi ve CRM'e anlık yansıdı.`,
+        linkUrl: `/students/${student.id}`,
+      },
+    });
+  }
+
+  revalidatePath(`/students/${student.id}`);
+  revalidatePath("/wat/students");
+  revalidatePath("/students");
 
   // Check if there is already a pending approval for this entity to prevent duplicate noise
   const existingPending = await prisma.pendingApproval.findFirst({

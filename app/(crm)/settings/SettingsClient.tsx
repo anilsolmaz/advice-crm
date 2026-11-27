@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useTransition, useEffect } from "react";
+import Link from "next/link";
 import { useFormState, useFormStatus } from "react-dom";
 import {
   UserPlus,
@@ -182,6 +183,13 @@ export default function SettingsClient({ initialUsers, customRoles = [], current
           <ClipboardList className="h-4 w-4" />
           Canlıya Geçiş Kontrol Listesi
         </button>
+        <Link
+          href="/settings/templates"
+          className="ml-auto flex items-center gap-1.5 rounded-xl bg-blue-50 border border-blue-200 px-3.5 py-1.5 text-xs font-bold text-[#1e3a8a] hover:bg-blue-100 transition-colors"
+        >
+          <Mail className="h-3.5 w-3.5" />
+          Otomatik E-Posta Şablonları →
+        </Link>
       </div>
 
       {/* ── TAB 1: USERS ─────────────────────────────────────────────────── */}

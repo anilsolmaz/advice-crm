@@ -79,6 +79,28 @@ export async function createAdvisorNote(
   });
 
   revalidatePath(`/students/${studentId}`);
+
+  // Also send email notification to @mentioned staff members
+  if (mentionedUsers.length > 0) {
+    try {
+      const { sendNotification } = await import(
+        "@/lib/notifications/notificationEngine"
+      );
+      await Promise.all(
+        mentionedUsers.map((u) =>
+          sendNotification({
+            to: { name: u.fullName, email: u.email },
+            subject: `${advisor.fullName} sizi bir öğrenci notunda etiketledi (${student?.user.fullName || "Öğrenci"})`,
+            content: `${advisor.fullName}, ${student?.user.fullName || "Öğrenci"} kaydındaki notta sizden bahsetti:\n\n"${note}"\n\nKaydı görüntülemek için Advice CRM öğrenci profilini açabilirsiniz.`,
+            channel: "EMAIL",
+          }),
+        ),
+      );
+    } catch (err) {
+      console.error("[Mention Email Error]:", err);
+    }
+  }
+
   return { success: true };
 }
 

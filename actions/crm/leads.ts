@@ -483,14 +483,23 @@ export async function convertLeadToStudent(
         })
       : null;
 
+    const activeWatSeason =
+      lead.program === "WORK_AND_TRAVEL"
+        ? await tx.season.findFirst({
+            where: { program: "WORK_AND_TRAVEL", isActive: true },
+            orderBy: [{ isDefault: "desc" }, { year: "desc" }],
+          })
+        : null;
+
     const student = await tx.student.create({
       data: {
         userId: authUserId,
         leadId: lead.id,
         advisorId: lead.advisorId || advisor.id,
         program: lead.program,
-        termYear: currentYear,
-        enrollmentLabel: `${programNameMap[lead.program]} ${currentYear}`,
+        termYear: activeWatSeason?.year ?? currentYear,
+        seasonId: activeWatSeason?.id ?? null,
+        enrollmentLabel: `${programNameMap[lead.program]} ${activeWatSeason?.year ?? currentYear}`,
         isActive: true,
       },
     });
@@ -583,8 +592,38 @@ export async function convertLeadToStudent(
     });
   });
 
+  // Automatic Welcome Email from editable EmailTemplate (especially for WAT)
+  if (!normalizedEmail.includes("@advice.internal")) {
+    try {
+      const { sendTemplatedEmail } = await import(
+        "@/lib/notifications/emailTemplates"
+      );
+      const portalUrl = process.env.NEXT_PUBLIC_APP_URL
+        ? `${process.env.NEXT_PUBLIC_APP_URL}/login`
+        : "https://portal.adviceyed.com/login";
+      await sendTemplatedEmail({
+        templateKey: "WAT_WELCOME",
+        to: {
+          name: lead.fullName,
+          email: normalizedEmail,
+          phone: lead.phone !== "Belirtilmedi" ? lead.phone : undefined,
+        },
+        vars: {
+          fullName: lead.fullName,
+          season: String(currentYear),
+          portalUrl,
+          email: normalizedEmail,
+          advisorName: advisor.fullName,
+        },
+      });
+    } catch (err) {
+      console.error("[Auto Welcome Email Error]:", err);
+    }
+  }
+
   revalidatePath("/leads");
   revalidatePath("/students");
+  revalidatePath("/wat/students");
   revalidatePath("/anasayfa");
   revalidatePath("/programim");
   return { success: true };

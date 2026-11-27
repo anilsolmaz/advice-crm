@@ -20,7 +20,18 @@ export interface LogActivityParams {
     | "STAGE_UPDATED"
     | "LEAD_CONVERTED"
     | "DS160_SUBMITTED"
-    | "PROFILE_UPDATED";
+    | "PROFILE_UPDATED"
+    | "CONTRACT_SENT"
+    | "CONTRACT_SIGNED"
+    | "UKVI_UPDATED"
+    | "PII_VIEWED"
+    | "TASK_CREATED"
+    | "TASK_COMPLETED"
+    | "PROVIDER_DISCUSSION_LOGGED"
+    | "SUMMER_REG_CREATED"
+    | "FORM_SUBMITTED"
+    | "SEASON_TRANSFERRED"
+    | (string & {});
   title: string;
   description?: string | null;
   metadata?: Record<string, any> | null;

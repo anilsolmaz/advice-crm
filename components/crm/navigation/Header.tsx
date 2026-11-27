@@ -24,6 +24,7 @@ import {
   type StagedApprovalItem,
 } from "@/components/crm/approvals/PendingApprovalsDrawer";
 import { NewLeadModal } from "@/components/crm/leads/NewLeadModal";
+import { GlobalSearchTrigger } from "@/components/crm/navigation/GlobalSearchModal";
 
 const PATH_LABELS: Record<string, string> = {
   dashboard: "Genel Bakış",
@@ -37,6 +38,13 @@ const PATH_LABELS: Record<string, string> = {
   notifications: "Bildirimler",
   approvals: "Onay Kuyruğu",
   settings: "Ayarlar & Yetkiler",
+  templates: "E-Posta Şablonları",
+  reports: "Raporlama & Excel",
+  "information-hub": "Information Hub",
+  v2: "Başvuru Listesi (v2)",
+  workspace: "Operasyon Merkezi",
+  ledger: "Çift Taraflı Defter (Faz 1)",
+  hr: "Ekip Performans & İK",
   users: "Kullanıcılar",
   profile: "Profil",
   wat: "Work & Travel",
@@ -122,6 +130,7 @@ export default function Header({
 
         {/* Right actions */}
         <div className="flex items-center gap-3">
+          <GlobalSearchTrigger />
           {user.role !== "ACCOUNTING" && (
             <button
               type="button"

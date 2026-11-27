@@ -60,21 +60,25 @@ jobs:
             echo "🚀 Canlı Dağıtım Başlatıldı: $(date)"
             cd /home/opc/advice-crm
 
-            echo "📦 1/4: Kodlar GitHub'dan çekiliyor..."
+            echo "📦 1/5: Kodlar GitHub'dan çekiliyor..."
             git fetch origin main
             git reset --hard origin/main
 
-            echo "🗄️ 2/4: Prisma Client & Veritabanı şeması güncelleniyor..."
-            npx prisma generate
-            npx prisma db push --accept-data-loss --skip-generate
+            echo "📚 2/5: Bağımlılıklar güncelleniyor (exceljs vb.)..."
+            npm install --no-audit --no-fund
 
-            echo "⚡ 3/4: Hazır Next.js derlemesi (.next) çıkartılıyor..."
+            echo "🗄️ 3/5: Prisma Client, Veritabanı şeması ve v2 başlangıç verileri güncelleniyor..."
+            npx prisma generate
+            npx prisma db push --skip-generate
+            npx tsx prisma/seed-v2.ts || true
+
+            echo "⚡ 4/5: Hazır Next.js derlemesi (.next) çıkartılıyor..."
             pm2 stop advice-crm || true
             rm -rf .next
             tar -xzf next_build.tar.gz
             rm -f next_build.tar.gz
 
-            echo "🔄 4/4: PM2 servisi başlatılıyor..."
+            echo "🔄 5/5: PM2 servisi başlatılıyor..."
             pm2 restart advice-crm || pm2 start npm --name "advice-crm" -- start
             pm2 save
 

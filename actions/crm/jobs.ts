@@ -36,6 +36,7 @@ export interface WatJobInput {
   numPlacements?: number | string;
   bonus?: string;
   additionalInfo?: string;
+  imageUrls?: string[];
 }
 
 export async function createWatJob(input: WatJobInput): Promise<JobActionResult> {
@@ -79,6 +80,7 @@ export async function createWatJob(input: WatJobInput): Promise<JobActionResult>
       numPlacements: Number(input.numPlacements) || 1,
       bonus: input.bonus || null,
       additionalInfo: input.additionalInfo || null,
+      imageUrls: (input.imageUrls || []).filter((u) => !!u && u.trim().length > 0).slice(0, 3),
       isActive: true,
     },
   });
@@ -340,4 +342,74 @@ export async function respondToJobOffer(
   revalidatePath("/anasayfa");
   revalidatePath("/programim");
   return { success: true };
+}
+
+
+// ── 6. Bulk Send Multiple Job Offers to a Student in One Click ───────────────
+
+export async function createBulkStudentJobLinks(
+  jobIds: string[],
+  studentId: string,
+): Promise<{ success: boolean; sentCount?: number; error?: string }> {
+  const advisor = await requireStaff();
+  const uniqueIds = Array.from(new Set(jobIds.filter(Boolean)));
+  if (uniqueIds.length === 0) {
+    return { success: false, error: "En az bir iş seçmelisiniz." };
+  }
+
+  const [jobs, student] = await Promise.all([
+    prisma.watJob.findMany({ where: { id: { in: uniqueIds } } }),
+    prisma.student.findUnique({ where: { id: studentId }, include: { user: true } }),
+  ]);
+
+  if (!student) return { success: false, error: "Öğrenci bulunamadı." };
+  if (jobs.length === 0) return { success: false, error: "Seçili iş ilanları bulunamadı." };
+
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + 14);
+
+  await prisma.$transaction(
+    jobs.flatMap((job) => {
+      const shareToken = crypto.randomBytes(16).toString("hex");
+      return [
+        prisma.watJobAssignment.create({
+          data: {
+            jobId: job.id,
+            studentId,
+            assignedById: advisor.id,
+            shareToken,
+            status: "SENT",
+            expiresAt,
+          },
+        }),
+        prisma.notification.create({
+          data: {
+            userId: student.userId,
+            type: "JOB_RESPONSE",
+            title: "Yeni WAT İş Teklifi Atandı!",
+            message: `${job.sponsor} · ${job.jobTitle} (${job.location}) iş teklifini inceleyip onaylayabilirsiniz.`,
+            linkUrl: `/job-offer/${shareToken}`,
+          },
+        }),
+      ];
+    }),
+  );
+
+  await prisma.activityLog.create({
+    data: {
+      studentId,
+      actorId: advisor.id,
+      actorName: advisor.fullName,
+      actorRole: advisor.role,
+      actionType: "JOB_OFFER_SENT",
+      title: `Toplu İş Teklifi Gönderildi (${jobs.length} İş)`,
+      description: jobs.map((j) => `${j.jobTitle} (${j.location})`).join(" · "),
+    },
+  });
+
+  revalidatePath("/wat/catalog");
+  revalidatePath(`/students/${studentId}`);
+  revalidatePath("/anasayfa");
+  revalidatePath("/programim");
+  return { success: true, sentCount: jobs.length };
 }

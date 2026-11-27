@@ -606,35 +606,97 @@ export async function createStudentPaymentPlan(params: {
   currency: "USD" | "EUR" | "GBP" | "TRY";
   installmentCount: number;
   firstDueDate: string;
+  preRegistrationFee?: number;
+  preRegistrationPaid?: boolean;
+  customInstallments?: { amount: number; dueDate: string; notes?: string }[];
 }): Promise<StudentActionState> {
   const advisor = await requireStaff();
 
-  const count = Math.max(1, Math.min(12, Number(params.installmentCount) || 1));
   const total = Number(params.totalAmount) || 0;
+  const preReg = Math.max(0, Number(params.preRegistrationFee) || 0);
   if (total <= 0) {
     return { success: false, error: "Geçerli bir toplam tutar giriniz." };
   }
+  if (preReg > total) {
+    return { success: false, error: "Ön kayıt ücreti toplam tutardan büyük olamaz." };
+  }
 
-  const perInstallment = Math.round((total / count) * 100) / 100;
-  const start = params.firstDueDate
-    ? new Date(params.firstDueDate)
-    : new Date();
+  const remaining = Math.round((total - preReg) * 100) / 100;
+  const start = params.firstDueDate ? new Date(params.firstDueDate) : new Date();
 
-  const installmentsData = Array.from({ length: count }).map((_, idx) => {
-    const due = new Date(start);
-    due.setMonth(due.getMonth() + idx);
-    const amount =
-      idx === count - 1
-        ? Math.round((total - perInstallment * (count - 1)) * 100) / 100
-        : perInstallment;
-    return {
-      sequence: idx + 1,
-      amount,
+  const installmentsData: Array<{
+    sequence: number;
+    amount: number;
+    currency: "USD" | "EUR" | "GBP" | "TRY";
+    dueDate: Date;
+    isPaid: boolean;
+    paidAt?: Date | null;
+    paidAmount?: number | null;
+    status: string;
+    notes?: string;
+  }> = [];
+
+  let seq = 1;
+  if (preReg > 0) {
+    const isPaid = Boolean(params.preRegistrationPaid);
+    installmentsData.push({
+      sequence: seq++,
+      amount: preReg,
       currency: params.currency,
-      dueDate: due,
-      isPaid: false,
-    };
-  });
+      dueDate: start,
+      isPaid,
+      paidAt: isPaid ? new Date() : null,
+      paidAmount: isPaid ? preReg : null,
+      status: isPaid ? "PAID" : "PENDING",
+      notes: "Ön Kayıt Ücreti",
+    });
+  }
+
+  if (params.customInstallments && params.customInstallments.length > 0) {
+    const sumCustom =
+      Math.round(
+        params.customInstallments.reduce((s, x) => s + (Number(x.amount) || 0), 0) * 100,
+      ) / 100;
+    if (Math.abs(sumCustom - remaining) > 0.05) {
+      return {
+        success: false,
+        error: `Taksitlerin toplamı (${sumCustom} ${params.currency}) kalan tutarla (${remaining} ${params.currency}) eşleşmiyor!`,
+      };
+    }
+    for (const item of params.customInstallments) {
+      installmentsData.push({
+        sequence: seq++,
+        amount: Number(item.amount),
+        currency: params.currency,
+        dueDate: item.dueDate ? new Date(item.dueDate) : start,
+        isPaid: false,
+        status: "PENDING",
+        notes: item.notes || undefined,
+      });
+    }
+  } else if (remaining > 0) {
+    const count = Math.max(1, Math.min(12, Number(params.installmentCount) || 1));
+    const perInstallment = Math.round((remaining / count) * 100) / 100;
+    for (let idx = 0; idx < count; idx++) {
+      const due = new Date(start);
+      due.setMonth(due.getMonth() + idx + (preReg > 0 ? 1 : 0));
+      const amount =
+        idx === count - 1
+          ? Math.round((remaining - perInstallment * (count - 1)) * 100) / 100
+          : perInstallment;
+      installmentsData.push({
+        sequence: seq++,
+        amount,
+        currency: params.currency,
+        dueDate: due,
+        isPaid: false,
+        status: "PENDING",
+      });
+    }
+  }
+
+  const allPaid = installmentsData.every((i) => i.isPaid);
+  const anyPaid = installmentsData.some((i) => i.isPaid);
 
   await prisma.payment.create({
     data: {
@@ -642,7 +704,7 @@ export async function createStudentPaymentPlan(params: {
       description: params.description || "Program Danışmanlık & Kayıt Bedeli",
       totalAmount: total,
       currency: params.currency,
-      status: "PENDING",
+      status: allPaid ? "PAID" : anyPaid ? "PARTIALLY_PAID" : "PENDING",
       dueDate: start,
       installments: {
         create: installmentsData,
@@ -657,7 +719,7 @@ export async function createStudentPaymentPlan(params: {
       actorName: advisor.fullName,
       actorRole: advisor.role,
       actionType: "PAYMENT_PLAN_CREATED",
-      title: `Yeni Ödeme Planı Oluşturuldu: ${total} ${params.currency} (${count} Taksit)`,
+      title: `Yeni Ödeme Planı Oluşturuldu: ${total} ${params.currency} (${installmentsData.length} Kalem)`,
       description: params.description || "Program Danışmanlık & Kayıt Bedeli",
     },
   });
@@ -665,6 +727,204 @@ export async function createStudentPaymentPlan(params: {
   revalidatePath(`/students/${params.studentId}`);
   revalidatePath("/odemelerim");
   revalidatePath("/accounting");
+  return { success: true };
+}
+
+// ── updateWatVisaDetails (WAT Vize Detayları sekmesi) ────────────────────────
+
+export async function updateWatVisaDetails(
+  studentId: string,
+  input: {
+    visaStatus: string;
+    visaInterviewDate?: string | null;
+    secondVisaInterviewDate?: string | null;
+    thirdVisaInterviewDate?: string | null;
+    isGroupInterview: boolean;
+    visaCity?: string | null;
+  },
+): Promise<StudentActionState> {
+  const staff = await requireStaff();
+
+  const isApproved = input.visaStatus === "VISA_APPROVED";
+  const now = new Date();
+
+  const current = await prisma.watDetail.findUnique({ where: { studentId } });
+  let nextStage = current?.currentStage || "PRE_REGISTRATION";
+  if (isApproved) {
+    nextStage = "VISA_APPROVED";
+  } else if (input.visaInterviewDate) {
+    nextStage = "VISA_APPOINTMENT";
+  }
+
+  await prisma.watDetail.upsert({
+    where: { studentId },
+    update: {
+      visaStatus: input.visaStatus,
+      visaApproved: isApproved,
+      visaInterviewDate: input.visaInterviewDate ? new Date(input.visaInterviewDate) : null,
+      secondVisaInterviewDate: input.secondVisaInterviewDate
+        ? new Date(input.secondVisaInterviewDate)
+        : null,
+      thirdVisaInterviewDate: input.thirdVisaInterviewDate
+        ? new Date(input.thirdVisaInterviewDate)
+        : null,
+      isGroupInterview: input.isGroupInterview,
+      visaCity: input.visaCity || null,
+      visaLastModifiedBy: staff.fullName,
+      visaLastModifiedAt: now,
+      currentStage: nextStage,
+    },
+    create: {
+      studentId,
+      visaStatus: input.visaStatus,
+      visaApproved: isApproved,
+      visaInterviewDate: input.visaInterviewDate ? new Date(input.visaInterviewDate) : null,
+      secondVisaInterviewDate: input.secondVisaInterviewDate
+        ? new Date(input.secondVisaInterviewDate)
+        : null,
+      thirdVisaInterviewDate: input.thirdVisaInterviewDate
+        ? new Date(input.thirdVisaInterviewDate)
+        : null,
+      isGroupInterview: input.isGroupInterview,
+      visaCity: input.visaCity || null,
+      visaLastModifiedBy: staff.fullName,
+      visaLastModifiedAt: now,
+      currentStage: nextStage,
+    },
+  });
+
+  await prisma.activityLog.create({
+    data: {
+      studentId,
+      actorId: staff.id,
+      actorName: staff.fullName,
+      actorRole: staff.role,
+      actionType: "STAGE_UPDATED",
+      title: `Vize Detayları Güncellendi (${input.visaStatus})`,
+      description: `${input.visaCity || "Şehir belirtilmedi"} · ${input.isGroupInterview ? "Grup Mülakatı" : "Bireysel Mülakat"}`,
+    },
+  });
+
+  revalidatePath(`/students/${studentId}`);
+  revalidatePath("/groups");
+  revalidatePath("/wat/reports");
+  revalidatePath("/programim");
+  return { success: true };
+}
+
+// ── updateStudentAvatar (Advisor uploads student photo) ──────────────────────
+
+export async function updateStudentAvatar(
+  studentId: string,
+  avatarUrl: string,
+): Promise<StudentActionState> {
+  const staff = await requireStaff();
+  const student = await prisma.student.findUnique({
+    where: { id: studentId },
+    select: { userId: true },
+  });
+  if (!student) return { success: false, error: "Öğrenci bulunamadı." };
+
+  await prisma.user.update({
+    where: { id: student.userId },
+    data: { avatarUrl },
+  });
+
+  await prisma.activityLog.create({
+    data: {
+      studentId,
+      actorId: staff.id,
+      actorName: staff.fullName,
+      actorRole: staff.role,
+      actionType: "PROFILE_UPDATED",
+      title: "Öğrenci profil fotoğrafı güncellendi",
+    },
+  });
+
+  revalidatePath(`/students/${studentId}`);
+  revalidatePath(`/students/${studentId}/cv`);
+  return { success: true };
+}
+
+// ── updateWatCieeSection (Advisor edits CIEE Personal / Contact / Edu / Program)
+
+export async function updateWatCieeSection(
+  studentId: string,
+  payload: {
+    user?: { fullName?: string; phone?: string };
+    profile?: Record<string, any>;
+    wat?: Record<string, any>;
+  },
+): Promise<StudentActionState> {
+  const staff = await requireStaff();
+  const student = await prisma.student.findUnique({
+    where: { id: studentId },
+    select: { id: true, userId: true },
+  });
+  if (!student) return { success: false, error: "Öğrenci bulunamadı." };
+
+  if (payload.user) {
+    await prisma.user.update({
+      where: { id: student.userId },
+      data: {
+        ...(payload.user.fullName ? { fullName: payload.user.fullName } : {}),
+        ...(payload.user.phone !== undefined ? { phone: payload.user.phone } : {}),
+      },
+    });
+  }
+
+  if (payload.profile) {
+    const p = { ...payload.profile };
+    for (const df of ["dateOfBirth", "passportIssueDate", "passportExpiry"]) {
+      if (df in p) {
+        p[df] = p[df] ? new Date(p[df]) : null;
+      }
+    }
+    if ("universityGpa" in p) {
+      p.universityGpa = p.universityGpa !== "" && p.universityGpa !== null ? Number(p.universityGpa) : null;
+    }
+    await prisma.studentProfile.upsert({
+      where: { studentId },
+      update: p,
+      create: {
+        studentId,
+        nationalId: (p.nationalId as string) || "",
+        dateOfBirth: (p.dateOfBirth as Date) || new Date("2002-01-01"),
+        placeOfBirth: (p.placeOfBirth as string) || "",
+        ...p,
+      },
+    });
+  }
+
+  if (payload.wat) {
+    const w = { ...payload.wat };
+    for (const df of ["jobStartDate", "jobEndDate", "usArrivalDate", "usDepartureDate"]) {
+      if (df in w) {
+        w[df] = w[df] ? new Date(w[df]) : null;
+      }
+    }
+    await prisma.watDetail.upsert({
+      where: { studentId },
+      update: w,
+      create: { studentId, ...w },
+    });
+  }
+
+  await prisma.activityLog.create({
+    data: {
+      studentId,
+      actorId: staff.id,
+      actorName: staff.fullName,
+      actorRole: staff.role,
+      actionType: "PROFILE_UPDATED",
+      title: "Danışman profil / program bilgilerini güncelledi",
+    },
+  });
+
+  revalidatePath(`/students/${studentId}`);
+  revalidatePath(`/students/${studentId}/cv`);
+  revalidatePath("/wat/students");
+  revalidatePath("/wat/reports");
   return { success: true };
 }
 

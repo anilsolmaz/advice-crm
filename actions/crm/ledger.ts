@@ -1,0 +1,286 @@
+// actions/crm/ledger.ts
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/prisma";
+import { requireAccounting } from "@/lib/auth/session";
+import type { Currency } from "@prisma/client";
+
+async function assertPeriodUnlocked(date: Date) {
+  const year = date.getFullYear();
+  const month = date.getMonth() + 1;
+  const lock = await prisma.accountingPeriodLock.findUnique({
+    where: { year_month: { year, month } },
+  });
+  if (lock?.isLocked) {
+    throw new Error(
+      `${month.toString().padStart(2, "0")}/${year} dönemi kilitlidir. Yeni kayıt veya iptal yapılamaz.`,
+    );
+  }
+}
+
+export async function createFinancialAccount(input: {
+  name: string;
+  type: "BANK" | "CASH" | "CREDIT_CARD" | "LOAN" | "PERSONNEL_ADVANCE";
+  bankName?: string;
+  iban?: string;
+  currency: Currency;
+  creditLimit?: number | null;
+  statementDay?: number | null;
+  dueDay?: number | null;
+}) {
+  await requireAccounting();
+  if (!input.name.trim()) return { success: false, error: "Hesap adı zorunludur." };
+
+  await prisma.financialAccount.create({
+    data: {
+      name: input.name.trim(),
+      type: input.type,
+      bankName: input.bankName?.trim() || null,
+      iban: input.iban?.trim() || null,
+      currency: input.currency || "TRY",
+      creditLimit: input.creditLimit ? Number(input.creditLimit) : null,
+      statementDay: input.statementDay ? Number(input.statementDay) : null,
+      dueDay: input.dueDay ? Number(input.dueDay) : null,
+    },
+  });
+
+  revalidatePath("/accounting/ledger");
+  return { success: true };
+}
+
+export async function createLedgerEntry(input: {
+  kind: "QUICK_EXPENSE" | "DEFERRED_COLLECTION" | "EARNED_INCOME" | "PASS_THROUGH" | "COMMISSION";
+  description: string;
+  amount: number;
+  currency: Currency;
+  exchangeRate?: number;
+  accountId: string;
+  departmentId?: string | null;
+  studentId?: string | null;
+  transactionDate?: string;
+  notes?: string;
+}) {
+  const staff = await requireAccounting();
+  const amount = Number(input.amount);
+  if (!input.description.trim() || !amount || amount <= 0 || !input.accountId) {
+    return { success: false, error: "Açıklama, hesap ve pozitif tutar zorunludur." };
+  }
+
+  const txDate = input.transactionDate ? new Date(input.transactionDate) : new Date();
+  try {
+    await assertPeriodUnlocked(txDate);
+  } catch (err) {
+    return { success: false, error: (err as Error).message };
+  }
+
+  const account = await prisma.financialAccount.findUnique({
+    where: { id: input.accountId },
+  });
+  if (!account) return { success: false, error: "Hesap bulunamadı." };
+
+  const assetCode = account.type === "CASH" ? "CASH" : "BANK";
+  const isExpense = input.kind === "QUICK_EXPENSE";
+  const counterCode =
+    input.kind === "QUICK_EXPENSE"
+      ? "EXPENSE"
+      : input.kind === "DEFERRED_COLLECTION"
+        ? "DEFERRED_REVENUE"
+        : input.kind === "PASS_THROUGH"
+          ? "PASS_THROUGH"
+          : "EARNED_REVENUE";
+
+  const referenceType =
+    input.kind === "QUICK_EXPENSE"
+      ? "EXPENSE"
+      : input.kind === "COMMISSION"
+        ? "COMMISSION_INVOICE"
+        : "INSTALLMENT";
+
+  await prisma.ledgerTransaction.create({
+    data: {
+      transactionDate: txDate,
+      description: input.description.trim(),
+      departmentId: input.departmentId || null,
+      studentId: input.studentId || null,
+      referenceType,
+      currency: input.currency || account.currency,
+      exchangeRate: input.exchangeRate ? Number(input.exchangeRate) : 1,
+      status: "POSTED",
+      createdById: staff.id,
+      lines: {
+        create: isExpense
+          ? [
+              {
+                accountCode: "EXPENSE",
+                direction: "DEBIT",
+                amount,
+                currency: input.currency || account.currency,
+                notes: input.notes?.trim() || null,
+              },
+              {
+                accountId: account.id,
+                accountCode: assetCode,
+                direction: "CREDIT",
+                amount,
+                currency: input.currency || account.currency,
+                notes: input.notes?.trim() || null,
+              },
+            ]
+          : [
+              {
+                accountId: account.id,
+                accountCode: assetCode,
+                direction: "DEBIT",
+                amount,
+                currency: input.currency || account.currency,
+                notes: input.notes?.trim() || null,
+              },
+              {
+                accountCode: counterCode,
+                direction: "CREDIT",
+                amount,
+                currency: input.currency || account.currency,
+                isDeferredRevenue: input.kind === "DEFERRED_COLLECTION",
+                notes:
+                  input.kind === "PASS_THROUGH"
+                    ? `${input.notes ? input.notes + " · " : ""}Aktarılan tutar (gelir sayılmaz)`
+                    : input.notes?.trim() || null,
+              },
+            ],
+      },
+    },
+  });
+
+  revalidatePath("/accounting/ledger");
+  return { success: true };
+}
+
+// Recognize Deferred Revenue -> Earned Revenue (Kazanılmamış -> Kazanılmış gelir geçişi)
+export async function recognizeDeferredRevenue(transactionId: string) {
+  const staff = await requireAccounting();
+  const original = await prisma.ledgerTransaction.findUnique({
+    where: { id: transactionId },
+    include: { lines: true },
+  });
+  if (!original || original.status === "VOIDED") {
+    return { success: false, error: "Geçerli bir hareket bulunamadı." };
+  }
+
+  const deferredLine = original.lines.find(
+    (l) => l.accountCode === "DEFERRED_REVENUE" && l.direction === "CREDIT",
+  );
+  if (!deferredLine) {
+    return { success: false, error: "Bu harekette kazanılmamış gelir satırı yok." };
+  }
+
+  const now = new Date();
+  try {
+    await assertPeriodUnlocked(now);
+  } catch (err) {
+    return { success: false, error: (err as Error).message };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.ledgerLine.update({
+      where: { id: deferredLine.id },
+      data: { isDeferredRevenue: false },
+    });
+
+    await tx.ledgerTransaction.create({
+      data: {
+        transactionDate: now,
+        description: `Gelir Tahakkuku (Kazanılmış): ${original.description}`,
+        departmentId: original.departmentId,
+        studentId: original.studentId,
+        referenceType: "REVENUE_RECOGNITION",
+        referenceId: original.id,
+        currency: original.currency,
+        exchangeRate: original.exchangeRate,
+        status: "POSTED",
+        createdById: staff.id,
+        lines: {
+          create: [
+            {
+              accountCode: "DEFERRED_REVENUE",
+              direction: "DEBIT",
+              amount: deferredLine.amount,
+              currency: original.currency,
+            },
+            {
+              accountCode: "EARNED_REVENUE",
+              direction: "CREDIT",
+              amount: deferredLine.amount,
+              currency: original.currency,
+            },
+          ],
+        },
+      },
+    });
+  });
+
+  revalidatePath("/accounting/ledger");
+  return { success: true };
+}
+
+// Void instead of delete (Silme yerine iptal kaydı)
+export async function voidLedgerTransaction(transactionId: string, voidReason: string) {
+  await requireAccounting();
+  if (!voidReason.trim()) {
+    return { success: false, error: "İptal sebebi yazılması zorunludur." };
+  }
+
+  const txRecord = await prisma.ledgerTransaction.findUnique({
+    where: { id: transactionId },
+  });
+  if (!txRecord) return { success: false, error: "Kayıt bulunamadı." };
+  if (txRecord.status === "VOIDED") {
+    return { success: false, error: "Bu kayıt zaten iptal edilmiş." };
+  }
+
+  try {
+    await assertPeriodUnlocked(txRecord.transactionDate);
+  } catch (err) {
+    return { success: false, error: (err as Error).message };
+  }
+
+  await prisma.ledgerTransaction.update({
+    where: { id: transactionId },
+    data: {
+      status: "VOIDED",
+      voidReason: voidReason.trim(),
+    },
+  });
+
+  revalidatePath("/accounting/ledger");
+  return { success: true };
+}
+
+export async function toggleAccountingPeriodLock(input: {
+  year: number;
+  month: number;
+  lock: boolean;
+  notes?: string;
+}) {
+  const staff = await requireAccounting();
+  await prisma.accountingPeriodLock.upsert({
+    where: { year_month: { year: input.year, month: input.month } },
+    create: {
+      year: input.year,
+      month: input.month,
+      isLocked: input.lock,
+      lockedById: staff.id,
+      lockedAt: new Date(),
+      notes: input.notes?.trim() || null,
+    },
+    update: {
+      isLocked: input.lock,
+      lockedById: staff.id,
+      lockedAt: new Date(),
+      notes: input.notes?.trim() || null,
+    },
+  });
+
+  revalidatePath("/accounting/ledger");
+  return { success: true };
+}

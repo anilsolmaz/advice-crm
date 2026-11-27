@@ -49,6 +49,9 @@ export default async function StudentDetailPage({ params }: Props) {
         documents: {
           orderBy: { createdAt: "desc" },
         },
+        contracts: {
+          orderBy: { createdAt: "desc" },
+        },
         payments: {
           include: {
             installments: {

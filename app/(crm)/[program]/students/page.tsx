@@ -32,45 +32,53 @@ export default async function ProgramStudentsPage({ params }: Props) {
     ...(isAdvisor ? { advisorId: user.id } : {}),
   };
 
-  const students = await prisma.student.findMany({
-    where: whereClause,
-    include: {
-      user: true,
-      advisor: {
-        select: {
-          id: true,
-          fullName: true,
-        },
-      },
-      profile: true,
-      watDetail: true,
-      academyDetail: true,
-      languageDetail: true,
-      summerCampDetail: true,
-      visaDetail: true,
-      documents: true,
-      advisorNotes: {
-        include: {
-          author: {
-            select: {
-              fullName: true,
-            },
+  const [students, seasons] = await Promise.all([
+    prisma.student.findMany({
+      where: whereClause,
+      include: {
+        user: true,
+        advisor: {
+          select: {
+            id: true,
+            fullName: true,
           },
         },
-        orderBy: {
-          createdAt: "desc",
+        profile: true,
+        watDetail: true,
+        academyDetail: true,
+        languageDetail: true,
+        summerCampDetail: true,
+        visaDetail: true,
+        documents: true,
+        advisorNotes: {
+          include: {
+            author: {
+              select: {
+                fullName: true,
+              },
+            },
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+        },
+        payments: {
+          include: {
+            installments: true,
+          },
         },
       },
-      payments: {
-        include: {
-          installments: true,
-        },
+      orderBy: {
+        createdAt: "desc",
       },
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
+    }),
+    programEnum === "WORK_AND_TRAVEL"
+      ? prisma.season.findMany({
+          where: { program: "WORK_AND_TRAVEL", isActive: true },
+          orderBy: { year: "desc" },
+        })
+      : Promise.resolve([]),
+  ]);
 
   const totalCount = students.length;
   const activeCount = students.filter((s) => s.isActive).length;
@@ -99,6 +107,8 @@ export default async function ProgramStudentsPage({ params }: Props) {
       email: s.user.email,
       phone: s.user.phone,
       program: s.program,
+      termYear: s.termYear,
+      enrollmentLabel: s.enrollmentLabel,
       isActive: s.isActive,
       advisorName: s.advisor?.fullName ?? null,
       universityName: s.profile?.universityName ?? null,
@@ -137,57 +147,44 @@ export default async function ProgramStudentsPage({ params }: Props) {
   const title = PROGRAM_TITLES[params.program] || PROGRAM_LABELS[programEnum];
 
   return (
-    <div className="space-y-6">
-      {/* ── Page Header ─────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <ProgramBadge program={programEnum} showIcon size="md" />
-          </div>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-900">
+    <div className="space-y-4">
+      {/* ── Minimal Compact Header (Focus on Table per WAT P1.3) ────────── */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <ProgramBadge program={programEnum} showIcon size="md" />
+          <h1 className="text-lg font-bold tracking-tight text-gray-900">
             {title} — Kayıtlı Öğrenciler
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Bu programa kesin kayıt yaptırmış öğrencilerin operasyonel takip ve evrak listesi.
-          </p>
-        </div>
-      </div>
-
-      {/* ── Metric Cards ────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Kayıtlı Öğrenci</span>
-            <span className="rounded-lg bg-blue-50 p-2 text-blue-600">
-              <Users className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 text-2xl font-bold text-gray-900">{totalCount}</p>
         </div>
 
-        <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Aktif Süreç</span>
-            <span className="rounded-lg bg-emerald-50 p-2 text-emerald-600">
-              <CheckCircle2 className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 text-2xl font-bold text-gray-900">{activeCount}</p>
-        </div>
-
-        <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Profili Tamamlanan</span>
-            <span className="rounded-lg bg-purple-50 p-2 text-purple-600">
-              <FileText className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 text-2xl font-bold text-gray-900">{withProfileCount}</p>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700 shadow-2xs">
+            <Users className="h-3.5 w-3.5 text-blue-600" />
+            Toplam: <strong>{totalCount}</strong>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1 font-semibold text-emerald-800">
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+            Aktif: <strong>{activeCount}</strong>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50/70 px-2.5 py-1 font-semibold text-purple-800">
+            <FileText className="h-3.5 w-3.5 text-purple-600" />
+            Profil Tamam: <strong>{withProfileCount}</strong>
+          </span>
         </div>
       </div>
 
       {/* ── Table Section ───────────────────────────────────────────────── */}
-      <StudentTable students={tableData} programFilter={programEnum} />
+      <StudentTable
+        students={tableData}
+        programFilter={programEnum}
+        seasons={seasons.map((s) => ({
+          id: s.id,
+          name: s.name,
+          year: s.year,
+          isDefault: s.isDefault,
+        }))}
+        isAdmin={user.role === "ADMIN"}
+      />
     </div>
   );
 }

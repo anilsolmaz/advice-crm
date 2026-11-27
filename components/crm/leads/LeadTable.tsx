@@ -287,20 +287,6 @@ export function LeadTable({
             </select>
           )}
 
-          {/* Sponsor Filter */}
-          <select
-            value={sponsorFilter}
-            onChange={(e) => setSponsorFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-          >
-            <option value="ALL">Tüm Sponsorlar</option>
-            {sponsors.map((sp) => (
-              <option key={sp} value={sp}>
-                {sp}
-              </option>
-            ))}
-          </select>
-
           {/* Kaynak Filter */}
           <select
             value={sourceFilter}
@@ -465,15 +451,10 @@ export function LeadTable({
                     </div>
                   </td>
 
-                  {/* Program & Sponsor */}
+                  {/* Program & Vize */}
                   <td className="px-4 py-3">
                     <ProgramBadge program={lead.program} showIcon />
                     <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500">
-                      {lead.sponsor && (
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-700">
-                          {lead.sponsor}
-                        </span>
-                      )}
                       {lead.visaStatus && (
                         <span className="rounded bg-blue-50 px-1.5 py-0.5 font-medium text-blue-700">
                           Vize: {lead.visaStatus}
