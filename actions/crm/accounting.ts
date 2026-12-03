@@ -3,7 +3,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireStaff, requireAccounting } from "@/lib/auth/session";
+import { requireAccounting, hasAccountingAccess } from "@/lib/auth/session";
 import type { Currency } from "@prisma/client";
 
 export type AccountingActionResult =
@@ -83,7 +83,10 @@ export async function recordWatAccommodationSale(
   commissionAmount: number | string,
   notes?: string,
 ): Promise<AccountingActionResult> {
-  const user = await requireStaff();
+  const user = await requireAccounting();
+  if (!hasAccountingAccess(user)) {
+    return { success: false, error: "Konaklama komisyonu muhasebe kaydı için muhasebe yetkisi gereklidir." };
+  }
 
   const student = await prisma.student.findUnique({
     where: { id: studentId },
@@ -107,21 +110,41 @@ export async function recordWatAccommodationSale(
       },
     });
 
+    const existingComm = await tx.accountingEntry.findFirst({
+      where: {
+        studentId,
+        category: "ACCOMMODATION_COMMISSION",
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
     if (accommodationSold && commValue > 0) {
-      await tx.accountingEntry.create({
-        data: {
-          type: "COMMISSION",
-          category: "ACCOMMODATION_COMMISSION",
-          studentId,
-          advisorId: student.advisorId || user.id,
-          description: `WAT Konaklama Satış Komisyonu — ${student.user.fullName}`,
-          amount: commValue,
-          currency: "USD",
-          paymentMethod: "BANK_TRANSFER",
-          isPaid: true,
-          notes: notes || "Öğrenci konaklama satışından otomatik yansıtıldı.",
-        },
-      });
+      if (existingComm) {
+        await tx.accountingEntry.update({
+          where: { id: existingComm.id },
+          data: {
+            amount: commValue,
+            notes: notes || existingComm.notes,
+          },
+        });
+      } else {
+        await tx.accountingEntry.create({
+          data: {
+            type: "COMMISSION",
+            category: "ACCOMMODATION_COMMISSION",
+            studentId,
+            advisorId: student.advisorId || user.id,
+            description: `WAT Konaklama Satış Komisyonu — ${student.user.fullName}`,
+            amount: commValue,
+            currency: "USD",
+            paymentMethod: "BANK_TRANSFER",
+            isPaid: true,
+            notes: notes || "Öğrenci konaklama satışından otomatik yansıtıldı.",
+          },
+        });
+      }
+    } else if (existingComm) {
+      await tx.accountingEntry.delete({ where: { id: existingComm.id } });
     }
   });
 

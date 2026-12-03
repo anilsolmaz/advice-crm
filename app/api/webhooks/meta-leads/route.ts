@@ -1,11 +1,8 @@
 // app/api/webhooks/meta-leads/route.ts
+import crypto from "crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import type { Program, LeadSource } from "@prisma/client";
-
-const VERIFY_TOKEN =
-  process.env.META_WEBHOOK_VERIFY_TOKEN || "advice_meta_webhook_secret_2026";
-const PAGE_ACCESS_TOKEN = process.env.META_PAGE_ACCESS_TOKEN || "";
 
 function resolveProgram(formNameOrTag?: string): Program {
   if (!formNameOrTag) return "WORK_AND_TRAVEL";
@@ -46,15 +43,30 @@ function resolveProgram(formNameOrTag?: string): Program {
   return "WORK_AND_TRAVEL";
 }
 
+function verifyMetaSignature(rawBody: string, headerSig: string | null, appSecret: string): boolean {
+  if (!headerSig || !headerSig.startsWith("sha256=")) return false;
+  const providedHex = headerSig.slice(7).trim();
+  const expectedHex = crypto
+    .createHmac("sha256", appSecret)
+    .update(rawBody, "utf8")
+    .digest("hex");
+
+  const a = Buffer.from(providedHex, "utf8");
+  const b = Buffer.from(expectedHex, "utf8");
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
 /**
  * Fetches full lead details from Meta Graph API when META_PAGE_ACCESS_TOKEN is configured.
  */
 async function fetchMetaGraphLead(leadgenId: string) {
-  if (!PAGE_ACCESS_TOKEN || !leadgenId) return null;
+  const pageAccessToken = process.env.META_PAGE_ACCESS_TOKEN || "";
+  if (!pageAccessToken || !leadgenId) return null;
   try {
     const res = await fetch(
       `https://graph.facebook.com/v19.0/${leadgenId}?access_token=${encodeURIComponent(
-        PAGE_ACCESS_TOKEN,
+        pageAccessToken,
       )}`,
     );
     if (!res.ok) return null;
@@ -80,12 +92,20 @@ async function fetchMetaGraphLead(leadgenId: string) {
 }
 
 export async function GET(request: NextRequest) {
+  const verifyToken = process.env.META_WEBHOOK_VERIFY_TOKEN;
+  if (!verifyToken) {
+    return NextResponse.json(
+      { error: "Meta webhook verify token yapılandırılmamış." },
+      { status: 503 },
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const mode = searchParams.get("hub.mode");
   const token = searchParams.get("hub.verify_token");
   const challenge = searchParams.get("hub.challenge");
 
-  if (mode === "subscribe" && token === VERIFY_TOKEN) {
+  if (mode === "subscribe" && token === verifyToken) {
     return new NextResponse(challenge, { status: 200 });
   }
 
@@ -97,7 +117,24 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const appSecret = process.env.META_APP_SECRET;
+    if (!appSecret) {
+      return NextResponse.json(
+        { error: "Meta webhook app secret yapılandırılmamış." },
+        { status: 503 },
+      );
+    }
+
+    const rawBody = await request.text();
+    const sigHeader = request.headers.get("x-hub-signature-256");
+    if (!verifyMetaSignature(rawBody, sigHeader, appSecret)) {
+      return NextResponse.json(
+        { error: "Yetkisiz webhook isteği (Geçersiz imza)." },
+        { status: 401 },
+      );
+    }
+
+    const body = JSON.parse(rawBody);
 
     if (body.object !== "page") {
       return NextResponse.json({ status: "ignored" }, { status: 200 });
@@ -118,10 +155,13 @@ export async function POST(request: NextRequest) {
             leadgenVal.full_name ||
             leadgenVal.name ||
             "Meta Adayı";
-          const email =
+          const email = (
             graphLead?.email ||
             leadgenVal.email ||
-            `lead_${leadgenVal.leadgen_id || Date.now()}@meta-ad.com`;
+            `lead_${leadgenVal.leadgen_id || Date.now()}@meta-ad.com`
+          )
+            .trim()
+            .toLowerCase();
           const phone =
             graphLead?.phone ||
             leadgenVal.phone_number ||
@@ -150,15 +190,17 @@ export async function POST(request: NextRequest) {
 
           let leadId = "";
           if (existingLead) {
+            const updateNote = `Meta Lead Ads Güncellendi (Form: ${formName || "Meta Form"})`;
+            const mergedNotes = existingLead.notes
+              ? `${existingLead.notes}\n\n${updateNote}`
+              : updateNote;
             const updated = await prisma.lead.update({
               where: { id: existingLead.id },
               data: {
-                fullName,
-                phone,
-                city: city || existingLead.city,
-                program,
-                source: "SOCIAL_MEDIA" as LeadSource,
-                notes: `Meta Lead Ads Güncellendi (Form: ${formName || "Meta Form"})`,
+                fullName: existingLead.fullName || fullName,
+                phone: existingLead.phone || phone,
+                city: existingLead.city || city,
+                notes: mergedNotes,
               },
             });
             leadId = updated.id;

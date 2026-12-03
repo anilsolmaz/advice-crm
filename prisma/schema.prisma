@@ -422,6 +422,8 @@ model WatDetail {
   previousVisaRefusal     Boolean?
   previousUsEmployer      String?
   currentStage            String    @default("PRE_REGISTRATION")
+  orientationCompleted    Boolean   @default(false)
+  orientationDate         DateTime?
   ds160Status             String    @default("NOT_STARTED")
   ds160ConfirmationNo     String?
   ds160Data               Json?
@@ -794,6 +796,7 @@ model AccountingEntry {
   type            String    // INCOME (Alınan), EXPENSE (Verilen/Gider), COMMISSION (Komisyon)
   category        String    // TUITION, ACCOMMODATION_COMMISSION, SCHOOL_COMMISSION, VISA_FEE, FLIGHT, REFUND, OTHER
   studentId       String?   @db.Uuid
+  installmentId   String?   @db.Uuid
   partnerSchoolId String?   @db.Uuid
   advisorId       String?   @db.Uuid
   description     String
@@ -816,6 +819,7 @@ model AccountingEntry {
 
   @@index([type])
   @@index([studentId])
+  @@index([installmentId])
   @@index([partnerSchoolId])
   @@index([transactionDate])
   @@map("accounting_entries")

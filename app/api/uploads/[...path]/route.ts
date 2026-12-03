@@ -4,7 +4,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { readFile } from "fs/promises";
 import path from "path";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, canStaffAccessStudent } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -81,6 +81,17 @@ export async function GET(
           select: { id: true },
         });
         if (!owned) {
+          return NextResponse.json(
+            { success: false, error: "Bu belgeyi görüntüleme yetkiniz yok." },
+            { status: 403 },
+          );
+        }
+      } else {
+        const targetStudent = await prisma.student.findUnique({
+          where: { id: targetStudentId },
+          select: { program: true, advisorId: true },
+        });
+        if (!targetStudent || !canStaffAccessStudent(user, targetStudent)) {
           return NextResponse.json(
             { success: false, error: "Bu belgeyi görüntüleme yetkiniz yok." },
             { status: 403 },

@@ -10,6 +10,7 @@ import type { Role, Program } from "@prisma/client";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import { getJwtSecret } from "@/lib/auth/jwt";
 import {
   STAFF_HOME,
   ACCOUNTING_HOME,
@@ -18,11 +19,6 @@ import {
   isStaff,
   isStudent,
 } from "@/lib/auth/roles";
-
-const JWT_SECRET =
-  process.env.JWT_SECRET ||
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  "advice-crm-production-secret-salt-2026";
 
 // ── Public types ─────────────────────────────────────────────────────────────
 
@@ -110,11 +106,11 @@ export async function getSession(): Promise<Session | null> {
 export async function getCurrentUser(): Promise<AuthUser | null> {
   const cookieStore = cookies();
 
-  // 1. Primary: Verify advice_session JWT cookie and query PostgreSQL
+  // 1. Primary: Verify signed advice_session JWT cookie and query PostgreSQL
   const sessionToken = cookieStore.get("advice_session")?.value;
   if (sessionToken) {
     try {
-      const decoded = jwt.verify(sessionToken, JWT_SECRET) as { sub?: string };
+      const decoded = jwt.verify(sessionToken, getJwtSecret()) as { sub?: string };
       if (decoded?.sub) {
         const dbUser = await prisma.user.findUnique({
           where: { id: decoded.sub },
@@ -128,22 +124,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     }
   }
 
-  // 2. Secondary: Direct x-user-id lookup against PostgreSQL
-  const userId = cookieStore.get("x-user-id")?.value;
-  if (userId) {
-    try {
-      const dbUser = await prisma.user.findUnique({
-        where: { id: userId },
-        select: USER_AUTH_SELECT,
-      });
-
-      if (dbUser && dbUser.isActive) return dbUser as unknown as AuthUser;
-    } catch {
-      // DB error
-    }
-  }
-
-  // 3. Fallback: Supabase Auth session
+  // 2. Fallback: Verified Supabase Auth session
   try {
     const session = await getSession();
     if (session?.user) {
@@ -156,21 +137,6 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     }
   } catch {
     // Supabase offline
-  }
-
-  // 4. Local resilience fallback: Lookup by x-user-role in PostgreSQL
-  const roleCookie = cookieStore.get("x-user-role")?.value as Role | undefined;
-  if (roleCookie) {
-    try {
-      const dbUser = await prisma.user.findFirst({
-        where: { role: roleCookie, isActive: true },
-        select: USER_AUTH_SELECT,
-        orderBy: { createdAt: "asc" },
-      });
-      if (dbUser) return dbUser as unknown as AuthUser;
-    } catch {
-      // DB error
-    }
   }
 
   return null;
@@ -203,16 +169,53 @@ export async function requireStaff(): Promise<AuthUser> {
   return requireRole(["ADMIN", "ADVISOR", "ACCOUNTING"], STUDENT_HOME);
 }
 
+export function hasAccountingAccess(user: AuthUser): boolean {
+  return (
+    user.role === "ADMIN" ||
+    user.role === "ACCOUNTING" ||
+    Boolean(user.advisorProfile?.canManageAccounting)
+  );
+}
+
+export function isAdvisorOrAdmin(user: AuthUser): boolean {
+  return user.role === "ADMIN" || user.role === "ADVISOR";
+}
+
+export function canStaffAccessStudent(
+  user: AuthUser,
+  student: { program: Program; advisorId: string | null },
+): boolean {
+  if (user.role === "ADMIN" || user.role === "ACCOUNTING") {
+    return true;
+  }
+  if (user.role === "ADVISOR") {
+    if (student.advisorId === user.id) {
+      return true;
+    }
+    const allowed = user.advisorProfile?.allowedPrograms ?? [];
+    const canViewAll = user.advisorProfile?.canViewAllLeads ?? true;
+    return canViewAll && (allowed.length === 0 || allowed.includes(student.program));
+  }
+  return false;
+}
+
+/**
+ * Requires ADMIN or ADVISOR role (excludes ACCOUNTING from operational counseling mutations).
+ */
+export async function requireAdvisorOrAdmin(): Promise<AuthUser> {
+  const user = await requireStaff();
+  if (isAdvisorOrAdmin(user)) {
+    return user;
+  }
+  redirect(ACCOUNTING_HOME);
+}
+
 /**
  * Requires ADMIN or ACCOUNTING role (or advisor with canManageAccounting).
  */
 export async function requireAccounting(): Promise<AuthUser> {
   const user = await requireStaff();
-  if (
-    user.role === "ADMIN" ||
-    user.role === "ACCOUNTING" ||
-    user.advisorProfile?.canManageAccounting
-  ) {
+  if (hasAccountingAccess(user)) {
     return user;
   }
   redirect(STAFF_HOME);

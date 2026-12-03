@@ -330,28 +330,46 @@ export async function updateLanguageStages(
     },
   });
 
-  // Sync Gross / Net invoice difference as School Commission in Accounting if both exist
+  // Sync Gross / Net invoice difference as School Commission in Accounting if both exist (idempotent)
   if (detail.grossInvoiceAmount && detail.netInvoiceAmount) {
     const gross = Number(detail.grossInvoiceAmount);
     const net = Number(detail.netInvoiceAmount);
     const commission = Math.max(0, gross - net);
+    const existingComm = await prisma.accountingEntry.findFirst({
+      where: { studentId: input.studentId, category: "SCHOOL_COMMISSION" },
+      orderBy: { createdAt: "desc" },
+    });
     if (commission > 0) {
-      await prisma.accountingEntry.create({
-        data: {
-          type: "COMMISSION",
-          category: "SCHOOL_COMMISSION",
-          studentId: input.studentId,
-          partnerSchoolId: detail.partnerSchoolId || null,
-          advisorId: advisor.id,
-          description: `Dil Okulu Gross/Net Fatura Komisyonu (${detail.schoolName || "Dil Okulu"})`,
-          amount: commission,
-          grossAmount: gross,
-          netAmount: net,
-          weeksSold: detail.weeksDuration || null,
-          currency: "EUR",
-          isPaid: true,
-        },
-      });
+      if (existingComm) {
+        await prisma.accountingEntry.update({
+          where: { id: existingComm.id },
+          data: {
+            amount: commission,
+            grossAmount: gross,
+            netAmount: net,
+            weeksSold: detail.weeksDuration || null,
+          },
+        });
+      } else {
+        await prisma.accountingEntry.create({
+          data: {
+            type: "COMMISSION",
+            category: "SCHOOL_COMMISSION",
+            studentId: input.studentId,
+            partnerSchoolId: detail.partnerSchoolId || null,
+            advisorId: advisor.id,
+            description: `Dil Okulu Gross/Net Fatura Komisyonu (${detail.schoolName || "Dil Okulu"})`,
+            amount: commission,
+            grossAmount: gross,
+            netAmount: net,
+            weeksSold: detail.weeksDuration || null,
+            currency: "EUR",
+            isPaid: true,
+          },
+        });
+      }
+    } else if (existingComm) {
+      await prisma.accountingEntry.delete({ where: { id: existingComm.id } });
     }
   }
 

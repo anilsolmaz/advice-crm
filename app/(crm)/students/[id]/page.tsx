@@ -1,6 +1,6 @@
 // app/(crm)/students/[id]/page.tsx
-import { notFound } from "next/navigation";
-import { requireStaff } from "@/lib/auth/session";
+import { notFound, redirect } from "next/navigation";
+import { requireStaff, canStaffAccessStudent } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { StudentDetailView } from "./StudentDetailView";
 
@@ -13,7 +13,7 @@ interface Props {
 }
 
 export default async function StudentDetailPage({ params }: Props) {
-  await requireStaff();
+  const user = await requireStaff();
 
   const [student, staffList, availableWatJobs] = await Promise.all([
     prisma.student.findUnique({
@@ -98,6 +98,10 @@ export default async function StudentDetailPage({ params }: Props) {
 
   if (!student) {
     notFound();
+  }
+
+  if (!canStaffAccessStudent(user, student)) {
+    redirect("/students");
   }
 
   const siblingEnrollments = await prisma.student.findMany({

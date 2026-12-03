@@ -26,7 +26,7 @@ export default async function PortalLayout({
       </main>
       <footer className="border-t border-gray-200 bg-white py-6 text-center text-xs text-gray-500 print:hidden">
         <p>© {new Date().getFullYear()} Advice Yurtdışı Eğitim. Tüm hakları saklıdır.</p>
-        <p className="mt-1 text-gray-400">Danışmanlık & Destek Hattı: destek@advice.com.tr</p>
+        <p className="mt-1 text-gray-400">Danışmanlık &amp; Destek Hattı: bilgi@adviceyed.com</p>
       </footer>
     </div>
   );

@@ -4,7 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { requireStaff } from "@/lib/auth/session";
+import { requireStaff, isAdvisorOrAdmin } from "@/lib/auth/session";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import type { LeadStatus, LeadSource, Program } from "@prisma/client";
@@ -15,6 +15,7 @@ export type LeadFormState =
       duplicateWarning?: string;
       updatedNotes?: string | null;
       newFollowUpAt?: string;
+      tempPassword?: string;
     }
   | { success: false; error: string; isDuplicate?: boolean };
 
@@ -46,6 +47,9 @@ export async function createLead(
   formData: FormData,
 ): Promise<LeadFormState> {
   const advisor = await requireStaff();
+  if (!isAdvisorOrAdmin(advisor)) {
+    return { success: false, error: "Aday oluşturma yetkiniz yok." };
+  }
 
   const noPhone = formData.get("noPhone") === "true";
   const noEmail = formData.get("noEmail") === "true";
@@ -168,7 +172,10 @@ export async function updateLeadStatus(
   leadId: string,
   status: LeadStatus,
 ): Promise<LeadFormState> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "Aday durumu güncelleme yetkiniz yok." };
+  }
 
   const existing = await prisma.lead.findUnique({
     where: { id: leadId },
@@ -207,6 +214,9 @@ export async function markLeadCalled(
   outcome = "REACHED",
 ): Promise<LeadFormState> {
   const advisor = await requireStaff();
+  if (!isAdvisorOrAdmin(advisor)) {
+    return { success: false, error: "Aday arama kaydı yetkiniz yok." };
+  }
 
   const lead = await prisma.lead.findUnique({ where: { id: leadId } });
   if (!lead) return { success: false, error: "Aday bulunamadı." };
@@ -246,7 +256,10 @@ export async function bulkUpdateLeadStatus(
   leadIds: string[],
   status: LeadStatus,
 ): Promise<LeadFormState> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "Toplu aday düzenleme yetkiniz yok." };
+  }
 
   if (!leadIds || leadIds.length === 0) {
     return { success: false, error: "Lütfen en az bir aday seçin." };
@@ -289,7 +302,10 @@ export async function bulkUpdateLeadStatus(
 export async function bulkMarkLeadsCalled(
   leadIds: string[],
 ): Promise<LeadFormState> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "Toplu arama işaretleme yetkiniz yok." };
+  }
 
   if (!leadIds || leadIds.length === 0) {
     return { success: false, error: "Lütfen en az bir aday seçin." };
@@ -553,7 +569,10 @@ export async function addLeadNote(
 // ── deleteLead & bulkDeleteLeads ──────────────────────────────────────────────
 
 export async function bulkDeleteLeads(leadIds: string[]): Promise<LeadFormState> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "Aday silme yetkiniz yok." };
+  }
 
   if (!leadIds || leadIds.length === 0) {
     return { success: false, error: "Silinecek aday seçilmedi." };
@@ -584,7 +603,10 @@ export async function revertRegisteredLead(
   newStatus: LeadStatus,
   deleteLinkedStudent = false,
 ): Promise<LeadFormState> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "Aday durumu geri alma yetkiniz yok." };
+  }
 
   if (newStatus === "REGISTERED") {
     return { success: false, error: "Zaten kayıtlı durumda." };
@@ -630,6 +652,9 @@ export async function convertLeadToStudent(
   leadId: string,
 ): Promise<LeadFormState> {
   const advisor = await requireStaff();
+  if (!isAdvisorOrAdmin(advisor)) {
+    return { success: false, error: "Kesin kayıt oluşturma yetkiniz yok." };
+  }
 
   const lead = await prisma.lead.findUnique({ where: { id: leadId } });
   if (!lead) return { success: false, error: "Lead bulunamadı." };
@@ -669,7 +694,12 @@ export async function convertLeadToStudent(
     }
   }
 
-  const defaultPasswordHash = await bcrypt.hash("Password123!", 10);
+  const tempPassword = !existingUser
+    ? `Wat!${crypto.randomBytes(6).toString("base64url")}`
+    : undefined;
+  const defaultPasswordHash = tempPassword
+    ? await bcrypt.hash(tempPassword, 10)
+    : "";
   const currentYear = new Date().getFullYear();
 
   const programNameMap: Record<Program, string> = {
@@ -846,7 +876,7 @@ export async function convertLeadToStudent(
   revalidateStudentDirectoryPaths();
   revalidatePath("/anasayfa");
   revalidatePath("/programim");
-  return { success: true };
+  return { success: true, tempPassword };
 }
 
 // ── bulkImportLeads ───────────────────────────────────────────────────────────
@@ -875,6 +905,16 @@ export async function bulkImportLeads(
   rows: BulkLeadRowInput[],
 ): Promise<BulkImportResult> {
   const advisor = await requireStaff();
+  if (!isAdvisorOrAdmin(advisor)) {
+    return {
+      success: false,
+      total: 0,
+      imported: 0,
+      updated: 0,
+      skipped: 0,
+      errors: ["Toplu aday içe aktarma yetkiniz yok."],
+    };
+  }
 
   if (!rows || rows.length === 0) {
     return {

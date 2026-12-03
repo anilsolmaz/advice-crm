@@ -43,8 +43,10 @@ export async function middleware(request: NextRequest) {
 
   // ── Build mutable response so we can set cookies ───────────────────────────
   let response = NextResponse.next({ request });
-  const hasAdviceSession = !!request.cookies.get("advice_session")?.value;
-  const hasUserId = !!request.cookies.get("x-user-id")?.value;
+  const adviceSessionToken = request.cookies.get("advice_session")?.value;
+  const hasAdviceSession =
+    Boolean(adviceSessionToken) &&
+    adviceSessionToken!.split(".").length === 3;
   const roleCookie = request.cookies.get(ROLE_COOKIE)?.value as Role | undefined;
 
   let hasSupabaseUser = false;
@@ -83,8 +85,8 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Fully authenticated if session token or user ID or Supabase user is present
-  const hasSession = hasSupabaseUser || hasAdviceSession || hasUserId;
+  // Fully authenticated only if verified JWT advice_session or active Supabase session is present
+  const hasSession = hasSupabaseUser || hasAdviceSession;
   const isAuthenticated = hasSession && !!roleCookie;
 
   // ── 2. /login, /kurumsal-giris or root / — redirect only if genuinely authenticated with a valid session ──

@@ -15,6 +15,7 @@ import type { Role } from "@prisma/client";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { getHomePathForRole } from "@/lib/auth/session";
+import { getJwtSecret } from "@/lib/auth/jwt";
 import {
   LOGIN_PATH,
   isCrmPath,
@@ -43,11 +44,6 @@ function resolvePostLoginPath(nextRaw: string, role: Role): string {
   }
   return fallback;
 }
-
-const JWT_SECRET =
-  process.env.JWT_SECRET ||
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  "advice-crm-production-secret-salt-2026";
 
 // ── Shared result type ────────────────────────────────────────────────────────
 
@@ -113,26 +109,27 @@ export async function loginAction(
           role: dbUser.role,
           name: dbUser.fullName,
         },
-        JWT_SECRET,
+        getJwtSecret(),
         { expiresIn: "7d" },
       );
 
       const cookieStore = cookies();
+      const secureCookie = process.env.COOKIE_SECURE === "true";
       cookieStore.set("advice_session", token, {
         path: "/",
         maxAge: 60 * 60 * 24 * 7,
         httpOnly: true,
         sameSite: "lax",
-        secure: process.env.COOKIE_SECURE === "true",
+        secure: secureCookie,
       });
       cookieStore.set("x-user-role", dbUser.role, {
         path: "/",
         maxAge: 60 * 60 * 24 * 7,
+        httpOnly: true,
+        sameSite: "lax",
+        secure: secureCookie,
       });
-      cookieStore.set("x-user-id", dbUser.id, {
-        path: "/",
-        maxAge: 60 * 60 * 24 * 7,
-      });
+      cookieStore.delete("x-user-id");
 
       redirect(resolvePostLoginPath(nextRaw, dbUser.role));
     }
@@ -145,6 +142,11 @@ export async function loginAction(
 
   // ── 2. Supabase Auth fallback (if configured) ─────────────────────────────
   try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+    if (!supabaseUrl || supabaseUrl.includes("example.supabase.co")) {
+      return { success: false, error: "Hatalı e-posta veya şifre." };
+    }
+
     const supabase = createSupabaseServerClient();
     const { data: authData, error: authError } =
       await supabase.auth.signInWithPassword({ email, password });
@@ -181,26 +183,27 @@ export async function loginAction(
         role: dbUser.role,
         name: dbUser.fullName,
       },
-      JWT_SECRET,
+      getJwtSecret(),
       { expiresIn: "7d" },
     );
 
     const cookieStore = cookies();
+    const secureCookie = process.env.COOKIE_SECURE === "true";
     cookieStore.set("advice_session", token, {
       path: "/",
       maxAge: 60 * 60 * 24 * 7,
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: secureCookie,
     });
     cookieStore.set("x-user-role", dbUser.role, {
       path: "/",
       maxAge: 60 * 60 * 24 * 7,
+      httpOnly: true,
+      sameSite: "lax",
+      secure: secureCookie,
     });
-    cookieStore.set("x-user-id", dbUser.id, {
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
+    cookieStore.delete("x-user-id");
 
     redirect(getHomePathForRole(dbUser.role));
   } catch (err: any) {
@@ -223,8 +226,11 @@ export async function logoutAction(): Promise<never> {
   cookieStore.delete("x-user-id");
 
   try {
-    const supabase = createSupabaseServerClient();
-    await supabase.auth.signOut();
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+    if (supabaseUrl && !supabaseUrl.includes("example.supabase.co")) {
+      const supabase = createSupabaseServerClient();
+      await supabase.auth.signOut();
+    }
   } catch {
     // Ignore if Supabase is offline
   }
@@ -246,6 +252,18 @@ export async function passwordResetAction(
 
   if (!email) {
     return { success: false, error: "Lütfen e-posta adresinizi girin." };
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+  const isMockSupabase =
+    !supabaseUrl || supabaseUrl.includes("example.supabase.co");
+
+  if (isMockSupabase) {
+    return {
+      success: false,
+      error:
+        "Otomatik şifre sıfırlama bağlantısı henüz aktif değildir. Şifrenizi yenilemek için lütfen danışmanınızla veya bilgi@adviceyed.com ile iletişime geçin.",
+    };
   }
 
   const supabase = createSupabaseServerClient();

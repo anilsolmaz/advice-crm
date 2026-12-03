@@ -8,9 +8,13 @@ import type { CRMLeadRow } from "@/types/crm";
 export default function LeadsPageClient({
   initialLeads,
   advisors = [],
+  initialCallTab = "ALL",
+  initialSearch = "",
 }: {
   initialLeads: CRMLeadRow[];
   advisors?: { id: string; fullName: string }[];
+  initialCallTab?: "ALL" | "TODAY" | "OVERDUE" | "NEVER_CALLED" | "CALLED";
+  initialSearch?: string;
 }) {
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -94,7 +98,12 @@ export default function LeadsPageClient({
         </div>
       </div>
 
-      <LeadTable leads={initialLeads} advisors={advisors} />
+      <LeadTable
+        leads={initialLeads}
+        advisors={advisors}
+        initialCallTab={initialCallTab}
+        initialSearch={initialSearch}
+      />
     </div>
   );
 }

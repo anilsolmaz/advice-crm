@@ -150,15 +150,18 @@ export function buildProgramSteps(student: any): ProgramStepItem[] {
       docTypes.has("JOB_OFFER") ||
       manualIdx >= 3;
     const isPaymentDone = hasPaidAll || manualIdx >= 4;
+    const isVisaDenied = wat?.visaStatus === "VISA_DENIED";
+    const isAdminProcessing = wat?.visaStatus === "ADMIN_PROCESSING";
     const hasVisaAppt =
       wat?.ds160Status === "COMPLETED" ||
       wat?.ds160Status === "SUBMITTED" ||
-      Boolean(wat?.visaAppointmentDate) ||
+      Boolean(wat?.visaInterviewDate) ||
       manualIdx >= 5;
-    const isVisaApproved = Boolean(wat?.visaApproved) || manualIdx >= 6;
+    const isVisaApproved =
+      !isVisaDenied && !isAdminProcessing && (Boolean(wat?.visaApproved) || manualIdx >= 6);
     const isOrientationDone =
-      Boolean(wat?.orientationCompleted) || manualIdx >= 7;
-    const isDeparted = wat?.currentStage === "DEPARTURE";
+      !isVisaDenied && (Boolean(wat?.orientationCompleted) || manualIdx >= 7);
+    const isDeparted = !isVisaDenied && wat?.currentStage === "DEPARTURE";
 
     const completionFlags = [
       hasContract,
@@ -174,7 +177,8 @@ export function buildProgramSteps(student: any): ProgramStepItem[] {
     // Current step is the first incomplete step (or last step if all complete)
     let currentIdx = completionFlags.findIndex((c) => !c);
     if (currentIdx === -1) currentIdx = 7;
-    if (manualIdx > currentIdx) currentIdx = manualIdx;
+    if (!isVisaDenied && !isAdminProcessing && manualIdx > currentIdx) currentIdx = manualIdx;
+    if (isVisaDenied || isAdminProcessing) currentIdx = 5;
 
     const labels = [
       { label: "Ön Kayıt", desc: "Sözleşme ve ön kayıt tamamlandı" },
@@ -182,7 +186,18 @@ export function buildProgramSteps(student: any): ProgramStepItem[] {
       { label: "İş Yerleşimi", desc: "İş teklifi onayı ve DS-2019 süreci" },
       { label: "Ücret Tamamlandı", desc: "Program ödemesi kapandı" },
       { label: "Vize Randevusu", desc: "DS-160 formu ve vize randevusu" },
-      { label: "Vize Onayı", desc: "J-1 vizesi onaylandı" },
+      {
+        label: isVisaDenied
+          ? "Vize Reddedildi"
+          : isAdminProcessing
+          ? "İdari İşlem (221g)"
+          : "Vize Onayı",
+        desc: isVisaDenied
+          ? "Vize reddedildi — yeni randevu veya iade için danışmanınızla görüşün"
+          : isAdminProcessing
+          ? "Konsolosluk ek inceleme (221g) süreci devam ediyor"
+          : "J-1 vizesi onaylandı",
+      },
       { label: "Oryantasyon", desc: "Uçuş öncesi bilgilendirme" },
       { label: "Amerika'ya Gidiş", desc: "Uçuş ve programa başlangıç" },
     ];

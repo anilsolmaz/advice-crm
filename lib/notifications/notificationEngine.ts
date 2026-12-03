@@ -22,6 +22,7 @@ export interface SendResult {
   success: boolean;
   channel: NotificationChannel;
   messageId?: string;
+  simulated?: boolean;
   error?: string;
 }
 
@@ -30,7 +31,7 @@ export interface SendResult {
 async function sendSmsAdapter(
   phone: string,
   text: string,
-): Promise<{ success: boolean; id?: string; error?: string }> {
+): Promise<{ success: boolean; id?: string; simulated?: boolean; error?: string }> {
   // Format phone: strip spaces and non-digits
   let cleanPhone = phone.replace(/[^0-9]/g, "");
   if (cleanPhone.startsWith("0")) {
@@ -71,10 +72,10 @@ async function sendSmsAdapter(
   }
 
   // Simulation mode (production credentials not yet entered)
-  console.log(
-    `[SMS SİMÜLASYONU via Netgsm] -> Alıcı: ${cleanPhone} | Başlık: [${header}] | Mesaj: "${text}"`,
+  console.warn(
+    `[SMS SİMÜLASYONU via Netgsm — GERÇEK GÖNDERİM YOK] -> Alıcı: ${cleanPhone} | Başlık: [${header}] | Mesaj: "${text}"`,
   );
-  return { success: true, id: `mock_sms_${Date.now()}` };
+  return { success: true, simulated: true, id: `mock_sms_${Date.now()}` };
 }
 
 // ── Email Client Adapter (Resend API / Local Mock) ────────────────────────────
@@ -83,7 +84,7 @@ async function sendEmailAdapter(
   email: string,
   subject: string,
   htmlOrText: string,
-): Promise<{ success: boolean; id?: string; error?: string }> {
+): Promise<{ success: boolean; id?: string; simulated?: boolean; error?: string }> {
   const resendApiKey = process.env.RESEND_API_KEY;
   const fromAddress =
     process.env.EMAIL_FROM || "Advice Yurtdışı Eğitim <bilgi@adviceyed.com>";
@@ -126,10 +127,10 @@ async function sendEmailAdapter(
   }
 
   // Simulation mode (production credentials not yet entered)
-  console.log(
-    `[E-POSTA SİMÜLASYONU via Resend/SMTP] -> Gönderen: ${fromAddress} | Alıcı: ${email} | Konu: "${subject}" | Gövde: "${htmlOrText.slice(0, 80)}..."`,
+  console.warn(
+    `[E-POSTA SİMÜLASYONU via Resend/SMTP — GERÇEK GÖNDERİM YOK] -> Gönderen: ${fromAddress} | Alıcı: ${email} | Konu: "${subject}" | Gövde: "${htmlOrText.slice(0, 80)}..."`,
   );
-  return { success: true, id: `mock_email_${Date.now()}` };
+  return { success: true, simulated: true, id: `mock_email_${Date.now()}` };
 }
 
 /**
@@ -150,6 +151,7 @@ export async function sendNotification(
       success: smsRes.success,
       channel: "SMS",
       messageId: smsRes.id,
+      simulated: smsRes.simulated,
       error: smsRes.error,
     });
   }
@@ -168,6 +170,7 @@ export async function sendNotification(
       success: emailRes.success,
       channel: "EMAIL",
       messageId: emailRes.id,
+      simulated: emailRes.simulated,
       error: emailRes.error,
     });
   }

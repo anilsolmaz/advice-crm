@@ -489,6 +489,11 @@ export function LeadDetailModal({
     startTransition(async () => {
       const res = await convertLeadToStudent(lead.id);
       if (res.success) {
+        if (res.tempPassword) {
+          alert(
+            `${lead.fullName} için öğrenci portalı hesabı oluşturuldu.\n\nGeçici Giriş Şifresi: ${res.tempPassword}\n(Lütfen öğrenciyle güvenli biçimde paylaşın)`,
+          );
+        }
         onClose();
         router.refresh();
       } else {

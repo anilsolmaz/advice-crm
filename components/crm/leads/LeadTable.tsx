@@ -80,6 +80,8 @@ interface Props {
   program?: Program;
   advisors?: { id: string; fullName: string }[];
   onOpenLead?: (leadId: string) => void;
+  initialCallTab?: CallTab;
+  initialSearch?: string;
 }
 
 export function LeadTable({
@@ -87,10 +89,12 @@ export function LeadTable({
   program,
   advisors = [],
   onOpenLead,
+  initialCallTab = "ALL",
+  initialSearch = "",
 }: Props) {
   const router = useRouter();
-  const [callTab, setCallTab] = useState<CallTab>("ALL");
-  const [search, setSearch] = useState("");
+  const [callTab, setCallTab] = useState<CallTab>(initialCallTab);
+  const [search, setSearch] = useState(initialSearch);
   const [statusFilter, setStatusFilter] = useState<LeadStatus | "ALL">("ALL");
   const [advisorFilter, setAdvisorFilter] = useState<string>("ALL");
   const [sponsorFilter, setSponsorFilter] = useState<string>("ALL");
@@ -279,7 +283,13 @@ export function LeadTable({
         const res = await convertLeadToStudent(lead.id);
         setConfirmModal(null);
         if (res.success) {
-          showToastMsg(`${lead.fullName} Kayıtlı Öğrenciye dönüştürüldü.`);
+          if (res.tempPassword) {
+            setToast(
+              `${lead.fullName} Kayıtlı Öğrenciye dönüştürüldü. Geçici Giriş Şifresi: ${res.tempPassword}`,
+            );
+          } else {
+            showToastMsg(`${lead.fullName} Kayıtlı Öğrenciye dönüştürüldü.`);
+          }
           router.refresh();
         } else {
           alert(res.error);

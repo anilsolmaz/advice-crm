@@ -12,20 +12,30 @@ export const dynamic = "force-dynamic";
 export default async function StudentPaymentsPage() {
   const authUser = await requireStudent();
 
-  const enrollments = await prisma.student.findMany({
-    where: { userId: authUser.id },
-    orderBy: [{ termYear: "desc" }, { createdAt: "desc" }],
-    include: {
-      payments: {
-        orderBy: { createdAt: "desc" },
-        include: {
-          installments: {
-            orderBy: { sequence: "asc" },
+  const [enrollments, bankAccounts] = await Promise.all([
+    prisma.student.findMany({
+      where: { userId: authUser.id },
+      orderBy: [{ termYear: "desc" }, { createdAt: "desc" }],
+      include: {
+        payments: {
+          orderBy: { createdAt: "desc" },
+          include: {
+            installments: {
+              orderBy: { sequence: "asc" },
+            },
           },
         },
       },
-    },
-  });
+    }),
+    prisma.financialAccount.findMany({
+      where: {
+        type: "BANK",
+        isActive: true,
+        iban: { not: null },
+      },
+      orderBy: { currency: "asc" },
+    }),
+  ]);
 
   if (enrollments.length === 0) {
     return (
@@ -300,35 +310,33 @@ export default async function StudentPaymentsPage() {
           yazınız.
         </p>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div className="rounded-xl bg-white p-4 border border-blue-100 shadow-xs">
-            <p className="font-semibold text-gray-500">USD Hesabı (Dolar)</p>
-            <p className="font-bold text-gray-900 mt-1">
-              Garanti BBVA - Şişli Şubesi
-            </p>
-            <p className="text-gray-600 mt-0.5">
-              Alıcı: Advice Yurtdışı Eğitim Ltd. Şti.
-            </p>
-            <div className="mt-2 flex items-center justify-between rounded-lg bg-gray-50 p-2 font-mono text-[11px] text-gray-800">
-              <span>TR12 0006 2000 0001 2345 6789 01</span>
-            </div>
+        {bankAccounts.length === 0 ? (
+          <div className="rounded-xl bg-white p-4 border border-blue-100 text-xs text-slate-600">
+            Resmi banka hesap ve IBAN bilgileri için lütfen danışmanınızla iletişime geçiniz.
           </div>
-
-          <div className="rounded-xl bg-white p-4 border border-blue-100 shadow-xs">
-            <p className="font-semibold text-gray-500">
-              TRY Hesabı (Türk Lirası)
-            </p>
-            <p className="font-bold text-gray-900 mt-1">
-              Garanti BBVA - Şişli Şubesi
-            </p>
-            <p className="text-gray-600 mt-0.5">
-              Alıcı: Advice Yurtdışı Eğitim Ltd. Şti.
-            </p>
-            <div className="mt-2 flex items-center justify-between rounded-lg bg-gray-50 p-2 font-mono text-[11px] text-gray-800">
-              <span>TR98 0006 2000 0001 2345 6789 02</span>
-            </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            {bankAccounts.map((acc) => (
+              <div
+                key={acc.id}
+                className="rounded-xl bg-white p-4 border border-blue-100 shadow-xs"
+              >
+                <p className="font-semibold text-gray-500">
+                  {acc.name} ({acc.currency})
+                </p>
+                {acc.bankName && (
+                  <p className="font-bold text-gray-900 mt-1">{acc.bankName}</p>
+                )}
+                <p className="text-gray-600 mt-0.5">
+                  Alıcı: Advice Yurtdışı Eğitim
+                </p>
+                <div className="mt-2 flex items-center justify-between rounded-lg bg-gray-50 p-2 font-mono text-[11px] text-gray-800">
+                  <span>{acc.iban}</span>
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

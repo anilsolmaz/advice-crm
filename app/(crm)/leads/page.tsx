@@ -6,7 +6,26 @@ import type { CRMLeadRow } from "@/types/crm";
 
 export const dynamic = "force-dynamic";
 
-export default async function LeadsPage() {
+function mapTabParam(raw?: string): "ALL" | "TODAY" | "OVERDUE" | "NEVER_CALLED" | "CALLED" {
+  switch ((raw || "").toLowerCase()) {
+    case "today":
+      return "TODAY";
+    case "overdue":
+      return "OVERDUE";
+    case "never_called":
+      return "NEVER_CALLED";
+    case "called":
+      return "CALLED";
+    default:
+      return "ALL";
+  }
+}
+
+export default async function LeadsPage({
+  searchParams,
+}: {
+  searchParams?: { tab?: string; search?: string };
+}) {
   const user = await requireStaff();
 
   const allowed = user.advisorProfile?.allowedPrograms ?? [];
@@ -61,5 +80,12 @@ export default async function LeadsPage() {
     createdAt: l.createdAt,
   }));
 
-  return <LeadsPageClient initialLeads={leads} advisors={advisors} />;
+  return (
+    <LeadsPageClient
+      initialLeads={leads}
+      advisors={advisors}
+      initialCallTab={mapTabParam(searchParams?.tab)}
+      initialSearch={searchParams?.search || ""}
+    />
+  );
 }

@@ -3,7 +3,12 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireStaff } from "@/lib/auth/session";
+import {
+  requireStaff,
+  isAdvisorOrAdmin,
+  hasAccountingAccess,
+  canStaffAccessStudent,
+} from "@/lib/auth/session";
 import type { Prisma } from "@prisma/client";
 
 export type StudentActionState =
@@ -16,7 +21,10 @@ export async function updateStudentProfile(
   studentId: string,
   data: Prisma.StudentProfileUpdateInput,
 ): Promise<StudentActionState> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "Bu işlem için danışman veya yönetici yetkisi gereklidir." };
+  }
 
   await prisma.studentProfile.upsert({
     where: { studentId },
@@ -39,7 +47,10 @@ export async function updateWatDetail(
   studentId: string,
   data: Prisma.WatDetailUpdateInput,
 ): Promise<StudentActionState> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "Bu işlem için danışman veya yönetici yetkisi gereklidir." };
+  }
 
   const { id: _id, studentId: _sId, ...createData } = data as any;
 
@@ -61,7 +72,10 @@ export async function updateAcademyDetail(
   studentId: string,
   data: Prisma.AcademyDetailUpdateInput,
 ): Promise<StudentActionState> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "Bu işlem için danışman veya yönetici yetkisi gereklidir." };
+  }
 
   const { id: _id, studentId: _sId, ...createData } = data as any;
 
@@ -77,52 +91,74 @@ export async function updateAcademyDetail(
 
 // ── advanceWatStep ────────────────────────────────────────────────────────────
 
-const WAT_STEP_FIELDS: Record<number, keyof Prisma.WatDetailUpdateInput> = {
-  2: "jobStartDate",
-  3: "sponsorDsNumber",
-  4: "usArrivalDate",
-  5: "visaInterviewDate",
-  6: "visaApproved",
-};
-
 export async function advanceWatStep(
   studentId: string,
   stepNumber: number,
+  force = false,
 ): Promise<StudentActionState> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "WAT aşama güncellemesi için danışman veya yönetici yetkisi gereklidir." };
+  }
 
   const stageMap: Record<number, string> = {
     1: "PRE_REGISTRATION",
     2: "JOB_SELECTION",
     3: "JOB_PLACEMENT",
-    4: "VISA_APPOINTMENT",
+    4: "PAYMENT_COMPLETED",
     5: "VISA_APPOINTMENT",
     6: "VISA_APPROVED",
     7: "ORIENTATION",
     8: "DEPARTURE",
   };
 
-  if (stepNumber === 6) {
-    await prisma.watDetail.upsert({
-      where: { studentId },
-      update: { visaApproved: true, currentStage: "VISA_APPROVED" },
-      create: { studentId, visaApproved: true, currentStage: "VISA_APPROVED" },
-    });
-  } else {
-    const field = WAT_STEP_FIELDS[stepNumber];
-    await prisma.watDetail.upsert({
-      where: { studentId },
-      update: {
-        ...(field ? { [field]: new Date() } : {}),
-        ...(stageMap[stepNumber] ? { currentStage: stageMap[stepNumber] } : {}),
-      },
-      create: {
-        studentId,
-        ...(field ? { [field]: new Date() } : {}),
-        ...(stageMap[stepNumber] ? { currentStage: stageMap[stepNumber] } : {}),
-      },
-    });
+  const nextStage = stageMap[stepNumber];
+  if (!nextStage) {
+    return { success: false, error: "Geçersiz süreç adımı." };
   }
+
+  // Stage Gating: Require approved/uploaded core documents before Visa/Orientation/Departure
+  if (stepNumber >= 5 && !force && staff.role !== "ADMIN") {
+    const docs = await prisma.document.findMany({
+      where: {
+        studentId,
+        type: { in: ["PASSPORT", "STUDENT_CERTIFICATE"] },
+        verificationStatus: "APPROVED",
+      },
+      select: { type: true },
+    });
+    const approvedTypes = new Set(docs.map((d) => d.type));
+    const missing: string[] = [];
+    if (!approvedTypes.has("PASSPORT")) missing.push("Pasaport");
+    if (!approvedTypes.has("STUDENT_CERTIFICATE")) missing.push("Öğrenci Belgesi");
+    if (missing.length > 0) {
+      return {
+        success: false,
+        error: `Vize ve sonraki aşamalara geçmeden önce şu zorunlu belgeler onaylanmalıdır: ${missing.join(", ")}`,
+      };
+    }
+  }
+
+  const extraUpdate: Prisma.WatDetailUpdateInput =
+    stepNumber === 6
+      ? { visaApproved: true, visaStatus: "VISA_APPROVED" }
+      : stepNumber === 7
+      ? { orientationCompleted: true, orientationDate: new Date() }
+      : {};
+
+  await prisma.watDetail.upsert({
+    where: { studentId },
+    update: {
+      currentStage: nextStage,
+      ...extraUpdate,
+    },
+    create: {
+      studentId,
+      currentStage: nextStage,
+      ...(stepNumber === 6 ? { visaApproved: true, visaStatus: "VISA_APPROVED" } : {}),
+      ...(stepNumber === 7 ? { orientationCompleted: true, orientationDate: new Date() } : {}),
+    },
+  });
 
   const student = await prisma.student.findUnique({
     where: { id: studentId },
@@ -131,11 +167,14 @@ export async function advanceWatStep(
 
   if (student?.user) {
     const stepLabels: Record<number, string> = {
+      1: "Ön Kayıt",
       2: "İş Seçimi",
-      3: "DS-2019 Bekleniyor",
-      4: "DS-2019 Belgesi Geldi",
-      5: "Vize Randevusu Alındı",
+      3: "İş Yerleşimi & DS-2019",
+      4: "Ücret Tamamlandı",
+      5: "Vize Randevusu",
       6: "Vize Onaylandı",
+      7: "Oryantasyon",
+      8: "Amerika'ya Gidiş",
     };
 
     const { triggerStepperStatusNotification } = await import(
@@ -153,6 +192,7 @@ export async function advanceWatStep(
   revalidatePath(`/students/${studentId}`);
   revalidatePath("/anasayfa");
   revalidatePath("/programim");
+  revalidatePath("/wat/students");
   return { success: true };
 }
 
@@ -162,7 +202,13 @@ export async function toggleInstallmentPaid(
   installmentId: string,
   isPaid: boolean,
 ): Promise<StudentActionState> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!hasAccountingAccess(staff)) {
+    return {
+      success: false,
+      error: "Taksit tahsilatı ve muhasebe işlemleri için muhasebe yetkisi gereklidir.",
+    };
+  }
 
   const updated = await prisma.$transaction(async (tx) => {
     const inst = await tx.installment.update({
@@ -197,24 +243,51 @@ export async function toggleInstallmentPaid(
     });
 
     if (isPaid) {
-      await tx.accountingEntry.create({
+      const existingEntry = await tx.accountingEntry.findFirst({
+        where: { installmentId: inst.id },
+      });
+      if (!existingEntry) {
+        await tx.accountingEntry.create({
+          data: {
+            studentId: inst.payment.studentId,
+            installmentId: inst.id,
+            advisorId: staff.id,
+            type: "INCOME",
+            category: "TUITION",
+            amount: inst.amount,
+            currency: inst.currency,
+            paymentMethod: inst.paymentMethod || "BANK_TRANSFER",
+            description: `${inst.payment.description} - ${inst.sequence}. Taksit Tahsilatı`,
+          },
+        });
+      }
+
+      await tx.activityLog.create({
         data: {
           studentId: inst.payment.studentId,
-          type: "INCOME",
-          category: "TUITION",
-          amount: inst.amount,
-          currency: inst.currency,
-          paymentMethod: inst.paymentMethod || "BANK_TRANSFER",
-          description: `${inst.payment.description} - ${inst.sequence}. Taksit Tahsilatı`,
+          actorId: staff.id,
+          actorName: staff.fullName,
+          actorRole: staff.role,
+          actionType: "INSTALLMENT_PAID",
+          title: `${inst.sequence}. Taksit Ödemesi Onaylandı (${Number(inst.amount)} ${inst.currency})`,
+          description: `${inst.payment.description} · Ödeme Yöntemi: ${inst.paymentMethod || "BANK_TRANSFER"}`,
         },
+      });
+    } else {
+      // Revert associated income entry so paid->unpaid->paid never creates duplicate accounting records
+      await tx.accountingEntry.deleteMany({
+        where: { installmentId: inst.id },
       });
 
       await tx.activityLog.create({
         data: {
           studentId: inst.payment.studentId,
-          actionType: "INSTALLMENT_PAID",
-          title: `${inst.sequence}. Taksit Ödemesi Onaylandı (${Number(inst.amount)} ${inst.currency})`,
-          description: `${inst.payment.description} · Ödeme Yöntemi: ${inst.paymentMethod || "BANK_TRANSFER"}`,
+          actorId: staff.id,
+          actorName: staff.fullName,
+          actorRole: staff.role,
+          actionType: "INSTALLMENT_REVERTED",
+          title: `${inst.sequence}. Taksit Ödemesi Geri Alındı (${Number(inst.amount)} ${inst.currency})`,
+          description: `${inst.payment.description}`,
         },
       });
     }
@@ -418,7 +491,10 @@ export async function updateLanguageDetail(
   studentId: string,
   data: Prisma.LanguageDetailUpdateInput,
 ): Promise<StudentActionState> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "Bu işlem için danışman veya yönetici yetkisi gereklidir." };
+  }
 
   const { id: _id, studentId: _sId, ...createData } = data as any;
 
@@ -440,7 +516,10 @@ export async function updateSummerCampDetail(
   studentId: string,
   data: Prisma.SummerCampDetailUpdateInput,
 ): Promise<StudentActionState> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "Bu işlem için danışman veya yönetici yetkisi gereklidir." };
+  }
 
   const { id: _id, studentId: _sId, ...createData } = data as any;
 
@@ -462,7 +541,10 @@ export async function updateVisaDetail(
   studentId: string,
   data: Prisma.VisaDetailUpdateInput,
 ): Promise<StudentActionState> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "Bu işlem için danışman veya yönetici yetkisi gereklidir." };
+  }
 
   const { id: _id, studentId: _sId, ...createData } = data as any;
 
@@ -486,6 +568,9 @@ export async function reviewStudentDocument(
   rejectionReason?: string,
 ): Promise<StudentActionState> {
   const advisor = await requireStaff();
+  if (!isAdvisorOrAdmin(advisor)) {
+    return { success: false, error: "Belge inceleme yetkisi danışman ve yöneticilere aittir." };
+  }
 
   const doc = await prisma.document.findUnique({
     where: { id: documentId },
@@ -558,6 +643,9 @@ export async function uploadDocumentByAdvisor(params: {
   notes?: string;
 }): Promise<StudentActionState> {
   const advisor = await requireStaff();
+  if (!isAdvisorOrAdmin(advisor)) {
+    return { success: false, error: "Belge yükleme yetkisi danışman ve yöneticilere aittir." };
+  }
 
   const existing = await prisma.document.findFirst({
     where: { studentId: params.studentId, type: params.type },
@@ -628,6 +716,9 @@ export async function createStudentPaymentPlan(params: {
   customInstallments?: { amount: number; dueDate: string; notes?: string }[];
 }): Promise<StudentActionState> {
   const advisor = await requireStaff();
+  if (!hasAccountingAccess(advisor)) {
+    return { success: false, error: "Ödeme planı oluşturma için muhasebe yetkisi gereklidir." };
+  }
 
   const total = Number(params.totalAmount) || 0;
   const preReg = Math.max(0, Number(params.preRegistrationFee) || 0);
@@ -761,6 +852,9 @@ export async function updateWatVisaDetails(
   },
 ): Promise<StudentActionState> {
   const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "Vize statüsü güncelleme yetkiniz yok." };
+  }
 
   const isApproved = input.visaStatus === "VISA_APPROVED";
   const now = new Date();
@@ -769,6 +863,10 @@ export async function updateWatVisaDetails(
   let nextStage = current?.currentStage || "PRE_REGISTRATION";
   if (isApproved) {
     nextStage = "VISA_APPROVED";
+  } else if (input.visaStatus === "VISA_DENIED") {
+    nextStage = "VISA_DENIED";
+  } else if (input.visaStatus === "ADMIN_PROCESSING") {
+    nextStage = "ADMIN_PROCESSING";
   } else if (input.visaInterviewDate) {
     nextStage = "VISA_APPOINTMENT";
   }
@@ -825,6 +923,7 @@ export async function updateWatVisaDetails(
   revalidatePath(`/students/${studentId}`);
   revalidatePath("/groups");
   revalidatePath("/wat/reports");
+  revalidatePath("/anasayfa");
   revalidatePath("/programim");
   return { success: true };
 }
@@ -836,6 +935,9 @@ export async function updateStudentAvatar(
   avatarUrl: string,
 ): Promise<StudentActionState> {
   const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "Fotoğraf güncelleme yetkiniz yok." };
+  }
   const student = await prisma.student.findUnique({
     where: { id: studentId },
     select: { userId: true },
@@ -874,6 +976,9 @@ export async function updateWatCieeSection(
   },
 ): Promise<StudentActionState> {
   const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "Profil güncelleme yetkiniz yok." };
+  }
   const student = await prisma.student.findUnique({
     where: { id: studentId },
     select: { id: true, userId: true },
@@ -954,6 +1059,9 @@ export async function enrollExistingStudentInNewProgram(params: {
   enrollmentLabel?: string;
 }): Promise<StudentActionState & { newStudentId?: string }> {
   const advisor = await requireStaff();
+  if (!isAdvisorOrAdmin(advisor)) {
+    return { success: false, error: "Yeni program kaydı açma yetkiniz yok." };
+  }
 
   const sourceStudent = await prisma.student.findUnique({
     where: { id: params.sourceStudentId },
@@ -1074,7 +1182,13 @@ export async function enrollExistingStudentInNewProgram(params: {
 export async function deleteStudent(
   studentId: string,
 ): Promise<StudentActionState> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return {
+      success: false,
+      error: "Öğrenci silme yetkisi yalnızca danışman ve yöneticilere aittir.",
+    };
+  }
 
   const student = await prisma.student.findUnique({
     where: { id: studentId },
@@ -1085,6 +1199,13 @@ export async function deleteStudent(
 
   if (!student) {
     return { success: false, error: "Öğrenci kaydı bulunamadı." };
+  }
+
+  if (!canStaffAccessStudent(staff, student)) {
+    return {
+      success: false,
+      error: "Bu öğrenci kaydını silme yetkiniz bulunmamaktadır.",
+    };
   }
 
   await prisma.$transaction(async (tx) => {

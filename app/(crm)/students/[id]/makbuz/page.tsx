@@ -1,8 +1,8 @@
 // app/(crm)/students/[id]/makbuz/page.tsx
 // Official Printable Payment Receipt / Tahsilat Makbuzu
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { requireStaff } from "@/lib/auth/session";
+import { requireStaff, canStaffAccessStudent } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { formatDate } from "@/lib/utils/date";
 import { PROGRAM_LABELS } from "@/types/crm";
@@ -19,7 +19,7 @@ interface Props {
 }
 
 export default async function StudentReceiptPage({ params }: Props) {
-  await requireStaff();
+  const user = await requireStaff();
 
   const student = await prisma.student.findUnique({
     where: { id: params.id },
@@ -38,6 +38,10 @@ export default async function StudentReceiptPage({ params }: Props) {
 
   if (!student) {
     notFound();
+  }
+
+  if (!canStaffAccessStudent(user, student)) {
+    redirect("/students");
   }
 
   const payment = student.payments[0];

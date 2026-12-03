@@ -6,7 +6,7 @@ import { join, resolve } from "path";
 import type { DocumentProps } from "@react-pdf/renderer";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, canStaffAccessStudent } from "@/lib/auth/session";
 import { isStaff, isStudent } from "@/lib/auth/roles";
 import { buildCvDataFromStudent } from "@/lib/cv/buildCvData";
 import { ExecutiveCvPdf, type CvPhotoAsset } from "@/lib/cv/ExecutiveCvPdf";
@@ -67,7 +67,8 @@ export async function GET(
   }
 
   const allowed =
-    isStaff(user.role) || (isStudent(user.role) && student.userId === user.id);
+    (isStaff(user.role) && canStaffAccessStudent(user, student)) ||
+    (isStudent(user.role) && student.userId === user.id);
   if (!allowed) {
     return NextResponse.json({ error: "Yetkisiz erişim." }, { status: 403 });
   }

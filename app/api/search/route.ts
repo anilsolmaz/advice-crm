@@ -17,9 +17,27 @@ export async function GET(request: Request) {
     return NextResponse.json({ results: [] });
   }
 
+  const allowed = user.advisorProfile?.allowedPrograms ?? [];
+  const canViewAll = user.advisorProfile?.canViewAllLeads ?? true;
+
+  const studentScope =
+    user.role === "ADMIN" || user.role === "ACCOUNTING"
+      ? {}
+      : canViewAll && allowed.length > 0
+      ? { OR: [{ advisorId: user.id }, { program: { in: allowed } }] }
+      : canViewAll
+      ? {}
+      : { advisorId: user.id };
+
+  const canSeeSummer =
+    user.role === "ADMIN" ||
+    user.role === "ACCOUNTING" ||
+    (canViewAll && (allowed.length === 0 || allowed.includes("SUMMER_CAMP")));
+
   const [students, summerRegs, leads, articles] = await Promise.all([
     prisma.student.findMany({
       where: {
+        ...studentScope,
         OR: [
           { user: { fullName: { contains: q, mode: "insensitive" } } },
           { user: { email: { contains: q, mode: "insensitive" } } },
@@ -33,25 +51,28 @@ export async function GET(request: Request) {
       take: 6,
       orderBy: { createdAt: "desc" },
     }),
-    prisma.summerRegistration.findMany({
-      where: {
-        OR: [
-          { ukviGwf: { contains: q, mode: "insensitive" } },
-          { studentSchool: { contains: q, mode: "insensitive" } },
-          { guardian: { fullName: { contains: q, mode: "insensitive" } } },
-          { guardian: { phone: { contains: q, mode: "insensitive" } } },
-          { student: { user: { fullName: { contains: q, mode: "insensitive" } } } },
-        ],
-      },
-      include: {
-        student: { include: { user: true } },
-        guardian: true,
-        program: true,
-      },
-      take: 6,
-    }),
+    canSeeSummer
+      ? prisma.summerRegistration.findMany({
+          where: {
+            OR: [
+              { ukviGwf: { contains: q, mode: "insensitive" } },
+              { studentSchool: { contains: q, mode: "insensitive" } },
+              { guardian: { fullName: { contains: q, mode: "insensitive" } } },
+              { guardian: { phone: { contains: q, mode: "insensitive" } } },
+              { student: { user: { fullName: { contains: q, mode: "insensitive" } } } },
+            ],
+          },
+          include: {
+            student: { include: { user: true } },
+            guardian: true,
+            program: true,
+          },
+          take: 6,
+        })
+      : Promise.resolve([]),
     prisma.lead.findMany({
       where: {
+        ...studentScope,
         OR: [
           { fullName: { contains: q, mode: "insensitive" } },
           { email: { contains: q, mode: "insensitive" } },

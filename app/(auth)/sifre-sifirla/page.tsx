@@ -2,10 +2,20 @@
 
 import { useFormState, useFormStatus } from "react-dom";
 import Link from "next/link";
-import { ArrowLeft, Mail, CheckCircle, AlertCircle, Sparkles } from "lucide-react";
+import { ArrowLeft, Mail, CheckCircle, AlertCircle } from "lucide-react";
 import { passwordResetAction, type ActionResult } from "@/lib/auth/actions";
 
-const initialState: ActionResult = { success: true };
+type ResetState = ActionResult & { submitted?: boolean };
+
+const initialState: ResetState = { success: false, error: "", submitted: false };
+
+async function handlePasswordReset(
+  prev: ResetState,
+  formData: FormData,
+): Promise<ResetState> {
+  const res = await passwordResetAction(prev, formData);
+  return { ...res, submitted: true };
+}
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -38,10 +48,10 @@ function SubmitButton() {
 }
 
 export default function SifreSifirlaPage() {
-  const [state, formAction] = useFormState(passwordResetAction, initialState);
+  const [state, formAction] = useFormState(handlePasswordReset, initialState);
 
   const hasError = !state.success && "error" in state && Boolean(state.error);
-  const isSubmitted = state.success && !hasError && Object.keys(state).length > 0;
+  const isSubmitted = Boolean(state.submitted) && state.success && !hasError;
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#030712] text-white flex flex-col justify-center items-center px-4 font-sans selection:bg-white selection:text-black">
@@ -102,7 +112,7 @@ export default function SifreSifirlaPage() {
                 type="email"
                 required
                 autoComplete="email"
-                placeholder="ad.soyad@advice.com.tr"
+                placeholder="ad.soyad@adviceyed.com"
                 className="
                   w-full rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3.5
                   text-sm text-white placeholder-slate-600 outline-none transition-all duration-300

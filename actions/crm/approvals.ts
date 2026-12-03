@@ -3,7 +3,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireStaff } from "@/lib/auth/session";
+import { requireStaff, isAdvisorOrAdmin } from "@/lib/auth/session";
 import { triggerReviewDecisionNotification } from "@/lib/notifications/notificationEngine";
 
 export type ApprovalCommitResult =
@@ -17,6 +17,9 @@ export async function commitApprovedChange(
   approvalId: string
 ): Promise<ApprovalCommitResult> {
   const advisor = await requireStaff();
+  if (!isAdvisorOrAdmin(advisor)) {
+    return { success: false, error: "Onay işlemleri için danışman veya yönetici yetkisi gereklidir." };
+  }
 
   const approval = await prisma.pendingApproval.findUnique({
     where: { id: approvalId },
@@ -202,6 +205,9 @@ export async function rejectStudentChange(
   rejectionReason: string
 ): Promise<ApprovalCommitResult> {
   const advisor = await requireStaff();
+  if (!isAdvisorOrAdmin(advisor)) {
+    return { success: false, error: "Onay işlemleri için danışman veya yönetici yetkisi gereklidir." };
+  }
 
   if (!rejectionReason || rejectionReason.trim().length === 0) {
     return { success: false, error: "Lütfen öğrenciye iletilecek revize nedenini belirtiniz." };

@@ -1,8 +1,8 @@
 // app/(crm)/students/[id]/cv/page.tsx
 // Official Work & Travel Executive Resume / English CV
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { requireStaff } from "@/lib/auth/session";
+import { requireStaff, canStaffAccessStudent } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { ArrowLeft, FileDown } from "lucide-react";
 import { PrintButton } from "@/components/crm/shared/PrintButton";
@@ -18,7 +18,7 @@ interface Props {
 }
 
 export default async function StudentResumePage({ params }: Props) {
-  await requireStaff();
+  const user = await requireStaff();
 
   const student = await prisma.student.findUnique({
     where: { id: params.id },
@@ -31,6 +31,10 @@ export default async function StudentResumePage({ params }: Props) {
 
   if (!student) {
     notFound();
+  }
+
+  if (!canStaffAccessStudent(user, student)) {
+    redirect("/students");
   }
 
   const cvData = buildCvDataFromStudent(student);

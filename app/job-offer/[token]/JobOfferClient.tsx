@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils/cn";
 interface Props {
   shareToken: string;
   status: string;
+  isExpired?: boolean;
   studentName: string;
   advisorName: string;
   studentNote: string | null;
@@ -62,6 +63,7 @@ interface Props {
 export default function JobOfferClient({
   shareToken,
   status,
+  isExpired = false,
   studentName,
   advisorName,
   studentNote,
@@ -128,6 +130,16 @@ export default function JobOfferClient({
             </div>
           </div>
         </div>
+
+        {/* Expired Notice */}
+        {isExpired && (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-800 flex items-center gap-3">
+            <XCircle className="h-5 w-5 text-rose-600 shrink-0" />
+            <span>
+              Bu iş teklifi bağlantısının geçerlilik süresi dolmuştur. Güncel bağlantı için lütfen danışmanınızla iletişime geçin.
+            </span>
+          </div>
+        )}
 
         {/* Feedback Alert if submitted */}
         {feedback && (
@@ -381,7 +393,7 @@ export default function JobOfferClient({
           <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
             <button
               type="button"
-              disabled={isPending}
+              disabled={isPending || isExpired}
               onClick={() => handleDecision("DECLINED")}
               className={cn(
                 "flex items-center gap-2 rounded-xl border border-red-200 bg-white px-5 py-2.5 text-xs sm:text-sm font-bold text-red-700 hover:bg-red-50 transition-colors disabled:opacity-50",
@@ -394,7 +406,7 @@ export default function JobOfferClient({
 
             <button
               type="button"
-              disabled={isPending}
+              disabled={isPending || isExpired}
               onClick={() => handleDecision("ACCEPTED")}
               className={cn(
                 "flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-emerald-700 transition-colors disabled:opacity-50",

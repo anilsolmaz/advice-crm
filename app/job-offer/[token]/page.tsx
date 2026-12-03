@@ -33,6 +33,7 @@ export default async function JobOfferPage({
     <JobOfferClient
       shareToken={assignment.shareToken}
       status={assignment.status}
+      isExpired={Boolean(assignment.expiresAt && assignment.expiresAt < new Date())}
       studentName={assignment.student.user.fullName}
       advisorName={assignment.assignedBy.fullName}
       studentNote={assignment.studentNote}

@@ -16,9 +16,28 @@ interface Props {
   params: {
     program: string;
   };
+  searchParams?: {
+    tab?: string;
+    search?: string;
+  };
 }
 
-export default async function ProgramLeadsPage({ params }: Props) {
+function mapTabParam(raw?: string): "ALL" | "TODAY" | "OVERDUE" | "NEVER_CALLED" | "CALLED" {
+  switch ((raw || "").toLowerCase()) {
+    case "today":
+      return "TODAY";
+    case "overdue":
+      return "OVERDUE";
+    case "never_called":
+      return "NEVER_CALLED";
+    case "called":
+      return "CALLED";
+    default:
+      return "ALL";
+  }
+}
+
+export default async function ProgramLeadsPage({ params, searchParams }: Props) {
   const user = await requireStaff();
   const programEnum = getProgramFromSlug(params.program);
 
@@ -153,7 +172,13 @@ export default async function ProgramLeadsPage({ params }: Props) {
         </div>
       </div>
 
-      <LeadTable leads={leads} program={programEnum} advisors={advisors} />
+      <LeadTable
+        leads={leads}
+        program={programEnum}
+        advisors={advisors}
+        initialCallTab={mapTabParam(searchParams?.tab)}
+        initialSearch={searchParams?.search || ""}
+      />
     </div>
   );
 }

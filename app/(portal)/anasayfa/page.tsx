@@ -260,6 +260,50 @@ export default async function StudentDashboardPage() {
         </div>
       </div>
 
+      {/* 2. Visa Denied / Admin Processing Alert */}
+      {(primaryStudent.watDetail?.visaStatus === "VISA_DENIED" ||
+        primaryStudent.watDetail?.visaStatus === "ADMIN_PROCESSING") && (
+        <div
+          className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+            primaryStudent.watDetail.visaStatus === "VISA_DENIED"
+              ? "border-rose-200 bg-rose-50/80"
+              : "border-amber-200 bg-amber-50/80"
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <div
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${
+                primaryStudent.watDetail.visaStatus === "VISA_DENIED"
+                  ? "bg-rose-600"
+                  : "bg-amber-600"
+              }`}
+            >
+              <AlertCircle className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                {primaryStudent.watDetail.visaStatus === "VISA_DENIED"
+                  ? "Vize Başvurunuz Olumsuz Sonuçlandı"
+                  : "Vize Başvurunuz İdari İşlemde (221g)"}
+              </h3>
+              <p className="text-xs text-slate-700 mt-0.5">
+                {primaryStudent.watDetail.visaStatus === "VISA_DENIED"
+                  ? "Yeni randevu planlaması veya sözleşme/iade adımları için lütfen danışmanınızla iletişime geçin."
+                  : "Konsolosluk ek inceleme süreci devam etmektedir. Ek evrak gerekirse danışmanınız sizinle paylaşacaktır."}
+              </p>
+            </div>
+          </div>
+          {primaryStudent.advisor?.email && (
+            <a
+              href={`mailto:${primaryStudent.advisor.email}`}
+              className="shrink-0 rounded-xl bg-[#0f172a] px-4 py-2 text-xs font-bold text-white hover:bg-[#1e3a8a] transition-colors"
+            >
+              Danışmanla İletişime Geç
+            </a>
+          )}
+        </div>
+      )}
+
       {/* 2. Pending Action Alert (Only shown when there is an active unresponded job offer) */}
       {pendingJobOffers.length > 0 && (
         <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

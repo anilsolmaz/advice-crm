@@ -4,7 +4,7 @@
 import { revalidatePath } from "next/cache";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
-import { requireStaff } from "@/lib/auth/session";
+import { requireStaff, isAdvisorOrAdmin } from "@/lib/auth/session";
 
 export type JobActionResult =
   | { success: true; id?: string; shareToken?: string; shareUrl?: string }
@@ -40,7 +40,10 @@ export interface WatJobInput {
 }
 
 export async function createWatJob(input: WatJobInput): Promise<JobActionResult> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "İş havuzu işlemleri için danışman veya yönetici yetkisi gereklidir." };
+  }
 
   if (!input.sponsor || !input.jobCategory || !input.jobTitle || !input.location) {
     return {
@@ -95,7 +98,10 @@ export async function updateWatJob(
   jobId: string,
   input: Partial<WatJobInput> & { isActive?: boolean },
 ): Promise<JobActionResult> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "İş havuzu işlemleri için danışman veya yönetici yetkisi gereklidir." };
+  }
 
   await prisma.watJob.update({
     where: { id: jobId },
@@ -148,7 +154,10 @@ export async function updateWatJob(
 // ── 3. Delete WAT Job ─────────────────────────────────────────────────────────
 
 export async function deleteWatJob(jobId: string): Promise<JobActionResult> {
-  await requireStaff();
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "İş ilanı silme yetkiniz yok." };
+  }
 
   await prisma.watJob.delete({ where: { id: jobId } });
   revalidatePath("/wat/catalog");
@@ -162,6 +171,9 @@ export async function createStudentJobLink(
   studentId: string,
 ): Promise<JobActionResult> {
   const advisor = await requireStaff();
+  if (!isAdvisorOrAdmin(advisor)) {
+    return { success: false, error: "İş teklifi gönderme yetkiniz yok." };
+  }
 
   const [job, student] = await Promise.all([
     prisma.watJob.findUnique({ where: { id: jobId } }),
@@ -242,99 +254,138 @@ export async function respondToJobOffer(
     return { success: false, error: "Geçersiz veya süresi dolmuş iş bağlantısı." };
   }
 
-  await prisma.$transaction(async (tx) => {
-    await tx.watJobAssignment.update({
-      where: { id: assignment.id },
-      data: {
-        status: decision,
-        studentNote: studentNote || null,
-        respondedAt: new Date(),
-      },
-    });
+  if (assignment.expiresAt && assignment.expiresAt < new Date()) {
+    return {
+      success: false,
+      error: "Bu iş teklifi bağlantısının süresi dolmuştur. Lütfen danışmanınızdan yeni bağlantı isteyin.",
+    };
+  }
 
-    if (decision === "ACCEPTED") {
-      await tx.watJob.update({
-        where: { id: assignment.jobId },
-        data: { filledPlacements: { increment: 1 } },
-      });
+  if (assignment.status === decision) {
+    return { success: true };
+  }
 
-      await tx.watDetail.upsert({
-        where: { studentId: assignment.studentId },
-        create: {
-          studentId: assignment.studentId,
-          sponsorName: assignment.job.sponsor,
-          jobTitle: assignment.job.position || assignment.job.jobTitle,
-          employerName: assignment.job.jobTitle,
-          employerState: assignment.job.state || assignment.job.location,
-          jobStartDate: assignment.job.jobStartDate,
-          jobEndDate: assignment.job.jobEndDate,
-          currentStage: "JOB_PLACEMENT",
-        },
-        update: {
-          sponsorName: assignment.job.sponsor,
-          jobTitle: assignment.job.position || assignment.job.jobTitle,
-          employerName: assignment.job.jobTitle,
-          employerState: assignment.job.state || assignment.job.location,
-          jobStartDate: assignment.job.jobStartDate,
-          jobEndDate: assignment.job.jobEndDate,
-          currentStage: "JOB_PLACEMENT",
-        },
-      });
-    } else if (decision === "DECLINED") {
-      // Check if student has any other ACCEPTED job assignment
-      const otherAccepted = await tx.watJobAssignment.findFirst({
+  try {
+    await prisma.$transaction(async (tx) => {
+      const updatedAssign = await tx.watJobAssignment.updateMany({
         where: {
-          studentId: assignment.studentId,
-          id: { not: assignment.id },
-          status: "ACCEPTED",
+          id: assignment.id,
+          status: assignment.status,
+        },
+        data: {
+          status: decision,
+          studentNote: studentNote || null,
+          respondedAt: new Date(),
         },
       });
-      if (!otherAccepted) {
-        await tx.watDetail.updateMany({
+
+      if (updatedAssign.count === 0) {
+        throw new Error("Bu iş teklifi yanıtı zaten güncellendi.");
+      }
+
+      if (decision === "ACCEPTED") {
+        const updatedJob = await tx.watJob.updateMany({
+          where: {
+            id: assignment.jobId,
+            filledPlacements: { lt: assignment.job.numPlacements },
+          },
+          data: { filledPlacements: { increment: 1 } },
+        });
+        if (updatedJob.count === 0) {
+          throw new Error(
+            "Bu iş ilanının kontenjanı dolmuştur. Lütfen danışmanınızla iletişime geçin.",
+          );
+        }
+
+        await tx.watDetail.upsert({
           where: { studentId: assignment.studentId },
-          data: {
-            employerName: null,
-            jobTitle: null,
-            employerState: null,
-            currentStage: "JOB_SELECTION",
+          create: {
+            studentId: assignment.studentId,
+            sponsorName: assignment.job.sponsor,
+            jobTitle: assignment.job.position || assignment.job.jobTitle,
+            employerName: assignment.job.jobTitle,
+            employerState: assignment.job.state || assignment.job.location,
+            jobStartDate: assignment.job.jobStartDate,
+            jobEndDate: assignment.job.jobEndDate,
+            currentStage: "JOB_PLACEMENT",
+          },
+          update: {
+            sponsorName: assignment.job.sponsor,
+            jobTitle: assignment.job.position || assignment.job.jobTitle,
+            employerName: assignment.job.jobTitle,
+            employerState: assignment.job.state || assignment.job.location,
+            jobStartDate: assignment.job.jobStartDate,
+            jobEndDate: assignment.job.jobEndDate,
+            currentStage: "JOB_PLACEMENT",
           },
         });
+      } else if (decision === "DECLINED") {
+        if (assignment.status === "ACCEPTED") {
+          await tx.watJob.updateMany({
+            where: {
+              id: assignment.jobId,
+              filledPlacements: { gt: 0 },
+            },
+            data: { filledPlacements: { decrement: 1 } },
+          });
+        }
+
+        const otherAccepted = await tx.watJobAssignment.findFirst({
+          where: {
+            studentId: assignment.studentId,
+            id: { not: assignment.id },
+            status: "ACCEPTED",
+          },
+        });
+        if (!otherAccepted) {
+          await tx.watDetail.updateMany({
+            where: { studentId: assignment.studentId },
+            data: {
+              employerName: null,
+              jobTitle: null,
+              employerState: null,
+              currentStage: "JOB_SELECTION",
+            },
+          });
+        }
       }
-    }
 
-    await tx.activityLog.create({
-      data: {
-        studentId: assignment.studentId,
-        actorId: assignment.student.userId,
-        actorName: assignment.student.user.fullName,
-        actorRole: "STUDENT",
-        actionType: decision === "ACCEPTED" ? "JOB_OFFER_ACCEPTED" : "JOB_OFFER_DECLINED",
-        title:
-          decision === "ACCEPTED"
-            ? `İş Teklifi Kabul Edildi: ${assignment.job.jobTitle}`
-            : `İş Teklifi Reddedildi: ${assignment.job.jobTitle}`,
-        description: studentNote
-          ? `Öğrenci Notu: "${studentNote}" (${assignment.job.location} · $${Number(assignment.job.hourlyWage)}/saat)`
-          : `${assignment.job.sponsor} · ${assignment.job.location} ($${Number(assignment.job.hourlyWage)}/saat)`,
-        metadata: { jobId: assignment.jobId, assignmentId: assignment.id, decision, studentNote },
-      },
-    });
+      await tx.activityLog.create({
+        data: {
+          studentId: assignment.studentId,
+          actorId: assignment.student.userId,
+          actorName: assignment.student.user.fullName,
+          actorRole: "STUDENT",
+          actionType: decision === "ACCEPTED" ? "JOB_OFFER_ACCEPTED" : "JOB_OFFER_DECLINED",
+          title:
+            decision === "ACCEPTED"
+              ? `İş Teklifi Kabul Edildi: ${assignment.job.jobTitle}`
+              : `İş Teklifi Reddedildi: ${assignment.job.jobTitle}`,
+          description: studentNote
+            ? `Öğrenci Notu: "${studentNote}" (${assignment.job.location} · $${Number(assignment.job.hourlyWage)}/saat)`
+            : `${assignment.job.sponsor} · ${assignment.job.location} ($${Number(assignment.job.hourlyWage)}/saat)`,
+          metadata: { jobId: assignment.jobId, assignmentId: assignment.id, decision, studentNote },
+        },
+      });
 
-    await tx.notification.create({
-      data: {
-        userId: assignment.assignedById,
-        type: "JOB_RESPONSE",
-        title:
-          decision === "ACCEPTED"
-            ? `✅ ${assignment.student.user.fullName} İş Teklifini Onayladı!`
-            : `❌ ${assignment.student.user.fullName} İş Teklifini Reddetti`,
-        message: `${assignment.job.jobTitle} (${assignment.job.location}) teklifi öğrenci tarafından ${
-          decision === "ACCEPTED" ? "kabul edildi" : `reddedildi${studentNote ? ` (Not: ${studentNote})` : ""}`
-        }. Yeni iş teklifi atamak için öğrenci profiline gidin.`,
-        linkUrl: `/students/${assignment.studentId}`,
-      },
+      await tx.notification.create({
+        data: {
+          userId: assignment.assignedById,
+          type: "JOB_RESPONSE",
+          title:
+            decision === "ACCEPTED"
+              ? `✅ ${assignment.student.user.fullName} İş Teklifini Onayladı!`
+              : `❌ ${assignment.student.user.fullName} İş Teklifini Reddetti`,
+          message: `${assignment.job.jobTitle} (${assignment.job.location}) teklifi öğrenci tarafından ${
+            decision === "ACCEPTED" ? "kabul edildi" : `reddedildi${studentNote ? ` (Not: ${studentNote})` : ""}`
+          }. Yeni iş teklifi atamak için öğrenci profiline gidin.`,
+          linkUrl: `/students/${assignment.studentId}`,
+        },
+      });
     });
-  });
+  } catch (err: any) {
+    return { success: false, error: err?.message || "İş teklifi yanıtlanamadı." };
+  }
 
   revalidatePath(`/job-offer/${shareToken}`);
   revalidatePath("/wat/catalog");
@@ -352,6 +403,9 @@ export async function createBulkStudentJobLinks(
   studentId: string,
 ): Promise<{ success: boolean; sentCount?: number; error?: string }> {
   const advisor = await requireStaff();
+  if (!isAdvisorOrAdmin(advisor)) {
+    return { success: false, error: "İş teklifi gönderme yetkiniz yok." };
+  }
   const uniqueIds = Array.from(new Set(jobIds.filter(Boolean)));
   if (uniqueIds.length === 0) {
     return { success: false, error: "En az bir iş seçmelisiniz." };
@@ -426,6 +480,9 @@ export async function bulkSendJobToStudents(
   error?: string;
 }> {
   const advisor = await requireStaff();
+  if (!isAdvisorOrAdmin(advisor)) {
+    return { success: false, error: "Toplu iş teklifi gönderme yetkiniz yok." };
+  }
   const uniqueStudentIds = Array.from(new Set(studentIds.filter(Boolean)));
   if (uniqueStudentIds.length === 0) {
     return { success: false, error: "En az bir öğrenci seçmelisiniz." };

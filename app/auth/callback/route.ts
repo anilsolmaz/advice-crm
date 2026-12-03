@@ -52,13 +52,17 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const homePath = next ?? getHomePathForRole(dbUser.role);
+  const safeNext =
+    next && next.startsWith("/") && !next.startsWith("//") && !next.includes("://")
+      ? next
+      : null;
+  const homePath = safeNext ?? getHomePathForRole(dbUser.role);
   const redirectResponse = NextResponse.redirect(new URL(homePath, origin));
 
   // Persist role in the lightweight routing cookie
   redirectResponse.cookies.set(ROLE_COOKIE, dbUser.role, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.COOKIE_SECURE === "true",
     sameSite: "lax",
     maxAge: 60 * 60 * 24 * 7, // 7 days — matches Supabase session TTL
     path: "/",
