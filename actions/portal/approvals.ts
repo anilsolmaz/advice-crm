@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireStudent } from "@/lib/auth/session";
 import { diffJson } from "@/lib/utils/diff";
+import { toEnglishUpper } from "@/lib/utils/text";
 import type { ApprovalEntityType } from "@prisma/client";
 
 export type PortalApprovalActionState =
@@ -73,6 +74,23 @@ export async function submitProfileChangeForApproval(
       "workExperience",
       "preferences",
     ];
+    const upperTextKeys = new Set([
+      "placeOfBirth",
+      "nationality",
+      "addressLine1",
+      "addressLine2",
+      "city",
+      "district",
+      "country",
+      "emergencyContactName",
+      "emergencyContactRelationship",
+      "passportNumber",
+      "passportCountry",
+      "highSchoolName",
+      "universityName",
+      "fieldOfStudy",
+    ]);
+
     const profilePatch: Record<string, any> = {};
     for (const k of allowedProfileKeys) {
       if (k in newData) {
@@ -83,12 +101,37 @@ export async function submitProfileChangeForApproval(
           val
         ) {
           profilePatch[k] = new Date(val);
-        } else if (k === "universityGpa" && val !== null && val !== "") {
-          profilePatch[k] = Number(val);
+        } else if (
+          (k === "dateOfBirth" || k === "passportIssueDate" || k === "passportExpiry") &&
+          (val === null || val === "")
+        ) {
+          if (k !== "dateOfBirth") profilePatch[k] = null;
+        } else if (k === "universityGpa") {
+          profilePatch[k] = val !== null && val !== "" ? Number(val) : null;
+        } else if (upperTextKeys.has(k) && typeof val === "string") {
+          profilePatch[k] = toEnglishUpper(val);
         } else {
           profilePatch[k] = val;
         }
       }
+    }
+
+    if ("passportAuthority" in newData) {
+      const existingProfile = await prisma.studentProfile.findUnique({
+        where: { studentId: student.id },
+        select: { preferences: true },
+      });
+      const existingPrefs =
+        (existingProfile?.preferences as Record<string, any>) || {};
+      const authVal =
+        typeof newData.passportAuthority === "string" && newData.passportAuthority.trim()
+          ? toEnglishUpper(newData.passportAuthority.trim())
+          : null;
+      profilePatch.preferences = {
+        ...existingPrefs,
+        ...(profilePatch.preferences || {}),
+        passportAuthority: authVal,
+      };
     }
 
     if (Object.keys(profilePatch).length > 0) {

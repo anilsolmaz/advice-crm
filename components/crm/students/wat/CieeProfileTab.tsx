@@ -89,7 +89,8 @@ export function CieeProfileTab({ student }: Props) {
     passportNumber: profile.passportNumber || "",
     passportIssueDate: toDateInput(profile.passportIssueDate),
     passportExpiry: toDateInput(profile.passportExpiry),
-    passportCountry: profile.passportCountry || "Türkiye",
+    passportCountry: profile.passportCountry || "TURKEY",
+    passportAuthority: (profile.preferences as any)?.passportAuthority || "",
     smokes: wat.smokes === true ? "YES" : wat.smokes === false ? "NO" : "",
     hasDriversLicense:
       wat.hasDriversLicense === true
@@ -199,6 +200,10 @@ export function CieeProfileTab({ student }: Props) {
             passportIssueDate: personalForm.passportIssueDate || null,
             passportExpiry: personalForm.passportExpiry || null,
             passportCountry: personalForm.passportCountry || null,
+            preferences: {
+              ...(profile.preferences || {}),
+              passportAuthority: personalForm.passportAuthority || null,
+            },
           },
           wat: {
             smokes:
@@ -378,6 +383,7 @@ export function CieeProfileTab({ student }: Props) {
             <Field label="Doğum Yeri" value={profile.placeOfBirth} />
             <Field label="Cinsiyet" value={profile.gender} />
             <Field label="Pasaport No" value={profile.passportNumber} />
+            <Field label="Pasaportu Veren Makam" value={(profile.preferences as any)?.passportAuthority} />
             <Field
               label="Pasaport Bitiş"
               value={
@@ -434,6 +440,13 @@ export function CieeProfileTab({ student }: Props) {
               value={personalForm.passportNumber}
               onChange={(v) =>
                 setPersonalForm({ ...personalForm, passportNumber: v })
+              }
+            />
+            <Input
+              label="Pasaportu Veren Makam"
+              value={personalForm.passportAuthority}
+              onChange={(v) =>
+                setPersonalForm({ ...personalForm, passportAuthority: v })
               }
             />
             <Input

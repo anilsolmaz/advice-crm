@@ -6,60 +6,99 @@ export interface RequiredDocConfig {
   type: DocumentType;
   label: string;
   description?: string;
+  uploadedBy: "STUDENT" | "ADVICE";
+  stageHint?: string;
 }
+
+export const AGENCY_ONLY_DOC_TYPES: DocumentType[] = [
+  "DS_2019",
+  "SEVIS_RECEIPT",
+  "JOB_OFFER",
+  "HEALTH_INSURANCE",
+];
 
 /**
  * Program-specific required document lists.
  * Ensures each program (WAT, Academy, Language School, Summer Camp, Visa)
- * tracks its own real required documents.
+ * tracks its own real required documents and ownership.
  */
 export const PROGRAM_REQUIRED_DOCS: Record<Program, RequiredDocConfig[]> = {
   WORK_AND_TRAVEL: [
-    { type: "DS_2019", label: "DS-2019 Formu" },
-    { type: "CV", label: "İngilizce CV" },
-    { type: "CRIMINAL_RECORD", label: "Adli Sicil Kaydı" },
-    { type: "CONTRACT", label: "Sözleşme" },
-    { type: "SEVIS_RECEIPT", label: "SEVIS Makbuzu" },
-    { type: "HEALTH_INSURANCE", label: "Sağlık Sigortası" },
-    { type: "PASSPORT", label: "Pasaport" },
-    { type: "JOB_OFFER", label: "İş Teklifi" },
-    { type: "TRANSCRIPT", label: "Transkript" },
-    { type: "STUDENT_CERTIFICATE", label: "Öğrenci Belgesi" },
+    { type: "PASSPORT", label: "Pasaport", uploadedBy: "STUDENT" },
+    { type: "TRANSCRIPT", label: "Transkript", uploadedBy: "STUDENT" },
+    { type: "STUDENT_CERTIFICATE", label: "Öğrenci Belgesi", uploadedBy: "STUDENT" },
+    { type: "CRIMINAL_RECORD", label: "Adli Sicil Kaydı", uploadedBy: "STUDENT" },
+    {
+      type: "CV",
+      label: "İngilizce CV",
+      uploadedBy: "STUDENT",
+      stageHint: "CV Formum bölümünden oluşturabilir veya PDF yükleyebilirsiniz",
+    },
+    {
+      type: "CONTRACT",
+      label: "Sözleşme",
+      uploadedBy: "ADVICE",
+      stageHint: "Kayıt sonrası ADVICE tarafından yüklenir",
+    },
+    {
+      type: "JOB_OFFER",
+      label: "İş Teklifi (Job Offer)",
+      uploadedBy: "ADVICE",
+      stageHint: "İş yerleşimi sonrası ADVICE tarafından yüklenir",
+    },
+    {
+      type: "DS_2019",
+      label: "DS-2019 Formu",
+      uploadedBy: "ADVICE",
+      stageHint: "İş yerleşimi sonrası, vize mülakatı öncesi ADVICE tarafından yüklenir",
+    },
+    {
+      type: "SEVIS_RECEIPT",
+      label: "SEVIS Makbuzu",
+      uploadedBy: "ADVICE",
+      stageHint: "Sponsor & ADVICE tarafından yüklenir",
+    },
+    {
+      type: "HEALTH_INSURANCE",
+      label: "Sağlık Sigortası",
+      uploadedBy: "ADVICE",
+      stageHint: "Sponsor & ADVICE tarafından yüklenir",
+    },
   ],
   ACADEMY: [
-    { type: "PASSPORT", label: "Pasaport" },
-    { type: "TRANSCRIPT", label: "Akademik Transkript" },
-    { type: "DIPLOMA", label: "Diploma / Mezuniyet" },
-    { type: "CV", label: "Akademik CV" },
-    { type: "REFERENCE_LETTER", label: "Referans & Niyet Mektubu" },
-    { type: "LANGUAGE_SCORE_REPORT", label: "Dil Belgesi (IELTS/TOEFL)" },
-    { type: "BANK_STATEMENT", label: "Banka Sponsor Dökümü" },
-    { type: "CONTRACT", label: "Danışmanlık Sözleşmesi" },
+    { type: "PASSPORT", label: "Pasaport", uploadedBy: "STUDENT" },
+    { type: "TRANSCRIPT", label: "Akademik Transkript", uploadedBy: "STUDENT" },
+    { type: "DIPLOMA", label: "Diploma / Mezuniyet", uploadedBy: "STUDENT" },
+    { type: "CV", label: "Akademik CV", uploadedBy: "STUDENT" },
+    { type: "REFERENCE_LETTER", label: "Referans & Niyet Mektubu", uploadedBy: "STUDENT" },
+    { type: "LANGUAGE_SCORE_REPORT", label: "Dil Belgesi (IELTS/TOEFL)", uploadedBy: "STUDENT" },
+    { type: "BANK_STATEMENT", label: "Banka Sponsor Dökümü", uploadedBy: "STUDENT" },
+    { type: "CONTRACT", label: "Danışmanlık Sözleşmesi", uploadedBy: "ADVICE", stageHint: "Kayıt sonrası ADVICE tarafından yüklenir" },
   ],
   LANGUAGE_SCHOOL: [
-    { type: "PASSPORT", label: "Pasaport" },
-    { type: "CONTRACT", label: "Kayıt Sözleşmesi" },
-    { type: "SPONSOR_LETTER", label: "Sponsor / Kabul Belgesi" },
-    { type: "BANK_STATEMENT", label: "Banka Hesap Dökümü" },
-    { type: "VISA_APPLICATION_FORM", label: "Vize Başvuru Formu" },
-    { type: "HEALTH_INSURANCE", label: "Seyahat Sağlık Sigortası" },
-    { type: "STUDENT_CERTIFICATE", label: "Öğrenci / Mezuniyet Belgesi" },
+    { type: "PASSPORT", label: "Pasaport", uploadedBy: "STUDENT" },
+    { type: "CONTRACT", label: "Kayıt Sözleşmesi", uploadedBy: "ADVICE", stageHint: "Kayıt sonrası ADVICE tarafından yüklenir" },
+    { type: "SPONSOR_LETTER", label: "Sponsor / Kabul Belgesi", uploadedBy: "ADVICE", stageHint: "Okul kabulü sonrası ADVICE tarafından yüklenir" },
+    { type: "BANK_STATEMENT", label: "Banka Hesap Dökümü", uploadedBy: "STUDENT" },
+    { type: "VISA_APPLICATION_FORM", label: "Vize Başvuru Formu", uploadedBy: "STUDENT" },
+    { type: "HEALTH_INSURANCE", label: "Seyahat Sağlık Sigortası", uploadedBy: "ADVICE", stageHint: "ADVICE tarafından yüklenir" },
+    { type: "STUDENT_CERTIFICATE", label: "Öğrenci / Mezuniyet Belgesi", uploadedBy: "STUDENT" },
   ],
   SUMMER_CAMP: [
-    { type: "PASSPORT", label: "Pasaport" },
-    { type: "SPONSOR_LETTER", label: "Veli Muvafakatnamesi" },
-    { type: "CONTRACT", label: "Kayıt Sözleşmesi" },
-    { type: "HEALTH_INSURANCE", label: "Seyahat Sağlık Sigortası" },
-    { type: "STUDENT_CERTIFICATE", label: "Öğrenci Belgesi" },
-    { type: "VISA_APPLICATION_FORM", label: "Vize Başvuru Formu" },
+    { type: "PASSPORT", label: "Pasaport", uploadedBy: "STUDENT" },
+    { type: "SPONSOR_LETTER", label: "Veli Muvafakatnamesi", uploadedBy: "STUDENT" },
+    { type: "CONTRACT", label: "Kayıt Sözleşmesi", uploadedBy: "ADVICE", stageHint: "Kayıt sonrası ADVICE tarafından yüklenir" },
+    { type: "HEALTH_INSURANCE", label: "Seyahat Sağlık Sigortası", uploadedBy: "ADVICE", stageHint: "ADVICE tarafından yüklenir" },
+    { type: "STUDENT_CERTIFICATE", label: "Öğrenci Belgesi", uploadedBy: "STUDENT" },
+    { type: "VISA_APPLICATION_FORM", label: "Vize Başvuru Formu", uploadedBy: "STUDENT" },
   ],
   VISA_CONSULTING: [
-    { type: "PASSPORT", label: "Pasaport" },
-    { type: "VISA_APPLICATION_FORM", label: "Vize Başvuru Formu" },
-    { type: "BANK_STATEMENT", label: "Banka Hesap Dökümü" },
-    { type: "HEALTH_INSURANCE", label: "Seyahat Sağlık Sigortası" },
-    { type: "PHOTO", label: "Biyometrik Fotoğraf" },
-    { type: "SPONSOR_LETTER", label: "Sponsor / Dilekçe Mektubu" },
+    { type: "PASSPORT", label: "Pasaport", uploadedBy: "STUDENT" },
+    { type: "VISA_APPLICATION_FORM", label: "Vize Başvuru Formu", uploadedBy: "STUDENT" },
+    { type: "BANK_STATEMENT", label: "Banka Hesap Dökümü", uploadedBy: "STUDENT" },
+    { type: "HEALTH_INSURANCE", label: "Seyahat Sağlık Sigortası", uploadedBy: "ADVICE", stageHint: "ADVICE tarafından yüklenir" },
+    { type: "PHOTO", label: "Biyometrik Fotoğraf", uploadedBy: "STUDENT" },
+    { type: "SPONSOR_LETTER", label: "Sponsor / Dilekçe Mektubu", uploadedBy: "STUDENT" },
   ],
 };
 

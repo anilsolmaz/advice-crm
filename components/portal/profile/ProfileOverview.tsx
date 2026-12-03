@@ -1,7 +1,8 @@
 // components/portal/profile/ProfileOverview.tsx
 "use client";
 
-import { User, Phone, Mail, MapPin, GraduationCap, Globe, Shield, Calendar } from "lucide-react";
+import Link from "next/link";
+import { User, Phone, Mail, MapPin, GraduationCap, Globe, Shield, Calendar, FileSpreadsheet } from "lucide-react";
 import type { CRMStudentProfile, CRMUser } from "@/types/crm";
 import { ACADEMIC_LEVEL_LABELS } from "@/types/crm";
 import { formatDate } from "@/lib/utils/date";
@@ -30,12 +31,21 @@ export function ProfileOverview({ user, profile, onEditClick }: Props) {
           </div>
         </div>
 
-        <button
-          onClick={onEditClick}
-          className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition-colors"
-        >
-          <span>Bilgileri Düzenle / Talep Gönder</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/cv"
+            className="flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 shadow-sm hover:bg-indigo-100 transition-colors"
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            <span>CV Formum</span>
+          </Link>
+          <button
+            onClick={onEditClick}
+            className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition-colors"
+          >
+            <span>Bilgileri Düzenle / Talep Gönder</span>
+          </button>
+        </div>
       </div>
 
       {/* Profile Details Sections */}
@@ -66,9 +76,10 @@ export function ProfileOverview({ user, profile, onEditClick }: Props) {
           </div>
           <div className="grid grid-cols-2 gap-4 text-xs">
             <InfoItem label="Pasaport No" value={profile?.passportNumber} />
-            <InfoItem label="Pasaport Ülkesi" value={profile?.passportCountry} />
+            <InfoItem label="Pasaportu Veren Ülke" value={profile?.passportCountry} />
+            <InfoItem label="Pasaportu Veren Makam" value={profile?.passportAuthority} />
+            <InfoItem label="Veriliş Tarihi" value={profile?.passportIssueDate ? formatDate(profile.passportIssueDate) : "—"} />
             <InfoItem label="Geçerlilik Tarihi" value={profile?.passportExpiry ? formatDate(profile.passportExpiry) : "—"} />
-            <InfoItem label="Şehir / İlçe" value={profile?.city ? `${profile.city} / ${profile.district ?? ""}` : "—"} />
             <div className="col-span-2">
               <InfoItem label="Açık Adres" value={profile?.addressLine1} />
             </div>

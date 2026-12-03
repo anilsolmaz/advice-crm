@@ -11,10 +11,38 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import type { Role } from "@prisma/client";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { getHomePathForRole } from "@/lib/auth/session";
-import { LOGIN_PATH } from "@/lib/auth/roles";
+import {
+  LOGIN_PATH,
+  isCrmPath,
+  isPortalPath,
+  isStaff,
+  isStudent,
+} from "@/lib/auth/roles";
+
+function resolvePostLoginPath(nextRaw: string, role: Role): string {
+  const fallback = getHomePathForRole(role);
+  if (!nextRaw || !nextRaw.startsWith("/") || nextRaw.startsWith("//")) {
+    return fallback;
+  }
+  const pathOnly = nextRaw.split("?")[0];
+  if (pathOnly === "/login" || pathOnly === "/kurumsal-giris") {
+    return fallback;
+  }
+  if (
+    isStudent(role) &&
+    (isPortalPath(pathOnly) || pathOnly.startsWith("/job-offer/"))
+  ) {
+    return nextRaw;
+  }
+  if (isStaff(role) && isCrmPath(pathOnly)) {
+    return nextRaw;
+  }
+  return fallback;
+}
 
 const JWT_SECRET =
   process.env.JWT_SECRET ||
@@ -44,6 +72,7 @@ export async function loginAction(
 ): Promise<ActionResult> {
   const email = (formData.get("email") as string | null)?.trim()?.toLowerCase() ?? "";
   const password = (formData.get("password") as string | null) ?? "";
+  const nextRaw = (formData.get("next") as string | null)?.trim() ?? "";
 
   // ── Basic client-side-equivalent validation ────────────────────────────────
   if (!email || !password) {
@@ -66,9 +95,7 @@ export async function loginAction(
 
     if (dbUser && dbUser.passwordHash) {
       const isBcryptMatch = await bcrypt.compare(password, dbUser.passwordHash);
-      const isDemoPasswordMatch =
-        password === "Password123!" || password === "123456";
-      if (!isBcryptMatch && !isDemoPasswordMatch) {
+      if (!isBcryptMatch) {
         return { success: false, error: "Hatalı e-posta veya şifre." };
       }
 
@@ -96,7 +123,7 @@ export async function loginAction(
         maxAge: 60 * 60 * 24 * 7,
         httpOnly: true,
         sameSite: "lax",
-        secure: false,
+        secure: process.env.COOKIE_SECURE === "true",
       });
       cookieStore.set("x-user-role", dbUser.role, {
         path: "/",
@@ -107,7 +134,7 @@ export async function loginAction(
         maxAge: 60 * 60 * 24 * 7,
       });
 
-      redirect(getHomePathForRole(dbUser.role));
+      redirect(resolvePostLoginPath(nextRaw, dbUser.role));
     }
   } catch (err: any) {
     if (err?.message?.includes("NEXT_REDIRECT")) {

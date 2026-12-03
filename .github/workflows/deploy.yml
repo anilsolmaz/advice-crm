@@ -67,10 +67,9 @@ jobs:
             echo "📚 2/5: Bağımlılıklar güncelleniyor (exceljs vb.)..."
             npm install --no-audit --no-fund
 
-            echo "🗄️ 3/5: Prisma Client, Veritabanı şeması ve v2 başlangıç verileri güncelleniyor..."
+            echo "🗄️ 3/5: Prisma Client ve Veritabanı şeması güncelleniyor..."
             npx prisma generate
             npx prisma db push --skip-generate
-            npx tsx prisma/seed-v2.ts || true
 
             echo "⚡ 4/5: Hazır Next.js derlemesi (.next) çıkartılıyor..."
             pm2 stop advice-crm || true

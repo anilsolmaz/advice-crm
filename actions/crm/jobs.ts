@@ -413,3 +413,199 @@ export async function createBulkStudentJobLinks(
   revalidatePath("/programim");
   return { success: true, sentCount: jobs.length };
 }
+
+// ── 7. Bulk Send One Job to Multiple Registered WAT Students ──────────────────
+
+export async function bulkSendJobToStudents(
+  jobId: string,
+  studentIds: string[],
+): Promise<{
+  success: boolean;
+  sentCount?: number;
+  skippedCount?: number;
+  error?: string;
+}> {
+  const advisor = await requireStaff();
+  const uniqueStudentIds = Array.from(new Set(studentIds.filter(Boolean)));
+  if (uniqueStudentIds.length === 0) {
+    return { success: false, error: "En az bir öğrenci seçmelisiniz." };
+  }
+
+  const [job, students, existingAssignments] = await Promise.all([
+    prisma.watJob.findUnique({ where: { id: jobId } }),
+    prisma.student.findMany({
+      where: { id: { in: uniqueStudentIds } },
+      include: { user: true },
+    }),
+    prisma.watJobAssignment.findMany({
+      where: {
+        jobId,
+        studentId: { in: uniqueStudentIds },
+      },
+      select: { studentId: true },
+    }),
+  ]);
+
+  if (!job) return { success: false, error: "İş ilanı bulunamadı." };
+
+  const alreadyAssignedSet = new Set(existingAssignments.map((a) => a.studentId));
+  const targetStudents = students.filter((s) => !alreadyAssignedSet.has(s.id));
+  const skippedCount = students.length - targetStudents.length;
+
+  if (targetStudents.length === 0) {
+    return {
+      success: true,
+      sentCount: 0,
+      skippedCount,
+    };
+  }
+
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + 14);
+
+  await prisma.$transaction(
+    targetStudents.flatMap((student) => {
+      const shareToken = crypto.randomBytes(16).toString("hex");
+      return [
+        prisma.watJobAssignment.create({
+          data: {
+            jobId,
+            studentId: student.id,
+            assignedById: advisor.id,
+            shareToken,
+            status: "SENT",
+            expiresAt,
+          },
+        }),
+        prisma.notification.create({
+          data: {
+            userId: student.userId,
+            type: "JOB_RESPONSE",
+            title: "Yeni WAT İş Teklifi Atandı!",
+            message: `${job.sponsor} · ${job.jobTitle} (${job.location}) iş teklifini inceleyip onaylayabilirsiniz.`,
+            linkUrl: `/job-offer/${shareToken}`,
+          },
+        }),
+        prisma.activityLog.create({
+          data: {
+            studentId: student.id,
+            actorId: advisor.id,
+            actorName: advisor.fullName,
+            actorRole: advisor.role,
+            actionType: "JOB_OFFER_SENT",
+            title: `Toplu İş Teklifi İletildi: ${job.jobTitle} (${job.location})`,
+            description: `Sponsor: ${job.sponsor} · Saatlik Ücret: $${Number(job.hourlyWage)}/saat`,
+            metadata: { jobId: job.id, shareToken, bulk: true },
+          },
+        }),
+      ];
+    }),
+  );
+
+  revalidatePath("/wat/catalog");
+  revalidatePath("/anasayfa");
+  revalidatePath("/programim");
+  for (const s of targetStudents) {
+    revalidatePath(`/students/${s.id}`);
+  }
+
+  return {
+    success: true,
+    sentCount: targetStudents.length,
+    skippedCount,
+  };
+}
+
+// ── 8. Public Job Interest Form for Unregistered Candidates (/job-preview) ───
+
+export async function submitPublicJobInterest(
+  jobId: string,
+  input: {
+    fullName: string;
+    email: string;
+    phone: string;
+    note?: string;
+  },
+): Promise<{ success: boolean; error?: string }> {
+  const fullName = (input.fullName || "").trim();
+  const email = (input.email || "").trim().toLowerCase();
+  const phone = (input.phone || "").trim();
+  const note = (input.note || "").trim();
+
+  if (!fullName || !email || !phone) {
+    return {
+      success: false,
+      error: "Ad Soyad, E-posta ve Telefon alanları zorunludur.",
+    };
+  }
+
+  const job = await prisma.watJob.findUnique({ where: { id: jobId } });
+  if (!job || !job.isActive) {
+    return {
+      success: false,
+      error: "Bu iş ilanı artık aktif değil.",
+    };
+  }
+
+  const interestSummary = `[İş Tanıtım Linki İlgi Başvurusu] İş: ${job.jobTitle} (${job.sponsor} · ${job.location})${
+    note ? ` | Aday Notu: ${note}` : ""
+  }`;
+
+  const existingLead = await prisma.lead.findFirst({
+    where: { email },
+    orderBy: { createdAt: "desc" },
+  });
+
+  if (existingLead) {
+    const mergedNotes = existingLead.notes
+      ? `${existingLead.notes}\n${interestSummary}`
+      : interestSummary;
+    await prisma.lead.update({
+      where: { id: existingLead.id },
+      data: {
+        phone: phone || existingLead.phone,
+        status: existingLead.status === "REGISTERED" ? "REGISTERED" : "INTERESTED",
+        notes: mergedNotes,
+        sponsor: existingLead.sponsor || job.sponsor,
+      },
+    });
+  } else {
+    await prisma.lead.create({
+      data: {
+        fullName,
+        email,
+        phone,
+        program: "WORK_AND_TRAVEL",
+        status: "INTERESTED",
+        source: "WEBSITE",
+        sponsor: job.sponsor,
+        notes: interestSummary,
+      },
+    });
+  }
+
+  // Notify active ADMIN and ADVISOR staff without affecting job quota
+  const staffUsers = await prisma.user.findMany({
+    where: {
+      isActive: true,
+      role: { in: ["ADMIN", "ADVISOR"] },
+    },
+    select: { id: true },
+    take: 10,
+  });
+
+  if (staffUsers.length > 0) {
+    await prisma.notification.createMany({
+      data: staffUsers.map((u) => ({
+        userId: u.id,
+        type: "NEW_LEAD" as const,
+        title: `💼 İş İlanına Yeni Aday İlgisi: ${fullName}`,
+        message: `${job.jobTitle} (${job.location}) tanıtım linkinden ${fullName} (${phone}) bilgi talep etti.`,
+        linkUrl: "/leads",
+      })),
+    });
+  }
+
+  revalidatePath("/leads");
+  return { success: true };
+}

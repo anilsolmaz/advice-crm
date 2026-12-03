@@ -458,6 +458,7 @@ export function ProgramAccordionList({ enrollments }: Props) {
                         studentId={enrollment.id}
                         initialStatus={enrollment.watDetail.ds160Status}
                         initialConfirmationNo={enrollment.watDetail.ds160ConfirmationNo}
+                        initialSevisId={enrollment.watDetail.sevisId}
                         initialData={enrollment.watDetail.ds160Data}
                       />
                     )}

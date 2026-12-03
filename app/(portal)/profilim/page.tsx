@@ -27,6 +27,7 @@ export default async function StudentProfilePage() {
   }
 
   // Format student profile
+  const prefs = (student.profile?.preferences as Record<string, any>) || {};
   const profileData: CRMStudentProfile | null = student.profile
     ? {
         id: student.profile.id,
@@ -52,6 +53,8 @@ export default async function StudentProfilePage() {
         passportIssueDate: student.profile.passportIssueDate,
         passportExpiry: student.profile.passportExpiry,
         passportCountry: student.profile.passportCountry,
+        passportAuthority: (prefs.passportAuthority as string) || null,
+        preferences: prefs,
         highSchoolName: student.profile.highSchoolName,
         highSchoolGpa: student.profile.highSchoolGpa ? student.profile.highSchoolGpa.toString() : null,
         universityName: student.profile.universityName,

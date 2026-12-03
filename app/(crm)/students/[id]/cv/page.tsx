@@ -40,6 +40,12 @@ export default async function StudentResumePage({ params }: Props) {
   const workExp = Array.isArray(p?.workExperience)
     ? (p?.workExperience as any[])
     : [];
+  const languages = Array.isArray(prefs.languages)
+    ? (prefs.languages as Array<{ language?: string; level?: string }>)
+    : [
+        { language: "English", level: wat?.englishLevel || "Intermediate" },
+        { language: "Turkish", level: "Native" },
+      ];
 
   return (
     <div className="min-h-screen bg-slate-100 py-8 px-4 print:p-0 print:bg-white text-slate-800">
@@ -57,7 +63,7 @@ export default async function StudentResumePage({ params }: Props) {
       </div>
 
       {/* A4 Printable SWT Application Form / Resume */}
-      <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl print:shadow-none print:rounded-none border border-slate-200 print:border-none p-8 print:p-6 space-y-6 font-sans text-xs">
+      <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl print:shadow-none print:rounded-none border border-slate-200 print:border-none p-8 print:p-6 space-y-5 font-sans text-xs">
         {/* Header Band matching SWT_Student_Application_Form */}
         <div className="flex items-start justify-between gap-6 border-b-2 border-[#0f172a] pb-5">
           <div className="space-y-1.5">
@@ -106,7 +112,7 @@ export default async function StudentResumePage({ params }: Props) {
             <Cell label="FULL NAME" value={student.user.fullName} />
             <Cell label="MOBILE PHONE" value={student.user.phone} />
             <Cell label="E-MAIL" value={student.user.email} />
-            <Cell label="WHATSAPP / SKYPE ID" value={student.user.phone} />
+            <Cell label="WHATSAPP / SKYPE ID" value={prefs.whatsappSkypeId || student.user.phone} />
           </div>
         </Section>
 
@@ -120,11 +126,10 @@ export default async function StudentResumePage({ params }: Props) {
             />
             <Cell label="NATIONALITY" value={p?.nationality || "Turkish"} />
             <Cell label="PLACE OF BIRTH" value={p?.placeOfBirth} />
-            <Cell label="CITY / COUNTRY" value={[p?.city, p?.country || "Turkey"].filter(Boolean).join(", ")} />
-            <Cell label="DISTRICT / ZIP" value={[p?.district, p?.postalCode].filter(Boolean).join(" / ")} />
-            <div className="col-span-2 sm:col-span-3">
-              <Cell label="FULL ADDRESS" value={p?.addressLine1} />
-            </div>
+            <Cell label="CITY" value={p?.city} />
+            <Cell label="COUNTRY" value={p?.country || "Turkey"} />
+            <Cell label="DISTRICT" value={p?.district} />
+            <Cell label="ZIP CODE" value={p?.postalCode} />
             <Cell
               label="DO YOU SMOKE?"
               value={wat?.smokes === true ? "Yes" : wat?.smokes === false ? "No" : "—"}
@@ -137,6 +142,9 @@ export default async function StudentResumePage({ params }: Props) {
               label="DRIVER'S LICENCE?"
               value={wat?.hasDriversLicense === true ? "Yes" : wat?.hasDriversLicense === false ? "No" : "—"}
             />
+            <div className="col-span-2 sm:col-span-3">
+              <Cell label="FULL ADDRESS" value={p?.addressLine1} />
+            </div>
           </div>
         </Section>
 
@@ -151,7 +159,7 @@ export default async function StudentResumePage({ params }: Props) {
               label="AVAILABLE UNTIL"
               value={wat?.jobEndDate ? formatDate(wat.jobEndDate) : null}
             />
-            <Cell label="ENGLISH LEVEL" value={wat?.englishLevel} />
+            <Cell label="LENGTH OF STAY" value={prefs.lengthOfStay} />
             <Cell label="DESIRED POSITION" value={wat?.jobTitle || prefs.desiredPosition} />
             <Cell label="DESIRED LOCATION" value={wat?.employerState || prefs.desiredLocation} />
             <Cell
@@ -160,28 +168,6 @@ export default async function StudentResumePage({ params }: Props) {
                 wat?.visitedUsBefore
                   ? wat.previousUsEmployer || "Yes"
                   : "No"
-              }
-            />
-          </div>
-        </Section>
-
-        {/* EDUCATION */}
-        <Section title="EDUCATION">
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            <Cell label="UNIVERSITY" value={p?.universityName} />
-            <Cell label="FACULTY / MAJOR" value={p?.fieldOfStudy} />
-            <Cell label="YEAR OF STUDY" value={prefs.yearOfStudy} />
-            <Cell
-              label="GPA"
-              value={p?.universityGpa ? `${p.universityGpa.toString()} / 4.00` : null}
-            />
-            <Cell label="EXPECTED GRADUATION" value={prefs.expectedGraduation} />
-            <Cell
-              label="UNIVERSITY HOLIDAY"
-              value={
-                prefs.holidayStart || prefs.holidayEnd
-                  ? `${prefs.holidayStart || "—"} → ${prefs.holidayEnd || "—"}`
-                  : null
               }
             />
           </div>
@@ -196,9 +182,12 @@ export default async function StudentResumePage({ params }: Props) {
                   key={i}
                   className="rounded-lg border border-slate-200 p-3 grid grid-cols-2 sm:grid-cols-3 gap-2"
                 >
-                  <Cell label={`EXPERIENCE ${i + 1} · COMPANY`} value={exp.company || exp.companyName} />
-                  <Cell label="JOB TITLE" value={exp.role || exp.jobTitle} />
-                  <Cell label="DATES" value={[exp.startDate, exp.endDate].filter(Boolean).join(" – ")} />
+                  <Cell label={`EXPERIENCE ${i + 1} · COMPANY NAME`} value={exp.companyName || exp.company} />
+                  <Cell label="CITY / COUNTRY" value={exp.cityCountry} />
+                  <Cell label="JOB TITLE" value={exp.jobTitle || exp.role} />
+                  <Cell label="EMPLOYER / SUPERVISOR" value={exp.supervisor} />
+                  <Cell label="START DATE" value={exp.startDate} />
+                  <Cell label="END DATE" value={exp.endDate} />
                   {exp.duties && (
                     <div className="col-span-2 sm:col-span-3">
                       <Cell label="DUTIES" value={exp.duties} />
@@ -214,17 +203,51 @@ export default async function StudentResumePage({ params }: Props) {
           )}
         </Section>
 
-        {/* LANGUAGES & ABOUT YOU */}
-        <Section title="LANGUAGES, SKILLS & ABOUT YOU">
-          <div className="grid grid-cols-2 gap-2">
-            <Cell label="LANGUAGE 1" value={`English (${wat?.englishLevel || "Intermediate"})`} />
-            <Cell label="LANGUAGE 2" value="Turkish (Native)" />
-            <div className="col-span-2">
+        {/* EDUCATION */}
+        <Section title="EDUCATION">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <Cell label="UNIVERSITY" value={p?.universityName} />
+            <Cell label="FACULTY / MAJOR" value={p?.fieldOfStudy} />
+            <Cell label="YEAR OF STUDY" value={prefs.yearOfStudy} />
+            <Cell
+              label="GPA"
+              value={p?.universityGpa ? `${p.universityGpa.toString()} / 4.00` : null}
+            />
+            <Cell label="EXPECTED GRADUATION" value={prefs.expectedGraduation} />
+            <Cell label="UNIVERSITY HOLIDAY START" value={prefs.holidayStart} />
+            <Cell label="UNIVERSITY HOLIDAY END" value={prefs.holidayEnd} />
+          </div>
+        </Section>
+
+        {/* LANGUAGES & COMPUTER SKILLS */}
+        <Section title="LANGUAGES & COMPUTER SKILLS">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {[0, 1, 2].map((idx) => {
+              const lang = languages[idx];
+              return (
+                <Cell
+                  key={idx}
+                  label={`LANGUAGE ${idx + 1}`}
+                  value={
+                    lang?.language
+                      ? `${lang.language}${lang.level ? ` (${lang.level})` : ""}`
+                      : null
+                  }
+                />
+              );
+            })}
+            <div className="col-span-2 sm:col-span-3">
               <Cell label="COMPUTER SKILLS" value={prefs.computerSkills || "MS Office, POS Systems"} />
             </div>
-            <div className="col-span-2">
-              <Cell label="HOBBIES & INTERESTS" value={prefs.hobbies} />
-            </div>
+          </div>
+        </Section>
+
+        {/* ABOUT YOU */}
+        <Section title="ABOUT YOU">
+          <div className="space-y-2">
+            <Cell label="PERSONALITY & CHARACTERISTICS" value={prefs.personality} />
+            <Cell label="HOBBIES & INTERESTS" value={prefs.hobbies} />
+            <Cell label="WHY SHOULD A US EMPLOYER HIRE YOU?" value={prefs.whyHireMe} />
           </div>
         </Section>
 
@@ -255,7 +278,7 @@ function Cell({ label, value }: { label: string; value?: string | null }) {
       <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
         {label}
       </span>
-      <span className="mt-0.5 block font-semibold text-slate-900">
+      <span className="mt-0.5 block font-semibold text-slate-900 whitespace-pre-wrap">
         {value || "—"}
       </span>
     </div>

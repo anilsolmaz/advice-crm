@@ -134,6 +134,12 @@ export default function StudentLoginPage() {
   const [destIndex, setDestIndex] = useState(0);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [nextPath, setNextPath] = useState("");
+
+  useEffect(() => {
+    const nextParam = new URLSearchParams(window.location.search).get("next") || "";
+    setNextPath(nextParam);
+  }, []);
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -223,6 +229,7 @@ export default function StudentLoginPage() {
 
               {/* Login Form */}
               <form action={formAction} className="space-y-3.5">
+                <input type="hidden" name="next" value={nextPath} />
                 {hasError && (
                   <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
                     <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />

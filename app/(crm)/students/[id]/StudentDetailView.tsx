@@ -59,6 +59,7 @@ import {
   sendDocumentReminderEmail,
   sendPaymentReceiptEmail,
 } from "@/actions/crm/templates";
+import { updateAdvisorDs160Settings } from "@/actions/portal/ds160";
 import { CieeProfileTab } from "@/components/crm/students/wat/CieeProfileTab";
 import { WatVisaTab } from "@/components/crm/students/wat/WatVisaTab";
 import { WatContractPanel } from "@/components/crm/students/wat/WatContractPanel";
@@ -161,6 +162,12 @@ export function StudentDetailView({
     availableWatJobs[0]?.id || "",
   );
   const [watSavedMsg, setWatSavedMsg] = useState<string | null>(null);
+  const [advisorDs160No, setAdvisorDs160No] = useState(
+    student.watDetail?.ds160ConfirmationNo || "",
+  );
+  const [advisorSevisId, setAdvisorSevisId] = useState(
+    student.watDetail?.sevisId || "",
+  );
 
   // Advisor New Payment Plan State (with Pre-Registration Fee + Manual Custom Installments)
   const [showNewPaymentForm, setShowNewPaymentForm] = useState(false);
@@ -1225,13 +1232,13 @@ export function StudentDetailView({
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 flex flex-col justify-between gap-2">
+                <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 flex flex-col justify-between gap-3">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
+                    <div className="w-full">
                       <span className="text-[10px] font-bold uppercase text-blue-800 block">
-                        DS-160 Form Durumu
+                        DS-160 Form Durumu &amp; Barkod Yönetimi
                       </span>
-                      <div className="mt-1.5 flex items-center gap-1.5">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
                         {(() => {
                           const dsStatus = formatDs160Status(watDetail?.ds160Status);
                           return (
@@ -1246,12 +1253,83 @@ export function StudentDetailView({
                           );
                         })()}
                       </div>
-                      <p className="text-slate-600 mt-1 font-mono text-[11px]">
-                        Onay No: {watDetail?.ds160ConfirmationNo || "Henüz girilmedi"}
-                      </p>
+
+                      {/* Advisor-only DS-160 Barcode & SEVIS ID controls */}
+                      <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                            DS-160 Barkod / Onay No
+                          </label>
+                          <input
+                            type="text"
+                            value={advisorDs160No}
+                            onChange={(e) =>
+                              setAdvisorDs160No(e.target.value.toUpperCase())
+                            }
+                            placeholder="AA00..."
+                            className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs uppercase"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
+                            SEVIS ID
+                          </label>
+                          <input
+                            type="text"
+                            value={advisorSevisId}
+                            onChange={(e) =>
+                              setAdvisorSevisId(e.target.value.toUpperCase())
+                            }
+                            placeholder="N00..."
+                            className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs uppercase"
+                          />
+                        </div>
+                      </div>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => {
+                        startTransition(async () => {
+                          const res = await updateAdvisorDs160Settings(student.id, {
+                            ds160ConfirmationNo: advisorDs160No,
+                            sevisId: advisorSevisId,
+                          });
+                          if (res.success) {
+                            setWatSavedMsg("DS-160 Barkod & SEVIS bilgisi kaydedildi!");
+                            router.refresh();
+                          }
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      Barkod &amp; SEVIS Kaydet
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => {
+                        startTransition(async () => {
+                          const res = await updateAdvisorDs160Settings(student.id, {
+                            ds160Status: "IN_PROGRESS",
+                            notifyStudent: true,
+                          });
+                          if (res.success) {
+                            setWatSavedMsg(
+                              "DS-160 formu öğrenci portalında açıldı ve bildirim gönderildi!",
+                            );
+                            router.refresh();
+                          }
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-blue-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-blue-800 hover:bg-blue-50 disabled:opacity-50"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      DS-160 Formunu Öğrenciye Aç
+                    </button>
                     {(!watDetail?.ds160Status ||
                       watDetail.ds160Status === "NOT_STARTED" ||
                       watDetail.ds160Status === "IN_PROGRESS") && (
@@ -2806,7 +2884,11 @@ export function StudentDetailView({
                           ] || doc.type}
                         </p>
                         <a
-                          href={doc.fileUrl}
+                          href={
+                            doc.fileUrl === "SYSTEM_CV"
+                              ? `/students/${student.id}/cv`
+                              : doc.fileUrl
+                          }
                           target="_blank"
                           rel="noreferrer"
                           className="text-[11px] font-semibold text-blue-600 hover:underline truncate max-w-[220px] block"
@@ -2940,6 +3022,7 @@ export function StudentDetailView({
         <Ds160PrintableModal
           studentName={student.user.fullName}
           confirmationNo={watDetail?.ds160ConfirmationNo}
+          sevisId={watDetail?.sevisId}
           ds160Data={(watDetail?.ds160Data as Record<string, any>) || null}
           onClose={() => setShowDs160Modal(false)}
         />

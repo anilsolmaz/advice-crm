@@ -97,9 +97,9 @@ export function DocumentChecklist({ documents }: Props) {
                   )}
 
                   <a
-                    href={doc.fileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href={doc.fileUrl === "SYSTEM_CV" ? "/cv?preview=1" : doc.fileUrl}
+                    target={doc.fileUrl === "SYSTEM_CV" ? undefined : "_blank"}
+                    rel={doc.fileUrl === "SYSTEM_CV" ? undefined : "noopener noreferrer"}
                     className="flex items-center justify-center rounded-lg border border-gray-200 p-1.5 text-gray-500 hover:bg-gray-50 hover:text-blue-600 transition-colors"
                     title="Belgeyi İncele"
                   >

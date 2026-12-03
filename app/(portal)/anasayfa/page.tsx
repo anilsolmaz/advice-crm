@@ -20,6 +20,8 @@ import {
   BookOpen,
   History,
   MessageSquare,
+  FileCheck,
+  FileSpreadsheet,
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -79,8 +81,9 @@ export default async function StudentDashboardPage() {
   const requiredDocs =
     PROGRAM_REQUIRED_DOCS[primaryStudent.program] ||
     PROGRAM_REQUIRED_DOCS.WORK_AND_TRAVEL;
+  const studentRequiredDocs = requiredDocs.filter((d) => d.uploadedBy !== "ADVICE");
 
-  // Document summary across primary program
+  // Document summary across primary program (only student-uploaded docs count as missing)
   const docByType = new Map<string, (typeof primaryStudent.documents)[0]>();
   for (const d of primaryStudent.documents) {
     if (!docByType.has(d.type)) docByType.set(d.type, d);
@@ -88,7 +91,7 @@ export default async function StudentDashboardPage() {
   let approvedDocCount = 0;
   let pendingDocCount = 0;
   let missingDocCount = 0;
-  for (const req of requiredDocs) {
+  for (const req of studentRequiredDocs) {
     const found = docByType.get(req.type);
     if (!found || found.verificationStatus === "REVISION_REQUESTED") {
       missingDocCount++;
@@ -280,6 +283,51 @@ export default async function StudentDashboardPage() {
             className="shrink-0 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition-colors"
           >
             Teklifi İncele & Yanıtla →
+          </Link>
+        </div>
+      )}
+
+      {/* 2b. WAT Quick Forms Bar (CV Builder & DS-160 Worksheet) */}
+      {primaryStudent.program === "WORK_AND_TRAVEL" && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Link
+            href="/cv"
+            className="group rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 flex items-center justify-between gap-4 hover:border-indigo-400 hover:bg-indigo-50 transition-all"
+          >
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+                <FileSpreadsheet className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  İngilizce CV / Başvuru Formum
+                </h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Work &amp; Travel CV sorularını portaldan doldurun, PDF olarak indirin.
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 text-indigo-600 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+          </Link>
+
+          <Link
+            href="/ds160"
+            className="group rounded-2xl border border-sky-200 bg-sky-50/50 p-4 flex items-center justify-between gap-4 hover:border-sky-400 hover:bg-sky-50 transition-all"
+          >
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0f172a] text-white">
+                <FileCheck className="h-5 w-5 text-sky-400" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  ABD Vizesi DS-160 Bilgi Formu
+                </h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Vize başvuru bilgilerinizi girin, DS-160 barkod durumunuzu takip edin.
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 text-[#0f172a] shrink-0 group-hover:translate-x-0.5 transition-transform" />
           </Link>
         </div>
       )}

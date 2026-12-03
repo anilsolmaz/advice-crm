@@ -61,6 +61,8 @@ export const PORTAL_PATHS = [
   "/odemelerim",
   "/programim",
   "/bildirimler",
+  "/cv",
+  "/ds160",
 ] as const;
 
 // ── Type guards ──────────────────────────────────────────────────────────────

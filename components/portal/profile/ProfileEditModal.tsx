@@ -2,15 +2,25 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { X, AlertCircle, CheckCircle2, ShieldAlert } from "lucide-react";
+import { X, AlertCircle, CheckCircle2, ShieldAlert, Info } from "lucide-react";
 import type { CRMStudentProfile } from "@/types/crm";
 import { submitProfileChangeForApproval } from "@/actions/portal/approvals";
 import { formatTurkishPhone } from "@/lib/utils/phone";
+import { toEnglishUpper } from "@/lib/utils/text";
 
 interface Props {
   studentId: string;
   profile: CRMStudentProfile | null;
   onClose: () => void;
+}
+
+function toDateInput(d?: Date | string | null): string {
+  if (!d) return "";
+  try {
+    return new Date(d).toISOString().slice(0, 10);
+  } catch {
+    return "";
+  }
 }
 
 export function ProfileEditModal({ studentId, profile, onClose }: Props) {
@@ -24,35 +34,40 @@ export function ProfileEditModal({ studentId, profile, onClose }: Props) {
     setSuccessMsg(null);
 
     const fd = new FormData(e.currentTarget);
-    
-    // Construct new data object
-    const newData: Record<string, unknown> = {
-      addressLine1: (fd.get("addressLine1") as string) || null,
-      city: (fd.get("city") as string) || null,
-      district: (fd.get("district") as string) || null,
-      emergencyContactName: (fd.get("emergencyContactName") as string) || null,
-      emergencyContactRelationship: (fd.get("emergencyContactRelationship") as string) || null,
-      emergencyContactPhone: (fd.get("emergencyContactPhone") as string) || null,
-      passportNumber: (fd.get("passportNumber") as string) || null,
-      passportCountry: (fd.get("passportCountry") as string) || null,
-      universityName: (fd.get("universityName") as string) || null,
-      universityGpa: (fd.get("universityGpa") as string) || null,
-      fieldOfStudy: (fd.get("fieldOfStudy") as string) || null,
+
+    const upperOrNull = (key: string) => {
+      const val = ((fd.get(key) as string) || "").trim();
+      return val ? toEnglishUpper(val) : null;
     };
 
-    // Old data snapshot
+    const newData: Record<string, unknown> = {
+      passportNumber: upperOrNull("passportNumber"),
+      passportCountry: upperOrNull("passportCountry"),
+      passportAuthority: upperOrNull("passportAuthority"),
+      passportIssueDate: (fd.get("passportIssueDate") as string) || null,
+      passportExpiry: (fd.get("passportExpiry") as string) || null,
+      addressLine1: upperOrNull("addressLine1"),
+      universityName: upperOrNull("universityName"),
+      fieldOfStudy: upperOrNull("fieldOfStudy"),
+      universityGpa: ((fd.get("universityGpa") as string) || "").trim() || null,
+      emergencyContactName: upperOrNull("emergencyContactName"),
+      emergencyContactRelationship: upperOrNull("emergencyContactRelationship"),
+      emergencyContactPhone: ((fd.get("emergencyContactPhone") as string) || "").trim() || null,
+    };
+
     const oldData: Record<string, unknown> = {
+      passportNumber: profile?.passportNumber ?? null,
+      passportCountry: profile?.passportCountry ?? null,
+      passportAuthority: profile?.passportAuthority ?? null,
+      passportIssueDate: toDateInput(profile?.passportIssueDate) || null,
+      passportExpiry: toDateInput(profile?.passportExpiry) || null,
       addressLine1: profile?.addressLine1 ?? null,
-      city: profile?.city ?? null,
-      district: profile?.district ?? null,
+      universityName: profile?.universityName ?? null,
+      fieldOfStudy: profile?.fieldOfStudy ?? null,
+      universityGpa: profile?.universityGpa ?? null,
       emergencyContactName: profile?.emergencyContactName ?? null,
       emergencyContactRelationship: profile?.emergencyContactRelationship ?? null,
       emergencyContactPhone: profile?.emergencyContactPhone ?? null,
-      passportNumber: profile?.passportNumber ?? null,
-      passportCountry: profile?.passportCountry ?? null,
-      universityName: profile?.universityName ?? null,
-      universityGpa: profile?.universityGpa ?? null,
-      fieldOfStudy: profile?.fieldOfStudy ?? null,
     };
 
     startTransition(async () => {
@@ -60,7 +75,7 @@ export function ProfileEditModal({ studentId, profile, onClose }: Props) {
         studentId,
         "STUDENT_PROFILE",
         oldData,
-        newData
+        newData,
       );
 
       if (!res.success) {
@@ -69,7 +84,7 @@ export function ProfileEditModal({ studentId, profile, onClose }: Props) {
         setSuccessMsg("Değişiklik talebiniz danışmanınızın onayına başarıyla iletildi!");
         setTimeout(() => {
           onClose();
-        }, 1800);
+        }, 1600);
       }
     });
   }
@@ -82,7 +97,7 @@ export function ProfileEditModal({ studentId, profile, onClose }: Props) {
           <div>
             <h2 className="text-lg font-bold text-gray-900">Profil Bilgilerini Güncelle</h2>
             <p className="text-xs text-gray-500 mt-0.5">
-              Değişiklikleriniz danışman kontrolünden sonra sisteme yansıtılacaktır.
+              Bilgileriniz otomatik olarak BÜYÜK HARF ve İngilizce karakter formatında kaydedilir.
             </p>
           </div>
           <button
@@ -97,7 +112,7 @@ export function ProfileEditModal({ studentId, profile, onClose }: Props) {
         <div className="bg-amber-50 border-b border-amber-100 px-6 py-3 flex items-start gap-3 text-amber-800 text-xs">
           <ShieldAlert className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
           <p className="leading-relaxed">
-            <strong>Önemli Bilgilendirme:</strong> Yaptığınız değişiklikler danışmanınızın onayına gönderilecektir. Onaylanana kadar geçerli bilgileriniz aktif kalır.
+            <strong>Önemli Bilgilendirme:</strong> Yaptığınız değişiklikler danışmanınızın bilgisine ve onayına iletilir. Tüm metin alanları vize ve sponsor formları için otomatik olarak <strong>İNGİLİZCE BÜYÜK HARF</strong> formatına çevrilir.
           </p>
         </div>
 
@@ -118,47 +133,72 @@ export function ProfileEditModal({ studentId, profile, onClose }: Props) {
               </div>
             )}
 
-            {/* Pasaport & İkamet */}
+            {/* Pasaport Bilgileri */}
             <div className="space-y-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
-                Pasaport & Adres
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                  Pasaport Bilgileri (Pasaportunuzda Yazdığı Gibi)
+                </h3>
+                <span className="inline-flex items-center gap-1 text-[11px] text-blue-700 font-medium">
+                  <Info className="h-3.5 w-3.5" /> Pasaportla birebir eşleşmelidir
+                </span>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <InputGroup
                   label="Pasaport Numarası"
                   name="passportNumber"
                   defaultValue={profile?.passportNumber ?? ""}
                   placeholder="U12345678"
+                  englishUpper
                 />
                 <InputGroup
-                  label="Pasaport Veren Ülke"
+                  label="Pasaportu Veren Ülke"
                   name="passportCountry"
-                  defaultValue={profile?.passportCountry ?? "Türkiye"}
+                  defaultValue={profile?.passportCountry ?? "TURKEY"}
+                  placeholder="TURKEY"
+                  englishUpper
                 />
                 <InputGroup
-                  label="Şehir"
-                  name="city"
-                  defaultValue={profile?.city ?? ""}
+                  label="Pasaportu Veren Makam (Issuing Authority)"
+                  name="passportAuthority"
+                  defaultValue={profile?.passportAuthority ?? ""}
+                  placeholder="ISTANBUL VALILIGI / NUFUS MD."
+                  englishUpper
                 />
-                <InputGroup
-                  label="İlçe"
-                  name="district"
-                  defaultValue={profile?.district ?? ""}
-                />
-                <div className="sm:col-span-2">
+                <div className="grid grid-cols-2 gap-3">
                   <InputGroup
-                    label="Açık Adres"
-                    name="addressLine1"
-                    defaultValue={profile?.addressLine1 ?? ""}
-                    placeholder="Mahalle, Cadde, Sokak, No, Daire"
+                    label="Veriliş Tarihi"
+                    name="passportIssueDate"
+                    type="date"
+                    defaultValue={toDateInput(profile?.passportIssueDate)}
+                  />
+                  <InputGroup
+                    label="Geçerlilik Tarihi"
+                    name="passportExpiry"
+                    type="date"
+                    defaultValue={toDateInput(profile?.passportExpiry)}
                   />
                 </div>
               </div>
             </div>
 
+            {/* Adres Bilgisi */}
+            <div className="space-y-4 pt-4 border-t border-gray-100">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                Adres Bilgisi
+              </h3>
+              <InputGroup
+                label="Açık Adres"
+                name="addressLine1"
+                defaultValue={profile?.addressLine1 ?? ""}
+                placeholder="CAFERAGA MAH. MODA CAD. NO:12 KADIKOY ISTANBUL"
+                englishUpper
+              />
+            </div>
+
             {/* Üniversite & Eğitim */}
             <div className="space-y-4 pt-4 border-t border-gray-100">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">
                 Eğitim Bilgileri
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -166,11 +206,13 @@ export function ProfileEditModal({ studentId, profile, onClose }: Props) {
                   label="Üniversite Adı"
                   name="universityName"
                   defaultValue={profile?.universityName ?? ""}
+                  englishUpper
                 />
                 <InputGroup
                   label="Bölüm"
                   name="fieldOfStudy"
                   defaultValue={profile?.fieldOfStudy ?? ""}
+                  englishUpper
                 />
                 <InputGroup
                   label="Üniversite GPA (Not Ortalaması)"
@@ -183,7 +225,7 @@ export function ProfileEditModal({ studentId, profile, onClose }: Props) {
 
             {/* Acil Durum İletişim */}
             <div className="space-y-4 pt-4 border-t border-gray-100">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">
                 Acil Durum İletişim
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -191,11 +233,14 @@ export function ProfileEditModal({ studentId, profile, onClose }: Props) {
                   label="İletişim Kişisi Ad Soyad"
                   name="emergencyContactName"
                   defaultValue={profile?.emergencyContactName ?? ""}
+                  englishUpper
                 />
                 <InputGroup
                   label="Yakınlık Derecesi (Anne, Baba vb.)"
                   name="emergencyContactRelationship"
                   defaultValue={profile?.emergencyContactRelationship ?? ""}
+                  placeholder="MOTHER / FATHER"
+                  englishUpper
                 />
                 <div className="sm:col-span-2">
                   <InputGroup
@@ -235,25 +280,43 @@ export function ProfileEditModal({ studentId, profile, onClose }: Props) {
 function InputGroup({
   label,
   name,
+  type,
   defaultValue,
   placeholder,
+  englishUpper,
 }: {
   label: string;
   name: string;
+  type?: "text" | "date" | "tel";
   defaultValue?: string;
   placeholder?: string;
+  englishUpper?: boolean;
 }) {
-  const isPhone = name.toLowerCase().includes("phone");
+  const isPhone = type === "tel" || name.toLowerCase().includes("phone");
+  const resolvedType = type || (isPhone ? "tel" : "text");
+
   return (
     <div>
       <label className="block text-xs font-semibold text-gray-700 mb-1">{label}</label>
       <input
-        type={isPhone ? "tel" : "text"}
+        type={resolvedType}
         name={name}
         defaultValue={defaultValue}
-        placeholder={isPhone ? (placeholder || "(5XX) XXX XX XX") : placeholder}
-        onChange={isPhone ? (e) => { e.target.value = formatTurkishPhone(e.target.value); } : undefined}
-        className="w-full rounded-xl border border-gray-200 px-3.5 py-2 text-sm text-gray-800 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+        placeholder={isPhone ? placeholder || "(5XX) XXX XX XX" : placeholder}
+        onChange={
+          isPhone
+            ? (e) => {
+                e.target.value = formatTurkishPhone(e.target.value);
+              }
+            : englishUpper
+            ? (e) => {
+                e.target.value = toEnglishUpper(e.target.value);
+              }
+            : undefined
+        }
+        className={`w-full rounded-xl border border-gray-200 px-3.5 py-2 text-sm text-gray-800 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 ${
+          englishUpper ? "uppercase" : ""
+        }`}
       />
     </div>
   );

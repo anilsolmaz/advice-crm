@@ -9,35 +9,55 @@ const DS160_FIELD_LABELS: Record<string, string> = {
   givenNames: "Given Names (Ad)",
   maritalStatus: "Marital Status",
   homeAddress: "Home Address",
+  homePhone: "Home / Mobile Phone",
+  passportNumber: "Passport Number",
+  passportIssuingAuthority: "Passport Issuing Authority",
+  lostPassportBefore: "Lost / Stolen Passport Before?",
+  consulateLocation: "Preferred Consulate",
+  intendedArrivalDate: "Intended Arrival Date",
+  intendedLengthOfStay: "Intended Length of Stay",
   usContactName: "U.S. Contact / Employer Name",
-  usContactAddress: "U.S. Contact Address",
+  usContactAddress: "U.S. Contact Street Address",
+  usContactCityState: "U.S. City / State",
+  usAddressCity: "U.S. City / State",
   usContactPhone: "U.S. Contact Phone",
   usContactEmail: "U.S. Contact Email",
-  travelHistory: "Previous U.S. / International Travel",
+  previouslyVisitedUs: "Previously Visited U.S.?",
+  previousUsTravelDetails: "Previous U.S. Travel Details",
+  previousVisaRefused: "Previous U.S. Visa Refusal?",
+  previousVisaRefusalDetails: "Visa Refusal Explanation",
   fatherFullName: "Father's Full Name",
   fatherBirthDate: "Father's Birth Date",
   motherFullName: "Mother's Full Name",
   motherBirthDate: "Mother's Birth Date",
+  hasUsRelatives: "Relatives in the U.S.?",
+  usRelativesDetails: "U.S. Relatives Details",
+  currentUniversity: "Current University",
+  currentMajor: "Faculty / Major",
+  socialMediaHandles: "Social Media Handles (Last 5 Years)",
   socialMediaAccounts: "Social Media Accounts",
-  sevisId: "SEVIS ID",
+  additionalNotes: "Additional Notes",
   sponsorName: "Program Sponsor",
-  emergencyNotes: "Additional Notes",
 };
+
+const HIDDEN_KEYS = new Set(["status", "confirmationNo", "sevisId"]);
 
 export function Ds160PrintableModal({
   studentName,
   confirmationNo,
+  sevisId,
   ds160Data,
   onClose,
 }: {
   studentName: string;
   confirmationNo?: string | null;
+  sevisId?: string | null;
   ds160Data: Record<string, any> | null;
   onClose: () => void;
 }) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const entries = Object.entries(ds160Data || {}).filter(
-    ([, v]) => v !== null && v !== undefined && String(v).trim() !== "",
+    ([k, v]) => !HIDDEN_KEYS.has(k) && v !== null && v !== undefined && String(v).trim() !== "",
   );
 
   function copyVal(key: string, val: string) {
@@ -77,7 +97,7 @@ export function Ds160PrintableModal({
         </div>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
-          <div className="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs">
             <div>
               <span className="text-[10px] font-bold uppercase text-slate-400 block">
                 Applicant Name
@@ -86,7 +106,15 @@ export function Ds160PrintableModal({
                 {studentName}
               </span>
             </div>
-            <div className="text-right">
+            <div>
+              <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                SEVIS ID
+              </span>
+              <span className="font-mono font-bold text-slate-800">
+                {sevisId || (ds160Data?.sevisId as string) || "Henüz girilmedi"}
+              </span>
+            </div>
+            <div className="sm:text-right">
               <span className="text-[10px] font-bold uppercase text-slate-400 block">
                 CEAC Confirmation No
               </span>

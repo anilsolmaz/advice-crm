@@ -163,6 +163,8 @@ export type CRMStudentProfile = {
   passportIssueDate: Date | null;
   passportExpiry: Date | null;
   passportCountry: string | null;
+  passportAuthority?: string | null;
+  preferences?: Record<string, any> | null;
   highSchoolName: string | null;
   highSchoolGpa: string | null;   // Decimal serialized as string
   universityName: string | null;

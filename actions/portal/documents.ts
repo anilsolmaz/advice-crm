@@ -4,6 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireStudent } from "@/lib/auth/session";
+import { AGENCY_ONLY_DOC_TYPES } from "@/lib/portal/programConfig";
 import type { DocumentType } from "@prisma/client";
 
 export type PortalDocumentActionState =
@@ -26,6 +27,13 @@ export async function registerUploadedDocument(
   notes?: string,
 ): Promise<PortalDocumentActionState> {
   const user = await requireStudent();
+
+  if (AGENCY_ONLY_DOC_TYPES.includes(type)) {
+    return {
+      success: false,
+      error: "Bu belge yalnızca ADVICE danışmanınız tarafından yüklenebilir.",
+    };
+  }
 
   const student = await prisma.student.findUnique({
     where: { id: studentId },

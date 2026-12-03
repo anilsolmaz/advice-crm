@@ -112,7 +112,7 @@ export function DocumentsTab({ documents, studentId }: Props) {
 
               {/* View link */}
               <a
-                href={doc.fileUrl}
+                href={doc.fileUrl === "SYSTEM_CV" ? `/students/${studentId}/cv` : doc.fileUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"

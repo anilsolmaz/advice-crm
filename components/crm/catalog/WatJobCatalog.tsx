@@ -21,11 +21,14 @@ import {
   Bus,
   Shirt,
   Sparkles,
+  Send,
+  Globe,
 } from "lucide-react";
 import {
   createWatJob,
   deleteWatJob,
   createStudentJobLink,
+  bulkSendJobToStudents,
   type WatJobInput,
 } from "@/actions/crm/jobs";
 import { formatDate } from "@/lib/utils/date";
@@ -73,7 +76,12 @@ export interface WatJobRecord {
 
 interface Props {
   initialJobs?: WatJobRecord[];
-  watStudents?: { id: string; fullName: string; email: string }[];
+  watStudents?: {
+    id: string;
+    fullName: string;
+    email: string;
+    hasAcceptedJob?: boolean;
+  }[];
 }
 
 const SPONSORS = ["AWA", "UWT", "IEE", "Life Adventures", "CIEE", "Diğer"];
@@ -101,6 +109,9 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
     watStudents[0]?.id || "",
   );
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
+  const [bulkSelectedIds, setBulkSelectedIds] = useState<string[]>([]);
+  const [bulkResultMsg, setBulkResultMsg] = useState<string | null>(null);
+  const [previewCopied, setPreviewCopied] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -184,6 +195,35 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
         alert(res.error);
       }
     });
+  }
+
+  function handleBulkSend(jobId: string) {
+    if (bulkSelectedIds.length === 0) {
+      alert("Lütfen toplu gönderim için en az bir öğrenci seçin.");
+      return;
+    }
+    setBulkResultMsg(null);
+    startTransition(async () => {
+      const res = await bulkSendJobToStudents(jobId, bulkSelectedIds);
+      if (res.success) {
+        setBulkResultMsg(
+          `${res.sentCount ?? 0} öğrenciye iş teklifi iletildi.${
+            (res.skippedCount ?? 0) > 0
+              ? ` (${res.skippedCount} öğrenciye bu iş daha önce gönderildiği için atlandı.)`
+              : ""
+          }`,
+        );
+        setBulkSelectedIds([]);
+      } else {
+        alert(res.error || "Toplu gönderim sırasında hata oluştu.");
+      }
+    });
+  }
+
+  function toggleBulkStudent(id: string) {
+    setBulkSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
   }
 
   return (
@@ -363,6 +403,9 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
               onClick={() => {
                 setSelectedJob(job);
                 setGeneratedLink(null);
+                setBulkSelectedIds([]);
+                setBulkResultMsg(null);
+                setPreviewCopied(false);
               }}
               className="cursor-pointer rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:shadow-md hover:border-[#1e3a8a] transition-all flex flex-col justify-between group"
             >
@@ -1147,6 +1190,181 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
                     </div>
                   </div>
                 )}
+
+                {/* Public Preview Link for Unregistered Prospects */}
+                <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h5 className="text-xs font-bold text-[#0f172a] flex items-center gap-1.5">
+                        <Globe className="h-3.5 w-3.5 text-emerald-600" />
+                        Kayıtlı Olmayan Adaylar İçin Genel Tanıtım Linki
+                      </h5>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        WhatsApp veya e-posta ile kayıtlı olmayan adaylara gönderebilirsiniz. Aday tüm 22 kriteri görür ve bilgi talep formu bırakabilir (kontenjan düşmez).
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <code className="flex-1 min-w-[200px] rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-mono text-slate-700 break-all">
+                      {typeof window !== "undefined"
+                        ? `${window.location.origin}/job-preview/${selectedJob.id}`
+                        : `/job-preview/${selectedJob.id}`}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url =
+                          typeof window !== "undefined"
+                            ? `${window.location.origin}/job-preview/${selectedJob.id}`
+                            : `/job-preview/${selectedJob.id}`;
+                        navigator.clipboard?.writeText(url);
+                        setPreviewCopied(true);
+                        setTimeout(() => setPreviewCopied(false), 1800);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-[#1e3a8a]"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      {previewCopied ? "Kopyalandı" : "Linki Kopyala"}
+                    </button>
+                    <a
+                      href={`/job-preview/${selectedJob.id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    >
+                      Önizle →
+                    </a>
+                  </div>
+                </div>
+
+                {/* Bulk Send to Registered WAT Students */}
+                <div className="rounded-xl border border-indigo-200 bg-white p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h5 className="text-xs font-bold text-[#0f172a] flex items-center gap-1.5">
+                        <Users className="h-3.5 w-3.5 text-indigo-600" />
+                        Kayıtlı WAT Öğrencilerine Toplu İş Gönderimi
+                      </h5>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        İstediğiniz öğrencileri veya henüz işi olmayan tüm kayıtlı öğrencileri tek tıkla seçip teklif gönderin.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBulkSelectedIds(
+                            watStudents
+                              .filter((s) => !s.hasAcceptedJob)
+                              .map((s) => s.id),
+                          )
+                        }
+                        className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100"
+                      >
+                        Henüz İşi Olmayanları Seç (
+                        {watStudents.filter((s) => !s.hasAcceptedJob).length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBulkSelectedIds(watStudents.map((s) => s.id))
+                        }
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                      >
+                        Tümünü Seç ({watStudents.length})
+                      </button>
+                      {bulkSelectedIds.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setBulkSelectedIds([])}
+                          className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-500 hover:bg-slate-50"
+                        >
+                          Temizle
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+                    {watStudents
+                      .filter(
+                        (st) =>
+                          !studentModalSearch ||
+                          st.fullName
+                            .toLowerCase()
+                            .includes(studentModalSearch.toLowerCase()) ||
+                          st.email
+                            .toLowerCase()
+                            .includes(studentModalSearch.toLowerCase()),
+                      )
+                      .map((st) => {
+                        const checked = bulkSelectedIds.includes(st.id);
+                        const alreadySent = selectedJob.assignments?.some(
+                          (a) => a.studentId === st.id,
+                        );
+                        return (
+                          <label
+                            key={st.id}
+                            className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-slate-50 cursor-pointer text-xs"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleBulkStudent(st.id)}
+                                className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
+                              />
+                              <span className="font-semibold text-slate-800 truncate">
+                                {st.fullName}
+                              </span>
+                              <span className="text-[11px] text-slate-400 truncate hidden sm:inline">
+                                ({st.email})
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {st.hasAcceptedJob ? (
+                                <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                                  İşi Var
+                                </span>
+                              ) : (
+                                <span className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                                  İş Bekliyor
+                                </span>
+                              )}
+                              {alreadySent && (
+                                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                                  Gönderildi
+                                </span>
+                              )}
+                            </div>
+                          </label>
+                        );
+                      })}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    {bulkResultMsg ? (
+                      <span className="text-xs font-bold text-emerald-700">
+                        ✓ {bulkResultMsg}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-slate-500">
+                        Seçili öğrenci: <strong>{bulkSelectedIds.length}</strong>
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      disabled={isPending || bulkSelectedIds.length === 0}
+                      onClick={() => handleBulkSend(selectedJob.id)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      {isPending
+                        ? "Gönderiliyor…"
+                        : `Seçili ${bulkSelectedIds.length} Öğrenciye Toplu Gönder`}
+                    </button>
+                  </div>
+                </div>
 
                 {/* Existing Assigned Links for this Job */}
                 {selectedJob.assignments && selectedJob.assignments.length > 0 && (

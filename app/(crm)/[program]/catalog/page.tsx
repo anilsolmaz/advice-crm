@@ -60,7 +60,14 @@ export default async function ProgramCatalogPage({ params }: Props) {
       isWat
         ? prisma.student.findMany({
             where: { program: "WORK_AND_TRAVEL" },
-            include: { user: true },
+            include: {
+              user: true,
+              watDetail: { select: { employerName: true } },
+              watJobAssignments: {
+                where: { status: "ACCEPTED" },
+                select: { id: true },
+              },
+            },
           })
         : Promise.resolve([]),
       isAcademyOrLanguage
@@ -132,6 +139,8 @@ export default async function ProgramCatalogPage({ params }: Props) {
     id: s.id,
     fullName: s.user.fullName,
     email: s.user.email,
+    hasAcceptedJob:
+      Boolean(s.watDetail?.employerName) || s.watJobAssignments.length > 0,
   }));
 
   const partnerSchools: PartnerSchoolRecord[] = rawSchools.map((s) => ({

@@ -10,9 +10,9 @@ import {
   CreditCard,
   Bell,
   LogOut,
-  Globe,
-  CheckCircle2,
   BookOpen,
+  FileCheck,
+  FileSpreadsheet,
 } from "lucide-react";
 import { logoutAction } from "@/lib/auth/actions";
 import type { AuthUser } from "@/lib/auth/session";
@@ -29,6 +29,8 @@ export function PortalNavbar({ user, pendingApprovalsCount }: Props) {
   const navItems = [
     { label: "Anasayfa", href: "/anasayfa", icon: Home },
     { label: "Programım", href: "/programim", icon: BookOpen },
+    { label: "CV Formum", href: "/cv", icon: FileSpreadsheet },
+    { label: "DS-160", href: "/ds160", icon: FileCheck },
     { label: "Profilim", href: "/profilim", icon: User },
     { label: "Belgelerim", href: "/belgelerim", icon: FileText },
     { label: "Ödemelerim", href: "/odemelerim", icon: CreditCard },

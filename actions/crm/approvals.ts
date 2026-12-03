@@ -43,15 +43,85 @@ export async function commitApprovedChange(
     await prisma.$transaction(async (tx) => {
       // 1. Commit based on entityType
       if (approval.entityType === "STUDENT_PROFILE") {
+        const allowedKeys = [
+          "nationalId",
+          "dateOfBirth",
+          "placeOfBirth",
+          "nationality",
+          "gender",
+          "maritalStatus",
+          "motherName",
+          "fatherName",
+          "addressLine1",
+          "addressLine2",
+          "city",
+          "district",
+          "postalCode",
+          "country",
+          "emergencyContactName",
+          "emergencyContactRelationship",
+          "emergencyContactPhone",
+          "passportNumber",
+          "passportIssueDate",
+          "passportExpiry",
+          "passportCountry",
+          "highSchoolName",
+          "universityName",
+          "universityGpa",
+          "fieldOfStudy",
+          "academicLevel",
+          "workExperience",
+          "preferences",
+        ];
+        const profileData: Record<string, any> = {};
+        for (const key of allowedKeys) {
+          if (key in newData) {
+            const val = newData[key];
+            if (
+              (key === "dateOfBirth" ||
+                key === "passportIssueDate" ||
+                key === "passportExpiry") &&
+              typeof val === "string" &&
+              val
+            ) {
+              profileData[key] = new Date(val);
+            } else if (
+              (key === "passportIssueDate" || key === "passportExpiry") &&
+              (val === null || val === "")
+            ) {
+              profileData[key] = null;
+            } else if (key === "universityGpa") {
+              profileData[key] =
+                val !== null && val !== "" ? Number(val) : null;
+            } else {
+              profileData[key] = val;
+            }
+          }
+        }
+        if ("passportAuthority" in newData) {
+          const existing = await tx.studentProfile.findUnique({
+            where: { studentId: approval.studentId },
+            select: { preferences: true },
+          });
+          const existingPrefs =
+            (existing?.preferences as Record<string, any>) || {};
+          profileData.preferences = {
+            ...existingPrefs,
+            ...(profileData.preferences || {}),
+            passportAuthority: newData.passportAuthority || null,
+          };
+        }
+
         await tx.studentProfile.upsert({
           where: { studentId: approval.studentId },
-          update: newData,
+          update: profileData,
           create: {
             studentId: approval.studentId,
-            nationalId: (newData.nationalId as string) ?? "",
-            dateOfBirth: new Date((newData.dateOfBirth as string) ?? "2000-01-01"),
-            placeOfBirth: (newData.placeOfBirth as string) ?? "",
-            ...newData,
+            nationalId: (profileData.nationalId as string) ?? "",
+            dateOfBirth:
+              (profileData.dateOfBirth as Date) ?? new Date("2000-01-01"),
+            placeOfBirth: (profileData.placeOfBirth as string) ?? "",
+            ...profileData,
           },
         });
       } else if (approval.entityType === "WAT_DETAIL") {
