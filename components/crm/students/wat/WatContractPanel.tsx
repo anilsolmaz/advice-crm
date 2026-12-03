@@ -31,33 +31,70 @@ export function WatContractPanel({
   const [title, setTitle] = useState("Work & Travel Katılım Sözleşmesi");
   const [isPending, startTransition] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
 
   const latest = contracts[0] || null;
 
   function handleSend(e: React.FormEvent) {
     e.preventDefault();
+    setErrMsg(null);
+    setMsg(null);
+
+    const trimmedUrl = signUrl.trim();
+    if (!trimmedUrl) {
+      setErrMsg("Lütfen geçerli bir PandaDoc / e-imza belge bağlantısı (tam URL) girin.");
+      return;
+    }
+    try {
+      const parsed = new URL(trimmedUrl);
+      const isBarePandaDocRoot =
+        parsed.hostname.toLowerCase().includes("pandadoc.com") &&
+        (parsed.pathname === "/" || parsed.pathname === "");
+      if (
+        (parsed.protocol !== "https:" && parsed.protocol !== "http:") ||
+        isBarePandaDocRoot
+      ) {
+        setErrMsg("Lütfen belgeye özel tam bir imza linki girin (ana sayfa linki geçersizdir).");
+        return;
+      }
+    } catch {
+      setErrMsg("Geçersiz URL formatı. Örnek: https://app.pandadoc.com/s/...");
+      return;
+    }
+
     startTransition(async () => {
       const res = await sendStudentContractInvite({
         studentId,
         title,
-        signUrl: signUrl.trim() || "https://app.pandadoc.com/",
+        signUrl: trimmedUrl,
         provider: "PANDADOC",
       });
       if (res.success) {
         setSignUrl("");
-        setMsg("Sözleşme imza bağlantısı öğrenciye e-posta ile gönderildi.");
-        setTimeout(() => setMsg(null), 3500);
+        setMsg(
+          res.simulated
+            ? "Sözleşme kaydı oluşturuldu (Simülasyon Modu: E-posta gönderimi için RESEND_API_KEY gereklidir)."
+            : "Sözleşme imza bağlantısı öğrenciye e-posta ile gönderildi.",
+        );
+        setTimeout(() => setMsg(null), 5000);
         router.refresh();
+      } else {
+        setErrMsg(res.error || "Sözleşme daveti gönderilemedi.");
       }
     });
   }
 
   function handleMarkSigned(contractId: string) {
+    setErrMsg(null);
     startTransition(async () => {
-      await updateContractStatus(contractId, "SIGNED", studentName);
-      setMsg("Sözleşme 'İmzalandı' olarak işaretlendi.");
-      setTimeout(() => setMsg(null), 3000);
-      router.refresh();
+      const res = await updateContractStatus(contractId, "SIGNED", studentName);
+      if (res.success) {
+        setMsg("Sözleşme 'İmzalandı' olarak işaretlendi ve Zorunlu Belgeler senkronize edildi.");
+        setTimeout(() => setMsg(null), 3500);
+        router.refresh();
+      } else {
+        setErrMsg(res.error || "Sözleşme durumu güncellenemedi.");
+      }
     });
   }
 
@@ -101,6 +138,12 @@ export function WatContractPanel({
           </span>
         )}
       </div>
+
+      {errMsg && (
+        <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-800">
+          ⚠ {errMsg}
+        </div>
+      )}
 
       {msg && (
         <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-800">
@@ -152,9 +195,10 @@ export function WatContractPanel({
         />
         <input
           type="url"
+          required
           value={signUrl}
           onChange={(e) => setSignUrl(e.target.value)}
-          placeholder="PandaDoc imza linki (https://app.pandadoc.com/...)"
+          placeholder="PandaDoc imza linki (https://app.pandadoc.com/s/...)"
           className="sm:col-span-5 rounded-xl border border-slate-200 bg-white px-3 py-2"
         />
         <button

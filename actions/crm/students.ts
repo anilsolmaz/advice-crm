@@ -9,6 +9,7 @@ import {
   hasAccountingAccess,
   canStaffAccessStudent,
 } from "@/lib/auth/session";
+import { syncInstallmentToLedger } from "@/lib/accounting/ledgerSync";
 import type { Prisma } from "@prisma/client";
 
 export type StudentActionState =
@@ -302,6 +303,18 @@ export async function toggleInstallmentPaid(
       });
     }
 
+    await syncInstallmentToLedger(tx, {
+      installmentId: inst.id,
+      studentId: inst.payment.studentId,
+      program: inst.payment.student.program,
+      amount: Number(inst.amount),
+      currency: inst.currency,
+      paymentMethod: inst.paymentMethod || "BANK_TRANSFER",
+      description: `${inst.payment.description} - ${inst.sequence}. Taksit (${inst.payment.student.user.fullName})`,
+      isPaid,
+      actorId: staff.id,
+    });
+
     return inst;
   });
 
@@ -333,6 +346,7 @@ export async function toggleInstallmentPaid(
   revalidatePath("/anasayfa");
   revalidatePath("/programim");
   revalidatePath("/accounting");
+  revalidatePath("/accounting/ledger");
   return { success: true };
 }
 

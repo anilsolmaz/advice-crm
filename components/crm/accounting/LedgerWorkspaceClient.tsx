@@ -345,9 +345,14 @@ export function LedgerWorkspaceClient({
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-[11px] font-extrabold uppercase tracking-widest text-emerald-600">
-            MUHASEBE &amp; FİNANS FAZ 1 · ÇİFT TARAFLI DEFTER
-          </p>
+          <div className="flex flex-wrap items-center gap-2 mb-1">
+            <p className="text-[11px] font-extrabold uppercase tracking-widest text-emerald-600">
+              MUHASEBE &amp; FİNANS FAZ 1 · ÇİFT TARAFLI DEFTER
+            </p>
+            <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
+              ● Taksit tahsilatları iki ekrana otomatik işlenir
+            </span>
+          </div>
           <h1 className="text-2xl font-extrabold text-slate-900">
             Yevmiye, Hesaplar &amp; Dönem Kilidi
           </h1>

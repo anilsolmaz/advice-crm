@@ -1,19 +1,13 @@
 // app/(crm)/leads/new/page.tsx
-"use client";
+import { redirect } from "next/navigation";
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { NewLeadModal } from "@/components/crm/leads/NewLeadModal";
-
-export default function NewLeadPage() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const preselectedProgram = searchParams.get("program") || "WORK_AND_TRAVEL";
-
-  return (
-    <NewLeadModal
-      preselectedProgram={preselectedProgram}
-      onClose={() => router.push("/leads")}
-      onSuccess={() => router.push("/leads")}
-    />
-  );
+export default function NewLeadRedirectPage({
+  searchParams,
+}: {
+  searchParams?: { program?: string };
+}) {
+  const programQuery = searchParams?.program
+    ? `&program=${encodeURIComponent(searchParams.program)}`
+    : "";
+  redirect(`/leads?new=1${programQuery}`);
 }

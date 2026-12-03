@@ -3,7 +3,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireStaff, requireAdmin } from "@/lib/auth/session";
+import { requireStaff, requireAdmin, isAdvisorOrAdmin } from "@/lib/auth/session";
 import { sendTemplatedEmail } from "@/lib/notifications/emailTemplates";
 import { logStudentActivity } from "@/lib/activity/activityLogger";
 import { DOCUMENT_TYPE_LABELS, PROGRAM_LABELS } from "@/types/crm";
@@ -202,7 +202,7 @@ export async function sendDs160ReminderEmail(studentId: string) {
       type: "DEADLINE",
       title: "DS-160 Formunu Doldur",
       message: `${staff.fullName} DS-160 taslak formunu portaldan doldurmanızı istedi.`,
-      linkUrl: "/programim",
+      linkUrl: "/ds160",
     },
   });
 
@@ -334,6 +334,33 @@ export async function sendStudentContractInvite(params: {
   provider?: string;
 }) {
   const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "Sözleşme göndermek için danışman veya yönetici yetkisi gereklidir." };
+  }
+
+  const rawUrl = (params.signUrl || "").trim();
+  let parsedUrl: URL | null = null;
+  try {
+    parsedUrl = new URL(rawUrl);
+  } catch {
+    parsedUrl = null;
+  }
+  const isBarePandaDocRoot =
+    parsedUrl &&
+    parsedUrl.hostname.toLowerCase().includes("pandadoc.com") &&
+    (parsedUrl.pathname === "/" || parsedUrl.pathname === "");
+
+  if (
+    !parsedUrl ||
+    (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") ||
+    isBarePandaDocRoot
+  ) {
+    return {
+      success: false,
+      error: "Lütfen geçerli bir PandaDoc / e-imza belge bağlantısı (tam URL) girin.",
+    };
+  }
+
   const student = await prisma.student.findUnique({
     where: { id: params.studentId },
     include: { user: true },
@@ -346,13 +373,13 @@ export async function sendStudentContractInvite(params: {
       program: student.program,
       title: params.title?.trim() || `${PROGRAM_LABELS[student.program]} Katılım Sözleşmesi`,
       provider: params.provider || "PANDADOC",
-      signUrl: params.signUrl.trim() || null,
+      signUrl: rawUrl,
       status: "PENDING_SIGNATURE",
       sentAt: new Date(),
     },
   });
 
-  await sendTemplatedEmail({
+  const emailRes = await sendTemplatedEmail({
     templateKey: "CONTRACT_INVITE",
     to: {
       name: student.user.fullName,
@@ -362,7 +389,7 @@ export async function sendStudentContractInvite(params: {
     vars: {
       fullName: student.user.fullName,
       program: PROGRAM_LABELS[student.program],
-      contractUrl: params.signUrl.trim() || PORTAL_URL,
+      contractUrl: rawUrl,
       advisorName: staff.fullName,
     },
     force: true,
@@ -375,11 +402,15 @@ export async function sendStudentContractInvite(params: {
     actorRole: staff.role,
     actionType: "CONTRACT_SENT",
     title: `Sözleşme imza daveti gönderildi (${contract.provider})`,
-    description: params.signUrl.trim() || undefined,
+    description: rawUrl,
   });
 
   revalidatePath(`/students/${student.id}`);
-  return { success: true, contractId: contract.id };
+  return {
+    success: true,
+    contractId: contract.id,
+    simulated: "simulated" in emailRes ? Boolean(emailRes.simulated) : false,
+  };
 }
 
 export async function updateContractStatus(
@@ -388,13 +419,67 @@ export async function updateContractStatus(
   signedByName?: string,
 ) {
   const staff = await requireStaff();
-  const contract = await prisma.contract.update({
-    where: { id: contractId },
-    data: {
-      status,
-      signedAt: status === "SIGNED" ? new Date() : null,
-      signedByName: status === "SIGNED" ? signedByName || "Öğrenci / Veli" : null,
-    },
+  if (!isAdvisorOrAdmin(staff)) {
+    return { success: false, error: "Sözleşme durumu güncellemek için danışman veya yönetici yetkisi gereklidir." };
+  }
+
+  const contract = await prisma.$transaction(async (tx) => {
+    const updated = await tx.contract.update({
+      where: { id: contractId },
+      data: {
+        status,
+        signedAt: status === "SIGNED" ? new Date() : null,
+        signedByName: status === "SIGNED" ? signedByName || "Öğrenci / Veli" : null,
+      },
+    });
+
+    if (status === "SIGNED") {
+      const existingContractDoc = await tx.document.findFirst({
+        where: { studentId: updated.studentId, type: "CONTRACT" },
+        orderBy: { createdAt: "desc" },
+      });
+
+      const resolvedUrl =
+        updated.signUrl ||
+        existingContractDoc?.fileUrl ||
+        "PANDADOC_SIGNED";
+
+      if (existingContractDoc) {
+        await tx.document.update({
+          where: { id: existingContractDoc.id },
+          data: {
+            verificationStatus: "APPROVED",
+            rejectionReason: null,
+            fileUrl: resolvedUrl,
+            notes: "Online sözleşme (PandaDoc) imzalandı.",
+          },
+        });
+      } else {
+        await tx.document.create({
+          data: {
+            studentId: updated.studentId,
+            type: "CONTRACT",
+            fileName: `${updated.title || "Katılım Sözleşmesi"}.pdf`,
+            fileUrl: resolvedUrl,
+            verificationStatus: "APPROVED",
+            uploadedByStudent: false,
+            notes: "Online sözleşme (PandaDoc) üzerinden imzalandı.",
+          },
+        });
+      }
+
+      await tx.watDetail.updateMany({
+        where: {
+          studentId: updated.studentId,
+          currentStage: "PRE_REGISTRATION",
+        },
+        data: {
+          currentStage: "DOCUMENT_COLLECTION",
+        },
+      });
+    }
+
+    return updated;
   });
 
   await logStudentActivity({
@@ -407,5 +492,8 @@ export async function updateContractStatus(
   });
 
   revalidatePath(`/students/${contract.studentId}`);
+  revalidatePath("/anasayfa");
+  revalidatePath("/programim");
+  revalidatePath("/belgelerim");
   return { success: true };
 }

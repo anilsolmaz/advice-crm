@@ -1,8 +1,11 @@
 // app/(crm)/leads/LeadsPageClient.tsx
 "use client";
 
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Plus, PhoneCall, AlertTriangle, Sparkles, CheckCircle2 } from "lucide-react";
 import { LeadTable } from "@/components/crm/leads/LeadTable";
+import { NewLeadModal } from "@/components/crm/leads/NewLeadModal";
 import type { CRMLeadRow } from "@/types/crm";
 
 export default function LeadsPageClient({
@@ -10,12 +13,23 @@ export default function LeadsPageClient({
   advisors = [],
   initialCallTab = "ALL",
   initialSearch = "",
+  openNewModal = false,
+  newModalProgram = "WORK_AND_TRAVEL",
 }: {
   initialLeads: CRMLeadRow[];
   advisors?: { id: string; fullName: string }[];
   initialCallTab?: "ALL" | "TODAY" | "OVERDUE" | "NEVER_CALLED" | "CALLED";
   initialSearch?: string;
+  openNewModal?: boolean;
+  newModalProgram?: string;
 }) {
+  const router = useRouter();
+  const [showNewModal, setShowNewModal] = useState(openNewModal);
+
+  useEffect(() => {
+    if (openNewModal) setShowNewModal(true);
+  }, [openNewModal]);
+
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
@@ -49,7 +63,29 @@ export default function LeadsPageClient({
             Toplam {initialLeads.length} aday · Günlük arama planı, gecikmiş takipler ve hızlı WhatsApp/çağrı aksiyonları
           </p>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setShowNewModal(true)}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-blue-700 transition-colors"
+        >
+          <Plus className="h-4 w-4" />
+          Yeni Aday Ekle
+        </button>
       </div>
+
+      {showNewModal && (
+        <NewLeadModal
+          preselectedProgram={newModalProgram}
+          onClose={() => {
+            setShowNewModal(false);
+            if (openNewModal) router.replace("/leads");
+          }}
+          onSuccess={() => {
+            router.refresh();
+          }}
+        />
+      )}
 
       {/* Summary Metric Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

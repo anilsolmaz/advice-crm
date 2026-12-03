@@ -24,6 +24,7 @@ import {
 } from "@/actions/portal/cv";
 import { toEnglishAscii, toEnglishUpper } from "@/lib/utils/text";
 import { ExecutiveCvPreview } from "@/components/cv/ExecutiveCvPreview";
+import { ProfileCvSubNav } from "@/components/portal/profile/ProfileCvSubNav";
 import type { ExecutiveCvData } from "@/lib/cv/types";
 
 interface Props {
@@ -292,6 +293,15 @@ export function StudentCvBuilder({
 
   return (
     <div className="space-y-5">
+      <ProfileCvSubNav active="cv" />
+
+      <div className="flex items-start gap-2.5 rounded-xl border border-sky-200 bg-sky-50/70 px-4 py-2.5 text-xs text-sky-900 print:hidden">
+        <Info className="h-4 w-4 text-sky-600 shrink-0 mt-0.5" />
+        <p>
+          Doğum tarihi, adres ve üniversite alanları <strong>Profilim</strong> kaydınızla tek merkezden senkronize edilir; pasaport ve acil durum bilgileri için <strong>Kimlik &amp; Pasaport Bilgilerim</strong> sekmesini kullanın.
+        </p>
+      </div>
+
       {/* Top Toolbar (Hidden on Print) */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs print:hidden">
         <div className="flex items-center gap-3">

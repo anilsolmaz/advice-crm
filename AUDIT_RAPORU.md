@@ -105,52 +105,52 @@
 
 ## 2. [UX & SÜREÇ İYİLEŞTİRMESİ]
 
-- [ ] **Öğrenci Portalında Evrak Yükleme Ekranının 3 Farklı Yerde Tekrarlanması**
+- [x] **Öğrenci Portalında Evrak Yükleme Ekranının 3 Farklı Yerde Tekrarlanması**
   - **Dosya / Fonksiyon:** `app/(portal)/anasayfa/page.tsx` (L339–351 `InteractiveDocumentGrid`), `app/(portal)/belgelerim/page.tsx` (L62 `DocumentUploadBox` + `DocumentChecklist`), `components/portal/program/ProgramAccordionList.tsx` (L22 `InteractiveDocumentGrid`)
   - **Tespit:** Öğrenci aynı belgeyi üç ayrı ekrandan yükleyebilmektedir: Anasayfada (`InteractiveDocumentGrid`), Programım içinde (`InteractiveDocumentGrid`) ve Belgelerim sayfasında (`DocumentUploadBox` + `DocumentChecklist`). Üstelik `/belgelerim` sayfası diğer iki sayfadan farklı, daha eski bir yükleme formu ve ayrıca sadece ilk `enrollments[0]` kaydını baz alan bir checklist kullanmaktadır.
   - **Somut Çözüm Önerisi:** Tek kanonik evrak bileşeni olarak `InteractiveDocumentGrid`'i kullanın. `/belgelerim` sayfasını ya bu grid'e geçirip Anasayfa/Programım'dan sadece özet kartla buraya yönlendirin ya da menüden `/belgelerim`'i kaldırıp yüklemeyi Anasayfa'da tek merkezde toplayın.
 
-- [ ] **Öğrenci Portalında DS-160 Formunun İki Ayrı Sayfada Tekrarlanması**
+- [x] **Öğrenci Portalında DS-160 Formunun İki Ayrı Sayfada Tekrarlanması**
   - **Dosya / Fonksiyon:** `app/(portal)/ds160/page.tsx` ve `components/portal/program/ProgramAccordionList.tsx` (L23 `Ds160FormSection`)
   - **Tespit:** Menüde özel `DS-160` (`/ds160`) sekmesi varken, `Programım` (`/programim`) akordeonu içinde de tam `Ds160FormSection` tekrar render edilmektedir; bu durum sayfayı uzatmakta ve öğrencinin hangi ekrandan doldurması gerektiği konusunda kafa karışıklığı yaratmaktadır.
   - **Somut Çözüm Önerisi:** `/programim` içinde tam DS-160 formunu gömmek yerine mevcut DS-160 statüsünü gösteren kompakt bir durum kartı ve `/ds160` sayfasına giden bir buton bırakın.
 
-- [ ] **Öğrenci Anasayfasında "İlk 5 Saniye" Netlik ve Toplam Borç Göstergesi Eksikliği**
+- [x] **Öğrenci Anasayfasında "İlk 5 Saniye" Netlik ve Toplam Borç Göstergesi Eksikliği**
   - **Dosya / Fonksiyon:** `app/(portal)/anasayfa/page.tsx` (L140–261)
   - **Tespit:** Üst KPI kartlarında 3. kart yalnızca "Sonraki Taksit" tutarını göstermektedir; öğrencinin toplam kalan borcu görünmemektedir. Mevcut adım ve eksik belgeler de sağ sütun ve alt grid arasında bölünmüştür; öğrenci "Şu an tam olarak benden beklenen sıradaki tek aksiyon ne?" sorusunun cevabını sayfanın tepesinde tek bakışta görememektedir.
   - **Somut Çözüm Önerisi:** Anasayfa en üstüne kompakt bir **"Sıradaki Adımınız"** hero şeridi ekleyin (aktif adım + bekleyen somut aksiyon örn. *"Pasaport ve Öğrenci Belgenizi yükleyin"*); ödeme KPI kartında hem sıradaki taksiti hem **Toplam Kalan Bakiye** bilgisini birlikte gösterin.
 
-- [ ] **Öğrenci Portalı Üst Menüsünün 8 Sekmeden 5 Odaklı Sekmeye Sadeleştirilmesi**
+- [x] **Öğrenci Portalı Üst Menüsünün 8 Sekmeden 5 Odaklı Sekmeye Sadeleştirilmesi**
   - **Dosya / Fonksiyon:** `components/portal/navigation/PortalNavbar.tsx` (L29–43)
   - **Tespit:** Üst menüde `Anasayfa`, `Programım`, `CV Formum`, `DS-160`, `Profilim`, `Belgelerim`, `Ödemelerim`, `Bildirimler & Talepler` olmak üzere 8 öğe yan yana durmaktadır; içerikleri birbiriyle örtüşmekte ve küçük dizüstü ekranlarda kalabalık yapmaktadır.
   - **Somut Çözüm Önerisi:** Menüyü 5 ana başlığa indirin: `Anasayfa` (Genel Bakış & Eksik Evraklar), `Sürecim` (Aşama & İş Teklifleri), `Profil & CV`, `DS-160`, `Ödemelerim`; talepleri/bildirimleri ise profil yanındaki zil ikonuna taşıyın.
 
-- [ ] **WAT Operasyonel Yaşam Döngüsünün Gerçek Süreçle Tam Eşleştirilmesi**
+- [x] **WAT Operasyonel Yaşam Döngüsünün Gerçek Süreçle Tam Eşleştirilmesi**
   - **Dosya / Fonksiyon:** `lib/portal/programConfig.ts` (`buildProgramSteps`, L123–197) ve `prisma/schema.prisma` (`WatDetail`)
   - **Tespit:** Mevcut WAT adım listesi `Ön Kayıt -> İş Seçimi -> İş Yerleşimi -> Ücret Tamamlandı -> Vize Randevusu -> Vize Onayı -> Oryantasyon -> Amerika'ya Gidiş` şeklindedir. Gerçek operasyondaki **"Sponsor Mülakatı"** ve **"SEVIS & DS-2019"** aşamaları ayrı takip edilmemekte, buna karşılık taksitli ödeme paralel ilerlediği halde 4. adım (`Ücret Tamamlandı`) diğer adımları görsel olarak bloklayan sıralı bir adım gibi görünmektedir. Ayrıca `Program Sonu` aşaması yoktur.
   - **Somut Çözüm Önerisi:** Ödemeyi sıralı step listesinden çıkarıp paralel bir finans rozetine alın; operasyonel adımları `Ön Kayıt & Sözleşme -> Evrak Toplama -> Sponsor Mülakatı -> İş Yerleştirme -> SEVIS & DS-2019 -> Vize Randevusu & Sonuç -> Uçuş / Oryantasyon -> Program Sonu` olarak güncelleyin.
 
-- [ ] **Online Sözleşme (PandaDoc) Bağlantı ve Senkronizasyon Kopukluğu**
+- [x] **Online Sözleşme (PandaDoc) Bağlantı ve Senkronizasyon Kopukluğu**
   - **Dosya / Fonksiyon:** `components/crm/students/wat/WatContractPanel.tsx` (L43) ve `actions/crm/templates.ts` (`sendStudentContractInvite`, `updateContractStatus`)
   - **Tespit:** `signUrl` alanı boş bırakıldığında öğrenciye `https://app.pandadoc.com/` ana sayfası e-posta ile gitmektedir. Ayrıca danışman sözleşmeyi **"İmzalandı"** (`SIGNED`) olarak işaretlediğinde bu durum `Document(type: "CONTRACT")` kaydını ve portal zorunlu evrak listesini otomatik güncellemediği için öğrenci portalında sözleşme hâlâ eksik görünmektedir.
   - **Somut Çözüm Önerisi:** `signUrl` için geçerli URL zorunluluğu getirin; `updateContractStatus(..., "SIGNED")` olduğunda öğrencinin `CONTRACT` belge durumunu/aşamasını otomatik senkronize edin.
 
-- [ ] **Personel Menüsünde Çift Toplu İletişim Sayfası (`marketing` vs `notifications`)**
+- [x] **Personel Menüsünde Çift Toplu İletişim Sayfası (`marketing` vs `notifications`)**
   - **Dosya / Fonksiyon:** `app/(crm)/[program]/marketing/page.tsx` ve `app/(crm)/[program]/notifications/page.tsx`
   - **Tespit:** İki sayfa da birebir aynı `BulkMarketingPanel` bileşenini yalnızca `initialAudience="LEADS"` ve `initialAudience="STUDENTS"` farkıyla açmaktadır.
   - **Somut Çözüm Önerisi:** Tek bir `/wat/communication` (Toplu İletişim) sayfası altında `Kayıtlı Öğrenciler` ve `Adaylar (Lead)` sekmeleri sunarak menüyü sadeleştirin.
 
-- [ ] **Tekrar Eden CRM Rotaları (`/settings/profile` ve `/leads/new`)**
+- [x] **Tekrar Eden CRM Rotaları (`/settings/profile` ve `/leads/new`)**
   - **Dosya / Fonksiyon:** `app/(crm)/settings/profile/page.tsx` ve `app/(crm)/leads/new/page.tsx`
   - **Tespit:** `/settings/profile` dosyası yalnızca `@/app/(crm)/profile/page`'i re-export etmektedir. `/leads/new` ise Header'daki global `+ Yeni Lead / Kayıt` modalının tam sayfa kopyasıdır.
   - **Somut Çözüm Önerisi:** Tek kanonik rota (`/profile` ve modal) kullanarak gereksiz rota tekrarını azaltın (dış link kırılmaması için gerekirse redirect koyun).
 
-- [ ] **Öğrenci `Profilim` ve `CV Formum` Arasındaki Veri/Onay Çakışması**
+- [x] **Öğrenci `Profilim` ve `CV Formum` Arasındaki Veri/Onay Çakışması**
   - **Dosya / Fonksiyon:** `app/(portal)/profilim/page.tsx`, `actions/portal/approvals.ts` (`submitProfileChangeForApproval`) ve `app/(portal)/cv/page.tsx`, `actions/portal/cv.ts` (`saveStudentCvForm`)
   - **Tespit:** Adres, doğum tarihi, üniversite, bölüm, sınıf, çalışma geçmişi gibi ortak alanlar hem `Profilim` üzerinden onay kuyruğuna hem `CV Formum` üzerinden CV formuna ayrı ayrı girilebilmektedir. Bu durum eski-yeni değer karmaşasına ve öğrencinin aynı bilgiyi iki kez doldurmasına yol açmaktadır.
   - **Somut Çözüm Önerisi:** `Profilim` ve `CV Formum` ortak alanlarını tek veri modelinde birleştirin veya `CV Formum` içindeki temel profil alanlarını `Profilim` sayfasından salt-okunur besleyip onay akışını tek noktadan yönetin.
 
-- [ ] **İki Ayrı ve Senkron Olmayan Muhasebe Sistemi (`/accounting` ve `/accounting/ledger`)**
+- [x] **İki Ayrı ve Senkron Olmayan Muhasebe Sistemi (`/accounting` ve `/accounting/ledger`)**
   - **Dosya / Fonksiyon:** `app/(crm)/accounting/page.tsx` (`AccountingEntry`) ve `app/(crm)/accounting/ledger/page.tsx` (`LedgerTransaction`)
   - **Tespit:** Taksit tahsilatları (`toggleInstallmentPaid`) ve WAT konaklama komisyonları yalnızca `accounting_entries` tablosuna işlenmekte, Çift Taraflı Defter (`ledger_transactions`) ekranına yansımamaktadır. İki ayrı muhasebe ekranı farklı bakiye göstermektedir.
   - **Somut Çözüm Önerisi:** Canlıya çıkışta tek aktif muhasebe modülü belirleyin veya taksit tahsilatlarını da otomatik olarak çift taraflı deftere yansıtarak iki ekranı senkronize edin.

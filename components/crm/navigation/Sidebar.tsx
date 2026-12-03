@@ -66,8 +66,7 @@ const PROGRAMS: ProgramConfig[] = [
       { label: "Raporlama & Excel", icon: BarChart3, href: "/wat/reports" },
       { label: "Grup Vize Takibi", icon: UsersRound, href: "/groups?program=wat" },
       { label: "Leadler (Datalar)", icon: Users, href: "/wat/leads" },
-      { label: "Toplu Bildirim", icon: Bell, href: "/wat/notifications" },
-      { label: "Toplu Pazarlama", icon: Mail, href: "/wat/marketing" },
+      { label: "Toplu İletişim", icon: Mail, href: "/wat/communication" },
     ],
   },
   {
@@ -81,8 +80,7 @@ const PROGRAMS: ProgramConfig[] = [
       { label: "Kayıtlı Öğrenciler", icon: UsersRound, href: "/academy/students" },
       { label: "Leadler (Datalar)", icon: Users, href: "/academy/leads" },
       { label: "Partner Okullar", icon: BookOpen, href: "/academy/catalog" },
-      { label: "Toplu Bildirim", icon: Bell, href: "/academy/notifications" },
-      { label: "Toplu Pazarlama", icon: Mail, href: "/academy/marketing" },
+      { label: "Toplu İletişim", icon: Mail, href: "/academy/communication" },
     ],
   },
   {
@@ -95,8 +93,7 @@ const PROGRAMS: ProgramConfig[] = [
       { label: "Dil Okulu Merkezi", icon: LayoutDashboard, href: "/language/workspace" },
       { label: "Kayıtlı Öğrenciler", icon: FileCheck, href: "/language/students" },
       { label: "Leadler (Datalar)", icon: Users, href: "/language/leads" },
-      { label: "Toplu Bildirim", icon: Bell, href: "/language/notifications" },
-      { label: "Toplu Pazarlama", icon: Mail, href: "/language/marketing" },
+      { label: "Toplu İletişim", icon: Mail, href: "/language/communication" },
     ],
   },
   {
@@ -108,7 +105,7 @@ const PROGRAMS: ProgramConfig[] = [
     subItems: [
       { label: "Yaz Okulu Merkezi", icon: LayoutDashboard, href: "/summer-camp" },
       { label: "Leadler (Datalar)", icon: Users, href: "/summer-camp/leads" },
-      { label: "Toplu Bildirim", icon: Bell, href: "/summer-camp/notifications" },
+      { label: "Toplu İletişim", icon: Mail, href: "/summer-camp/communication" },
     ],
   },
   {
@@ -120,7 +117,7 @@ const PROGRAMS: ProgramConfig[] = [
     subItems: [
       { label: "Kayıtlı Öğrenciler", icon: FileCheck, href: "/visa/students" },
       { label: "Leadler (Datalar)", icon: Users, href: "/visa/leads" },
-      { label: "Toplu Bildirim", icon: Bell, href: "/visa/notifications" },
+      { label: "Toplu İletişim", icon: Mail, href: "/visa/communication" },
     ],
   },
 ];

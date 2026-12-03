@@ -132,7 +132,7 @@ export function AdvisorDashboardView({
 
           <div className="flex flex-wrap items-center gap-3">
             <Link
-              href="/leads/new"
+              href="/leads?new=1"
               className="flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2.5 text-xs font-bold text-white shadow-lg hover:bg-blue-400 transition-all transform hover:-translate-y-0.5"
             >
               <UserPlus className="h-4 w-4" />
@@ -329,9 +329,9 @@ export function AdvisorDashboardView({
                   </div>
                 </Link>
 
-                {/* Kart 4: Toplu Pazarlama */}
+                {/* Kart 4: Toplu İletişim */}
                 <Link
-                  href={`/${slug}/marketing`}
+                  href={`/${slug}/communication?audience=LEADS`}
                   className="group relative flex flex-col justify-between rounded-2xl border border-gray-100 bg-gray-50/60 p-5 hover:bg-amber-50/50 hover:border-amber-200 transition-all hover:shadow-md"
                 >
                   <div>

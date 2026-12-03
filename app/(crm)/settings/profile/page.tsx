@@ -1,2 +1,6 @@
 // app/(crm)/settings/profile/page.tsx
-export { default } from "@/app/(crm)/profile/page";
+import { redirect } from "next/navigation";
+
+export default function SettingsProfileRedirectPage() {
+  redirect("/profile");
+}

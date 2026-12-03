@@ -4,6 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireAccounting, hasAccountingAccess } from "@/lib/auth/session";
+import { syncCommissionToLedger } from "@/lib/accounting/ledgerSync";
 import type { Currency } from "@prisma/client";
 
 export type AccountingActionResult =
@@ -146,9 +147,21 @@ export async function recordWatAccommodationSale(
     } else if (existingComm) {
       await tx.accountingEntry.delete({ where: { id: existingComm.id } });
     }
+
+    await syncCommissionToLedger(tx, {
+      referenceId: `WAT_ACC_${studentId}`,
+      studentId,
+      program: student.program,
+      description: `WAT Konaklama Satış Komisyonu — ${student.user.fullName}`,
+      amount: commValue,
+      currency: "USD",
+      active: accommodationSold && commValue > 0,
+      actorId: user.id,
+    });
   });
 
   revalidatePath(`/students/${studentId}`);
   revalidatePath("/accounting");
+  revalidatePath("/accounting/ledger");
   return { success: true };
 }

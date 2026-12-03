@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import {
   Wallet,
   TrendingUp,
@@ -156,6 +157,11 @@ export default function AccountingClient({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
+          <div className="flex flex-wrap items-center gap-2 mb-1">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+              ● Taksit tahsilatları iki ekrana otomatik işlenir
+            </span>
+          </div>
           <h1 className="text-2xl font-bold text-[#0f172a] flex items-center gap-2">
             <Wallet className="h-6 w-6 text-emerald-600" />
             Muhasebe, Komisyon &amp; Okul-Hafta Satış Raporu
@@ -165,14 +171,22 @@ export default function AccountingClient({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsAddOpen(true)}
-          className="flex items-center gap-2 rounded-xl bg-[#0f172a] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#1e3a8a]"
-        >
-          <Plus className="h-4 w-4 text-emerald-400" />
-          Yeni Gelir / Gider / Komisyon Ekle
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/accounting/ledger"
+            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          >
+            Çift Taraflı Defter v2 →
+          </Link>
+          <button
+            type="button"
+            onClick={() => setIsAddOpen(true)}
+            className="flex items-center gap-2 rounded-xl bg-[#0f172a] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#1e3a8a]"
+          >
+            <Plus className="h-4 w-4 text-emerald-400" />
+            Yeni Gelir / Gider / Komisyon Ekle
+          </button>
+        </div>
       </div>
 
       {/* 4 Summary Metric Cards */}

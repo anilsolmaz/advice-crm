@@ -24,7 +24,7 @@ function mapTabParam(raw?: string): "ALL" | "TODAY" | "OVERDUE" | "NEVER_CALLED"
 export default async function LeadsPage({
   searchParams,
 }: {
-  searchParams?: { tab?: string; search?: string };
+  searchParams?: { tab?: string; search?: string; new?: string; program?: string };
 }) {
   const user = await requireStaff();
 
@@ -86,6 +86,8 @@ export default async function LeadsPage({
       advisors={advisors}
       initialCallTab={mapTabParam(searchParams?.tab)}
       initialSearch={searchParams?.search || ""}
+      openNewModal={searchParams?.new === "1"}
+      newModalProgram={searchParams?.program || "WORK_AND_TRAVEL"}
     />
   );
 }
