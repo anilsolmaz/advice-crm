@@ -19,12 +19,12 @@ export default async function PortalLayout({
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-50 flex flex-col font-sans print:bg-white">
       <PortalNavbar user={user} pendingApprovalsCount={pendingApprovalsCount} />
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 print:p-0 print:max-w-none">
         {children}
       </main>
-      <footer className="border-t border-gray-200 bg-white py-6 text-center text-xs text-gray-500">
+      <footer className="border-t border-gray-200 bg-white py-6 text-center text-xs text-gray-500 print:hidden">
         <p>© {new Date().getFullYear()} Advice Yurtdışı Eğitim. Tüm hakları saklıdır.</p>
         <p className="mt-1 text-gray-400">Danışmanlık & Destek Hattı: destek@advice.com.tr</p>
       </footer>

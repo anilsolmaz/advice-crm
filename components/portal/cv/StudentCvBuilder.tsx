@@ -4,6 +4,7 @@
 import { useState, useTransition } from "react";
 import {
   FileSpreadsheet,
+  FileDown,
   Printer,
   Save,
   CheckCircle2,
@@ -13,6 +14,7 @@ import {
   Eye,
   Edit3,
   Info,
+  Loader2,
 } from "lucide-react";
 import {
   saveStudentCvForm,
@@ -21,6 +23,8 @@ import {
   type CvLanguageItem,
 } from "@/actions/portal/cv";
 import { toEnglishAscii, toEnglishUpper } from "@/lib/utils/text";
+import { ExecutiveCvPreview } from "@/components/cv/ExecutiveCvPreview";
+import type { ExecutiveCvData } from "@/lib/cv/types";
 
 interface Props {
   studentId: string;
@@ -73,11 +77,62 @@ export function StudentCvBuilder({
   });
 
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  async function normalizePortraitPhoto(file: File): Promise<File> {
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("read_failed"));
+        reader.readAsDataURL(file);
+      });
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("decode_failed"));
+        el.src = dataUrl;
+      });
+      const targetW = 600;
+      const targetH = 750;
+      const targetRatio = targetW / targetH;
+      const srcRatio = img.width / img.height;
+
+      let sx = 0;
+      let sy = 0;
+      let sw = img.width;
+      let sh = img.height;
+      if (srcRatio > targetRatio) {
+        sw = Math.round(img.height * targetRatio);
+        sx = Math.round((img.width - sw) / 2);
+      } else {
+        sh = Math.round(img.width / targetRatio);
+        sy = Math.round((img.height - sh) / 2);
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return file;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, targetW, targetH);
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), "image/jpeg", 0.88),
+      );
+      if (!blob) return file;
+      return new File([blob], "cv_photo.jpg", { type: "image/jpeg" });
+    } catch {
+      return file;
+    }
+  }
 
   function setUpper<K extends keyof StudentCvPayload>(key: K, value: string) {
     setForm((prev) => ({ ...prev, [key]: toEnglishUpper(value) }));
@@ -119,8 +174,9 @@ export function StudentCvBuilder({
     setUploadingPhoto(true);
     setStatusMsg(null);
     try {
+      const processedFile = await normalizePortraitPhoto(file);
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", processedFile);
       fd.append("studentId", studentId);
       fd.append("type", "PHOTO");
       const res = await fetch("/api/upload", { method: "POST", body: fd });
@@ -131,7 +187,7 @@ export function StudentCvBuilder({
       setForm((prev) => ({ ...prev, avatarUrl: json.fileUrl }));
       setStatusMsg({
         type: "success",
-        text: "Fotoğraf yüklendi. Formu kaydettiğinizde CV'nize işlenecektir.",
+        text: "Fotoğraf yüklendi ve CV boyutuna uyarlandı. Kaydettiğinizde PDF çıktınıza işlenecektir.",
       });
     } catch (err: any) {
       setStatusMsg({
@@ -140,6 +196,47 @@ export function StudentCvBuilder({
       });
     } finally {
       setUploadingPhoto(false);
+    }
+  }
+
+  async function handleDownloadPdf() {
+    setDownloadingPdf(true);
+    setStatusMsg(null);
+    try {
+      const saveRes = await saveStudentCvForm(studentId, form);
+      if (!saveRes.success) {
+        throw new Error(saveRes.error || "CV kaydedilemedi.");
+      }
+
+      const res = await fetch(`/api/students/${studentId}/cv-pdf`);
+      if (!res.ok) {
+        throw new Error("PDF dosyası oluşturulamadı.");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const safeName =
+        toEnglishUpper(fullName)
+          .replace(/[^A-Z0-9]+/g, "_")
+          .replace(/^_+|_+$/g, "") || "STUDENT";
+      a.href = url;
+      a.download = `${safeName}_CV_${termYear}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+
+      setStatusMsg({
+        type: "success",
+        text: "CV bilgileriniz kaydedildi ve PDF olarak indirildi!",
+      });
+    } catch (err: any) {
+      setStatusMsg({
+        type: "error",
+        text: err.message || "PDF oluşturulurken hata oluştu.",
+      });
+    } finally {
+      setDownloadingPdf(false);
     }
   }
 
@@ -168,20 +265,54 @@ export function StudentCvBuilder({
     year: "numeric",
   });
 
+  const completionChecks = [
+    !!form.avatarUrl,
+    !!form.phone.trim(),
+    !!form.dateOfBirth && !!form.city.trim() && !!form.addressLine1.trim(),
+    !!form.availableFrom && !!form.availableUntil && !!form.desiredPosition.trim(),
+    !!form.universityName.trim() && !!form.fieldOfStudy.trim(),
+    form.languages.some((l) => !!l.language.trim()),
+    !!form.personality.trim() && !!form.whyHireMe.trim(),
+  ];
+  const completionPct = Math.round(
+    (completionChecks.filter(Boolean).length / completionChecks.length) * 100,
+  );
+
+  const previewData: ExecutiveCvData = {
+    ...form,
+    avatarUrl: form.avatarUrl ?? null,
+    studentId,
+    fullName: toEnglishUpper(fullName),
+    email,
+    termYear,
+    generatedDate: todayFormatted,
+  };
+
   return (
     <div className="space-y-5">
       {/* Top Toolbar (Hidden on Print) */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs print:hidden">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shrink-0">
             <FileSpreadsheet className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-base font-bold text-slate-900">
-              Work &amp; Travel İngilizce CV / Başvuru Formu
-            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-base font-bold text-slate-900">
+                Work &amp; Travel İngilizce CV
+              </h1>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                  completionPct >= 85
+                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                    : "bg-amber-50 text-amber-700 border border-amber-200"
+                }`}
+              >
+                %{completionPct} Tamamlandı
+              </span>
+            </div>
             <p className="text-xs text-slate-500">
-              Lütfen tüm alanları İngilizce olarak doldurunuz. İş deneyiminiz 3&apos;ten azsa boş bırakabilirsiniz.
+              Alanları İngilizce doldurun, fotoğraf ekleyin ve tek tıkla A4 PDF indirin.
             </p>
           </div>
         </div>
@@ -195,7 +326,7 @@ export function StudentCvBuilder({
             {mode === "EDIT" ? (
               <>
                 <Eye className="h-4 w-4 text-blue-600" />
-                CV Önizle &amp; PDF İndir
+                CV Önizle
               </>
             ) : (
               <>
@@ -205,17 +336,39 @@ export function StudentCvBuilder({
             )}
           </button>
 
+          <button
+            type="button"
+            disabled={downloadingPdf || isPending}
+            onClick={handleDownloadPdf}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f172a] px-4 py-2 text-xs font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-50"
+          >
+            {downloadingPdf ? (
+              <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
+            ) : (
+              <FileDown className="h-4 w-4 text-sky-400" />
+            )}
+            {downloadingPdf ? "PDF Hazırlanıyor…" : "PDF İndir"}
+          </button>
+
           {mode === "PREVIEW" && (
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f172a] px-4 py-2 text-xs font-bold text-white hover:bg-[#1e3a8a]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              title="Tarayıcıdan Yazdır"
             >
-              <Printer className="h-4 w-4 text-sky-400" />
-              Yazdır / PDF Kaydet
+              <Printer className="h-4 w-4" />
             </button>
           )}
         </div>
+      </div>
+
+      {/* Completion Progress Bar */}
+      <div className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden print:hidden">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-[#1e3a8a] to-emerald-500 transition-all duration-300"
+          style={{ width: `${completionPct}%` }}
+        />
       </div>
 
       {statusMsg && (
@@ -236,147 +389,7 @@ export function StudentCvBuilder({
       )}
 
       {mode === "PREVIEW" ? (
-        /* PRINTABLE PREVIEW VIEW MATCHING SWT APPLICATION FORM */
-        <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-md print:shadow-none print:rounded-none border border-slate-200 print:border-none p-8 print:p-5 space-y-5 font-sans text-xs">
-          <div className="flex items-start justify-between gap-6 border-b-2 border-[#0f172a] pb-4">
-            <div className="space-y-1">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/advice-logo.svg"
-                alt="Advice Yurtdışı Eğitim"
-                className="h-9 w-auto object-contain mb-1.5"
-              />
-              <p className="text-[10px] font-mono font-bold tracking-widest text-[#1e3a8a] uppercase">
-                WORK &amp; TRAVEL USA · {termYear} SEASON
-              </p>
-              <h2 className="text-xl font-extrabold tracking-tight text-[#0f172a]">
-                WORK &amp; TRAVEL — STUDENT APPLICATION FORM
-              </h2>
-              <p className="text-[11px] text-slate-500">
-                Date: <strong className="text-slate-800">{todayFormatted}</strong>
-              </p>
-            </div>
-
-            <div className="h-28 w-24 rounded-xl border-2 border-slate-300 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
-              {form.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={form.avatarUrl}
-                  alt={fullName}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="text-center text-slate-400 p-2">
-                  <User className="h-7 w-7 mx-auto mb-1" />
-                  <span className="text-[9px] font-bold uppercase block">PHOTO</span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <PreviewSection title="CONTACT">
-            <div className="grid grid-cols-2 gap-2">
-              <PreviewCell label="FULL NAME" value={toEnglishUpper(fullName)} />
-              <PreviewCell label="MOBILE PHONE" value={form.phone} />
-              <PreviewCell label="E-MAIL" value={email} />
-              <PreviewCell label="WHATSAPP / SKYPE ID" value={form.whatsappSkypeId} />
-            </div>
-          </PreviewSection>
-
-          <PreviewSection title="PERSONAL INFORMATION">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              <PreviewCell label="GENDER" value={form.gender} />
-              <PreviewCell label="DATE OF BIRTH" value={form.dateOfBirth} />
-              <PreviewCell label="NATIONALITY" value={form.nationality} />
-              <PreviewCell label="PLACE OF BIRTH" value={form.placeOfBirth} />
-              <PreviewCell label="CITY" value={form.city} />
-              <PreviewCell label="COUNTRY" value={form.country} />
-              <PreviewCell label="DISTRICT" value={form.district} />
-              <PreviewCell label="ZIP CODE" value={form.postalCode} />
-              <PreviewCell label="DO YOU SMOKE?" value={form.smokes} />
-              <PreviewCell label="CAN YOU SWIM?" value={form.canSwim} />
-              <PreviewCell label="DRIVER'S LICENCE?" value={form.hasDriversLicense} />
-              <div className="col-span-2 sm:col-span-3">
-                <PreviewCell label="FULL ADDRESS" value={form.addressLine1} />
-              </div>
-            </div>
-          </PreviewSection>
-
-          <PreviewSection title="PROGRAM INFORMATION">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              <PreviewCell label="AVAILABLE FROM" value={form.availableFrom} />
-              <PreviewCell label="AVAILABLE UNTIL" value={form.availableUntil} />
-              <PreviewCell label="LENGTH OF STAY" value={form.lengthOfStay} />
-              <PreviewCell label="DESIRED POSITION" value={form.desiredPosition} />
-              <PreviewCell label="DESIRED LOCATION" value={form.desiredLocation} />
-            </div>
-          </PreviewSection>
-
-          <PreviewSection title="WORK EXPERIENCE">
-            {form.workExperiences.some((e) => e.companyName || e.jobTitle) ? (
-              <div className="space-y-2">
-                {form.workExperiences.map((exp, idx) =>
-                  exp.companyName || exp.jobTitle || exp.duties ? (
-                    <div
-                      key={idx}
-                      className="rounded-lg border border-slate-200 p-2.5 grid grid-cols-2 sm:grid-cols-3 gap-2"
-                    >
-                      <PreviewCell
-                        label={`EXPERIENCE ${idx + 1} · COMPANY NAME`}
-                        value={exp.companyName}
-                      />
-                      <PreviewCell label="CITY / COUNTRY" value={exp.cityCountry} />
-                      <PreviewCell label="JOB TITLE" value={exp.jobTitle} />
-                      <PreviewCell label="EMPLOYER / SUPERVISOR" value={exp.supervisor} />
-                      <PreviewCell label="START DATE" value={exp.startDate} />
-                      <PreviewCell label="END DATE" value={exp.endDate} />
-                      <div className="col-span-2 sm:col-span-3">
-                        <PreviewCell label="DUTIES" value={exp.duties} />
-                      </div>
-                    </div>
-                  ) : null,
-                )}
-              </div>
-            ) : (
-              <p className="text-[11px] text-slate-400 italic">No prior work experience entered.</p>
-            )}
-          </PreviewSection>
-
-          <PreviewSection title="EDUCATION">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              <PreviewCell label="UNIVERSITY" value={form.universityName} />
-              <PreviewCell label="FACULTY / MAJOR" value={form.fieldOfStudy} />
-              <PreviewCell label="YEAR OF STUDY" value={form.yearOfStudy} />
-              <PreviewCell label="GPA" value={form.universityGpa} />
-              <PreviewCell label="EXPECTED GRADUATION" value={form.expectedGraduation} />
-              <PreviewCell label="UNIVERSITY HOLIDAY START" value={form.holidayStart} />
-              <PreviewCell label="UNIVERSITY HOLIDAY END" value={form.holidayEnd} />
-            </div>
-          </PreviewSection>
-
-          <PreviewSection title="LANGUAGES & COMPUTER SKILLS">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {form.languages.map((l, i) => (
-                <PreviewCell
-                  key={i}
-                  label={`LANGUAGE ${i + 1}`}
-                  value={l.language ? `${l.language}${l.level ? ` (${l.level})` : ""}` : "—"}
-                />
-              ))}
-              <div className="col-span-2 sm:col-span-3">
-                <PreviewCell label="COMPUTER SKILLS" value={form.computerSkills} />
-              </div>
-            </div>
-          </PreviewSection>
-
-          <PreviewSection title="ABOUT YOU">
-            <div className="space-y-2">
-              <PreviewCell label="PERSONALITY & CHARACTERISTICS" value={form.personality} />
-              <PreviewCell label="HOBBIES & INTERESTS" value={form.hobbies} />
-              <PreviewCell label="WHY SHOULD A US EMPLOYER HIRE YOU?" value={form.whyHireMe} />
-            </div>
-          </PreviewSection>
-        </div>
+        <ExecutiveCvPreview data={previewData} />
       ) : (
         /* EDITABLE FORM MATCHING ALL SECTIONS OF SWT APPLICATION FORM */
         <form onSubmit={handleSubmit} className="space-y-6 text-xs">
@@ -943,36 +956,6 @@ function FormSection({
         {title}
       </h2>
       {children}
-    </div>
-  );
-}
-
-function PreviewSection({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-2">
-      <h3 className="bg-[#0f172a] text-white px-3 py-1.5 rounded-md text-[11px] font-bold tracking-wider uppercase">
-        {title}
-      </h3>
-      {children}
-    </div>
-  );
-}
-
-function PreviewCell({ label, value }: { label: string; value?: string | null }) {
-  return (
-    <div className="rounded border border-slate-200 bg-slate-50/60 px-2.5 py-1.5">
-      <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
-        {label}
-      </span>
-      <span className="mt-0.5 block font-semibold text-slate-900 whitespace-pre-wrap">
-        {value && value.trim() ? value : "—"}
-      </span>
     </div>
   );
 }
