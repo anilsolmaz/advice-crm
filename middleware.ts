@@ -19,6 +19,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Role } from "@prisma/client";
+import { getJwtSecret } from "@/lib/auth/jwt";
 import {
   isCrmPath,
   isPortalPath,
@@ -38,16 +39,99 @@ export { LOGIN_PATH };
 // remains enforced by Supabase RLS policies, which use the JWT — not this cookie.
 export const ROLE_COOKIE = "x-user-role" as const;
 
+function base64UrlToUint8Array(b64u: string): Uint8Array {
+  const b64 = b64u.replace(/-/g, "+").replace(/_/g, "/");
+  const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
+  const binary = atob(b64 + pad);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function decodeBase64UrlJson<T = Record<string, unknown>>(b64u: string): T | null {
+  try {
+    const bytes = base64UrlToUint8Array(b64u);
+    const json = new TextDecoder().decode(bytes);
+    return JSON.parse(json) as T;
+  } catch {
+    return null;
+  }
+}
+
+async function verifyAdviceSessionEdge(
+  token: string,
+): Promise<{ valid: boolean; role?: Role }> {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) {
+      return { valid: false };
+    }
+    const [headerB64, payloadB64, sigB64] = parts;
+    const header = decodeBase64UrlJson<{ alg?: string }>(headerB64);
+    const payload = decodeBase64UrlJson<{
+      sub?: string;
+      role?: Role;
+      exp?: number;
+    }>(payloadB64);
+
+    if (!header || header.alg !== "HS256" || !payload || typeof payload.sub !== "string") {
+      return { valid: false };
+    }
+    if (typeof payload.exp === "number" && payload.exp * 1000 <= Date.now()) {
+      return { valid: false };
+    }
+
+    const secretBytes = new TextEncoder().encode(getJwtSecret());
+    const cryptoKey = await crypto.subtle.importKey(
+      "raw",
+      secretBytes,
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"],
+    );
+
+    const signingInput = new TextEncoder().encode(`${headerB64}.${payloadB64}`);
+    const sigBytes = base64UrlToUint8Array(sigB64);
+    const isValid = await crypto.subtle.verify(
+      "HMAC",
+      cryptoKey,
+      sigBytes.buffer as ArrayBuffer,
+      signingInput,
+    );
+
+    if (!isValid) {
+      return { valid: false };
+    }
+    return { valid: true, role: payload.role };
+  } catch {
+    return { valid: false };
+  }
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // ── Build mutable response so we can set cookies ───────────────────────────
   let response = NextResponse.next({ request });
   const adviceSessionToken = request.cookies.get("advice_session")?.value;
-  const hasAdviceSession =
-    Boolean(adviceSessionToken) &&
-    adviceSessionToken!.split(".").length === 3;
+  const jwtCheck = adviceSessionToken
+    ? await verifyAdviceSessionEdge(adviceSessionToken)
+    : { valid: false };
+  const hasAdviceSession = jwtCheck.valid;
+  const hasStaleAdviceCookie = Boolean(adviceSessionToken) && !jwtCheck.valid;
   const roleCookie = request.cookies.get(ROLE_COOKIE)?.value as Role | undefined;
+  const effectiveRole = (jwtCheck.role || roleCookie) as Role | undefined;
+
+  function clearStaleCookies(res: NextResponse): NextResponse {
+    if (hasStaleAdviceCookie) {
+      res.cookies.delete("advice_session");
+      res.cookies.delete(ROLE_COOKIE);
+      res.cookies.delete("x-user-id");
+    }
+    return res;
+  }
 
   let hasSupabaseUser = false;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
@@ -87,24 +171,24 @@ export async function middleware(request: NextRequest) {
 
   // Fully authenticated only if verified JWT advice_session or active Supabase session is present
   const hasSession = hasSupabaseUser || hasAdviceSession;
-  const isAuthenticated = hasSession && !!roleCookie;
+  const isAuthenticated = hasSession && !!effectiveRole;
 
   // ── 2. /login, /kurumsal-giris or root / — redirect only if genuinely authenticated with a valid session ──
   if (pathname === LOGIN_PATH || pathname === "/kurumsal-giris") {
-    // Only redirect away from login if user has an active session
-    if (hasSession && roleCookie) {
-      const home = isStaff(roleCookie) ? STAFF_HOME : STUDENT_HOME;
+    // Only redirect away from login if user has a verified active session
+    if (hasSession && effectiveRole) {
+      const home = isStaff(effectiveRole) ? STAFF_HOME : STUDENT_HOME;
       return NextResponse.redirect(new URL(home, request.url));
     }
-    return response;
+    return clearStaleCookies(response);
   }
 
   if (pathname === "/") {
-    if (isAuthenticated && roleCookie) {
-      const home = isStaff(roleCookie) ? STAFF_HOME : STUDENT_HOME;
+    if (isAuthenticated && effectiveRole) {
+      const home = isStaff(effectiveRole) ? STAFF_HOME : STUDENT_HOME;
       return NextResponse.redirect(new URL(home, request.url));
     }
-    return NextResponse.redirect(new URL(LOGIN_PATH, request.url));
+    return clearStaleCookies(NextResponse.redirect(new URL(LOGIN_PATH, request.url)));
   }
 
   // ── 3. CRM paths — require ADMIN | ADVISOR ────────────────────────────────
@@ -112,15 +196,15 @@ export async function middleware(request: NextRequest) {
     if (!isAuthenticated) {
       const redirectUrl = new URL(LOGIN_PATH, request.url);
       redirectUrl.searchParams.set("next", pathname);
-      return NextResponse.redirect(redirectUrl);
+      return clearStaleCookies(NextResponse.redirect(redirectUrl));
     }
 
-    if (roleCookie && isStudent(roleCookie)) {
+    if (effectiveRole && isStudent(effectiveRole)) {
       // Authenticated student trying to access staff-only area
       return NextResponse.redirect(new URL(STUDENT_HOME, request.url));
     }
 
-    return response;
+    return clearStaleCookies(response);
   }
 
   // ── 4. Portal paths — require STUDENT ─────────────────────────────────────
@@ -128,19 +212,19 @@ export async function middleware(request: NextRequest) {
     if (!isAuthenticated) {
       const redirectUrl = new URL(LOGIN_PATH, request.url);
       redirectUrl.searchParams.set("next", pathname);
-      return NextResponse.redirect(redirectUrl);
+      return clearStaleCookies(NextResponse.redirect(redirectUrl));
     }
 
-    if (roleCookie && isStaff(roleCookie)) {
+    if (effectiveRole && isStaff(effectiveRole)) {
       // Authenticated staff trying to access student-only area
       return NextResponse.redirect(new URL(STAFF_HOME, request.url));
     }
 
-    return response;
+    return clearStaleCookies(response);
   }
 
   // ── 5. Public paths (/auth/callback, /api/webhooks, etc.) — pass through ───
-  return response;
+  return clearStaleCookies(response);
 }
 
 export const config = {
