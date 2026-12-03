@@ -60,6 +60,8 @@ export async function startWorkShift(workMode: "OFFICE" | "REMOTE", notes?: stri
   });
 
   revalidatePath("/hr");
+  revalidatePath("/profile");
+  revalidatePath("/settings/profile");
   return { success: true };
 }
 
@@ -90,6 +92,8 @@ export async function toggleShiftBreak(shiftId: string) {
   }
 
   revalidatePath("/hr");
+  revalidatePath("/profile");
+  revalidatePath("/settings/profile");
   return { success: true };
 }
 
@@ -118,6 +122,8 @@ export async function endWorkShift(shiftId: string) {
   });
 
   revalidatePath("/hr");
+  revalidatePath("/profile");
+  revalidatePath("/settings/profile");
   return { success: true };
 }
 
@@ -146,6 +152,8 @@ export async function createLeaveRequest(input: {
   });
 
   revalidatePath("/hr");
+  revalidatePath("/profile");
+  revalidatePath("/settings/profile");
   return { success: true };
 }
 
@@ -166,5 +174,7 @@ export async function reviewLeaveRequest(
   });
 
   revalidatePath("/hr");
+  revalidatePath("/profile");
+  revalidatePath("/settings/profile");
   return { success: true };
 }

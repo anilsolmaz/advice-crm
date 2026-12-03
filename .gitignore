@@ -46,3 +46,6 @@ next-env.d.ts
 # OS Files
 .DS_Store
 Thumbs.db
+
+# Uploaded user documents
+public/uploads/documents/

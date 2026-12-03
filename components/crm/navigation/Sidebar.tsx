@@ -254,7 +254,7 @@ export default function Sidebar({
               href="/students"
               icon={FileCheck}
               iconColor="text-sky-400"
-              label="Kayıtlı Öğrenciler"
+              label="Tüm Kayıtlı Öğrenciler"
               active={pathname === "/students"}
               expanded={expanded}
             />
@@ -303,14 +303,16 @@ export default function Sidebar({
           </>
         )}
 
-        <NavLink
-          href="/hr"
-          icon={Briefcase}
-          iconColor="text-indigo-300"
-          label="Ekip & İK"
-          active={pathname.startsWith("/hr")}
-          expanded={expanded}
-        />
+        {userRole === "ADMIN" && (
+          <NavLink
+            href="/hr"
+            icon={Briefcase}
+            iconColor="text-indigo-300"
+            label="Ekip & İK"
+            active={pathname.startsWith("/hr")}
+            expanded={expanded}
+          />
+        )}
 
         {!isAccountingRole && (
           <>

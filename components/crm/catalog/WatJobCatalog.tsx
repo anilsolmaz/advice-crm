@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   Briefcase,
   MapPin,
@@ -10,6 +11,7 @@ import {
   Search,
   X,
   Plus,
+  Pencil,
   Link2,
   CheckCircle2,
   XCircle,
@@ -26,6 +28,7 @@ import {
 } from "lucide-react";
 import {
   createWatJob,
+  updateWatJob,
   deleteWatJob,
   createStudentJobLink,
   bulkSendJobToStudents,
@@ -97,7 +100,44 @@ const JOB_CATEGORIES = [
 const PLACEMENT_TYPES = ["Full Placement", "Self Placement", "Direct Placement"];
 const GENDER_PREFS = ["Males and Females", "Females Only", "Males Only"];
 
+const DEFAULT_NEW_JOB: WatJobInput = {
+  sponsor: "AWA",
+  program: "Work and Travel",
+  jobCategory: "Hospitality",
+  jobTitle: "",
+  placementType: "Full Placement",
+  location: "",
+  state: "",
+  arrivalAirport: "JFK - New York",
+  hourlyWage: 16.5,
+  avgWorkingHours: 38,
+  accommodationCost: 125,
+  accommodationDeposit: 200,
+  food: "Vardiyada 1 Öğün Ücretsiz",
+  transportation: "Yürüme Mesafesi / Bisiklet",
+  workApparel: "İşveren Tişört Verir, Siyah Pantolon",
+  position: "",
+  genderPreference: "Males and Females",
+  jobStartDate: "2027-06-15",
+  jobEndDate: "2027-09-15",
+  earlyLeaveInfo: "1 Eylül sonrası okul belgesiyle uygun",
+  numPlacements: 6,
+  bonus: "$250 Sezon Sonu Tamamlama Bonusu",
+  additionalInfo: "",
+  imageUrls: ["", "", ""],
+};
+
+function toDateInput(d: string | Date | null | undefined, fallback: string): string {
+  if (!d) return fallback;
+  try {
+    return new Date(d).toISOString().slice(0, 10);
+  } catch {
+    return fallback;
+  }
+}
+
 export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState<"JOBS" | "PLACEMENTS">("JOBS");
   const [studentModalSearch, setStudentModalSearch] = useState("");
@@ -105,6 +145,7 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
   const [selectedJob, setSelectedJob] = useState<WatJobRecord | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [editingJobId, setEditingJobId] = useState<string | null>(null);
   const [selectedStudentId, setSelectedStudentId] = useState<string>(
     watStudents[0]?.id || "",
   );
@@ -115,32 +156,55 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
   const [formError, setFormError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const [newJob, setNewJob] = useState<WatJobInput>({
-    sponsor: "AWA",
-    program: "Work and Travel",
-    jobCategory: "Hospitality",
-    jobTitle: "",
-    placementType: "Full Placement",
-    location: "",
-    state: "",
-    arrivalAirport: "JFK - New York",
-    hourlyWage: 16.5,
-    avgWorkingHours: 38,
-    accommodationCost: 125,
-    accommodationDeposit: 200,
-    food: "Vardiyada 1 Öğün Ücretsiz",
-    transportation: "Yürüme Mesafesi / Bisiklet",
-    workApparel: "İşveren Tişört Verir, Siyah Pantolon",
-    position: "",
-    genderPreference: "Males and Females",
-    jobStartDate: "2026-06-15",
-    jobEndDate: "2026-09-15",
-    earlyLeaveInfo: "1 Eylül sonrası okul belgesiyle uygun",
-    numPlacements: 6,
-    bonus: "$250 Sezon Sonu Tamamlama Bonusu",
-    additionalInfo: "",
-    imageUrls: ["", "", ""],
-  });
+  const [newJob, setNewJob] = useState<WatJobInput>(DEFAULT_NEW_JOB);
+
+  function openCreateJob() {
+    setEditingJobId(null);
+    setNewJob(DEFAULT_NEW_JOB);
+    setFormError(null);
+    setIsAddOpen(true);
+  }
+
+  function openEditJob(job: WatJobRecord) {
+    const imgs = [...(job.imageUrls || [])];
+    while (imgs.length < 3) imgs.push("");
+    setEditingJobId(job.id);
+    setNewJob({
+      sponsor: job.sponsor || "Diğer",
+      program: job.program || "Work and Travel",
+      jobCategory: job.jobCategory || "Hospitality",
+      jobTitle: job.jobTitle || "",
+      placementType: job.placementType || "Full Placement",
+      location: job.location || "",
+      state: job.state || "",
+      arrivalAirport: job.arrivalAirport || "",
+      hourlyWage: Number(job.hourlyWage) || 0,
+      avgWorkingHours: job.avgWorkingHours || 35,
+      accommodationCost:
+        job.accommodationCost !== null && job.accommodationCost !== undefined
+          ? Number(job.accommodationCost)
+          : "",
+      accommodationDeposit:
+        job.accommodationDeposit !== null && job.accommodationDeposit !== undefined
+          ? Number(job.accommodationDeposit)
+          : "",
+      food: job.food || "",
+      transportation: job.transportation || "",
+      workApparel: job.workApparel || "",
+      position: job.position || "",
+      genderPreference: job.genderPreference || "Males and Females",
+      jobStartDate: toDateInput(job.jobStartDate, "2027-06-15"),
+      jobEndDate: toDateInput(job.jobEndDate, "2027-09-15"),
+      earlyLeaveInfo: job.earlyLeaveInfo || "",
+      numPlacements: job.numPlacements || 1,
+      bonus: job.bonus || "",
+      additionalInfo: job.additionalInfo || "",
+      imageUrls: imgs.slice(0, 3),
+    });
+    setFormError(null);
+    setSelectedJob(null);
+    setIsAddOpen(true);
+  }
 
   const filtered = initialJobs.filter((j) => {
     const q = search.toLowerCase();
@@ -160,11 +224,15 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
     e.preventDefault();
     setFormError(null);
     startTransition(async () => {
-      const res = await createWatJob(newJob);
+      const res = editingJobId
+        ? await updateWatJob(editingJobId, { ...newJob, isActive: true })
+        : await createWatJob(newJob);
       if (!res.success) {
         setFormError(res.error);
       } else {
         setIsAddOpen(false);
+        setEditingJobId(null);
+        router.refresh();
       }
     });
   }
@@ -385,7 +453,7 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
 
         <button
           type="button"
-          onClick={() => setIsAddOpen(true)}
+          onClick={openCreateJob}
           className="flex items-center gap-1.5 rounded-xl bg-[#0f172a] px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#1e3a8a] transition-colors"
         >
           <Plus className="h-4 w-4 text-sky-400" />
@@ -475,10 +543,14 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
             <div className="flex items-center justify-between border-b border-slate-200 bg-[#0f172a] px-6 py-4 text-white">
               <div>
                 <h2 className="text-base font-bold">
-                  Work and Travel İş Havuzuna Yeni İş Ekle (22 Standart Alan)
+                  {editingJobId
+                    ? "Work and Travel İş Kaydını Düzenle (22 Standart Alan)"
+                    : "Work and Travel İş Havuzuna Yeni İş Ekle (22 Standart Alan)"}
                 </h2>
                 <p className="text-xs text-slate-300">
-                  Eklenen işler anında katalogda listelenir ve öğrencilere özel onay linki olarak gönderilebilir.
+                  {editingJobId
+                    ? "Saatlik ücret, konaklama, sponsor ve kontenjan bilgilerini güncelleyin."
+                    : "Eklenen işler anında katalogda listelenir ve öğrencilere özel onay linki olarak gönderilebilir."}
                 </p>
               </div>
               <button
@@ -900,7 +972,11 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
                   disabled={isPending}
                   className="rounded-xl bg-[#0f172a] px-5 py-2 font-bold text-white hover:bg-[#1e3a8a]"
                 >
-                  {isPending ? "Kaydediliyor…" : "İşi Havuza Kaydet"}
+                  {isPending
+                    ? "Kaydediliyor…"
+                    : editingJobId
+                    ? "Değişiklikleri Kaydet"
+                    : "İşi Havuza Kaydet"}
                 </button>
               </div>
             </form>
@@ -934,6 +1010,15 @@ export function WatJobCatalog({ initialJobs = [], watStudents = [] }: Props) {
               </div>
 
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openEditJob(selectedJob)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500/20 px-3 py-2 text-xs font-bold text-sky-200 hover:bg-sky-600 hover:text-white transition-colors"
+                  title="İşi Düzenle"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  <span>Düzenle</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => handleDeleteJob(selectedJob.id)}

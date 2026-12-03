@@ -1,4 +1,5 @@
 // app/(crm)/hr/page.tsx
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireStaff } from "@/lib/auth/session";
 import { autoCloseStaleShifts } from "@/actions/crm/hr";
@@ -23,6 +24,9 @@ function calcAnnualLeaveEntitlement(hireDate: Date | null, createdAt: Date): num
 
 export default async function HrPage() {
   const staff = await requireStaff();
+  if (staff.role !== "ADMIN") {
+    redirect("/profile");
+  }
   await autoCloseStaleShifts();
 
   const now = new Date();
