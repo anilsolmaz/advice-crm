@@ -89,23 +89,31 @@ async function verifyAdviceSessionEdge(
       secretBytes,
       { name: "HMAC", hash: "SHA-256" },
       false,
-      ["verify"],
+      ["sign"],
     );
 
     const signingInput = new TextEncoder().encode(`${headerB64}.${payloadB64}`);
-    const sigBytes = base64UrlToUint8Array(sigB64);
-    const isValid = await crypto.subtle.verify(
-      "HMAC",
-      cryptoKey,
-      sigBytes.buffer as ArrayBuffer,
-      signingInput,
+    const expectedSig = new Uint8Array(
+      await crypto.subtle.sign("HMAC", cryptoKey, signingInput),
     );
+    const sigBytes = base64UrlToUint8Array(sigB64);
 
-    if (!isValid) {
+    if (expectedSig.length !== sigBytes.length) {
+      return { valid: false };
+    }
+    let diff = 0;
+    for (let i = 0; i < expectedSig.length; i++) {
+      diff |= expectedSig[i] ^ sigBytes[i];
+    }
+    if (diff !== 0) {
       return { valid: false };
     }
     return { valid: true, role: payload.role };
-  } catch {
+  } catch (err) {
+    console.error(
+      "[middleware] verifyAdviceSessionEdge error:",
+      err instanceof Error ? err.message : String(err),
+    );
     return { valid: false };
   }
 }
