@@ -18,10 +18,10 @@ import {
 export function ApprovalDiffViewer({ approvals }: Props) {
   if (approvals.length === 0) {
     return (
-      <div className="rounded-2xl border border-gray-100 bg-white p-12 text-center shadow-sm">
-        <ShieldCheck className="mx-auto h-12 w-12 text-gray-200 mb-3" />
-        <h3 className="text-base font-bold text-gray-800">Bekleyen Talep Bulunmuyor</h3>
-        <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto">
+      <div className="rounded-2xl border border-slate-100 bg-white p-12 text-center shadow-sm">
+        <ShieldCheck className="mx-auto h-12 w-12 text-slate-200 mb-3" />
+        <h3 className="text-base font-bold text-slate-800">Bekleyen Talep Bulunmuyor</h3>
+        <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
           Profilinizde veya evraklarınızda yaptığınız tüm güncellemeler ve danışman değerlendirmeleri burada listelenir.
         </p>
       </div>
@@ -53,13 +53,13 @@ export function ApprovalDiffViewer({ approvals }: Props) {
         return (
           <div
             key={approval.id}
-            className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm space-y-4"
+            className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm space-y-4"
           >
             {/* Header info */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h3 className="text-sm font-bold text-gray-900">
+                  <h3 className="text-sm font-bold text-slate-900">
                     {isSystemCv
                       ? "İngilizce CV Gönderimi"
                       : APPROVAL_ENTITY_LABELS[approval.entityType] || "Bilgi Güncelleme Talebi"}
@@ -67,7 +67,7 @@ export function ApprovalDiffViewer({ approvals }: Props) {
                   {isSystemCv && (
                     <Link
                       href="/cv?preview=1"
-                      className="inline-flex items-center gap-1 rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 hover:bg-blue-100 transition-colors"
+                      className="inline-flex items-center gap-1 rounded-lg bg-brand-50 border border-brand-200 px-2.5 py-0.5 text-[11px] font-bold text-brand-700 hover:bg-brand-100 transition-colors"
                     >
                       <span>CV Önizle / PDF İndir</span>
                       <ExternalLink className="h-3 w-3" />
@@ -78,14 +78,14 @@ export function ApprovalDiffViewer({ approvals }: Props) {
                       href={uploadedFileUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 hover:bg-blue-100 transition-colors"
+                      className="inline-flex items-center gap-1 rounded-lg bg-brand-50 border border-brand-200 px-2.5 py-0.5 text-[11px] font-bold text-brand-700 hover:bg-brand-100 transition-colors"
                     >
                       <span>Yüklenen Belgeyi Görüntüle</span>
                       <ExternalLink className="h-3 w-3" />
                     </a>
                   )}
                 </div>
-                <div className="flex items-center gap-2 text-xs text-gray-400 mt-0.5">
+                <div className="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
                   <Calendar className="h-3.5 w-3.5" />
                   <span>Talep Tarihi: {formatDate(approval.createdAt)}</span>
                 </div>
@@ -106,7 +106,7 @@ export function ApprovalDiffViewer({ approvals }: Props) {
                   </span>
                 )}
                 {isRevision && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-700">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">
                     <AlertCircle className="h-4 w-4" />
                     Revize / Düzeltme İstendi
                   </span>
@@ -116,9 +116,9 @@ export function ApprovalDiffViewer({ approvals }: Props) {
 
             {/* Advisor rejection/feedback note */}
             {isRevision && approval.rejectionReason && (
-              <div className="rounded-xl border border-red-200 bg-red-50/70 p-3.5 text-xs text-red-900">
-                <p className="font-bold flex items-center gap-1.5 text-red-800 mb-1">
-                  <AlertCircle className="h-4 w-4 text-red-600" />
+              <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 text-xs text-rose-900">
+                <p className="font-bold flex items-center gap-1.5 text-rose-800 mb-1">
+                  <AlertCircle className="h-4 w-4 text-rose-600" />
                   Danışmanınızın Açıklaması:
                 </p>
                 <p className="leading-relaxed pl-5.5">{approval.rejectionReason}</p>
@@ -129,16 +129,16 @@ export function ApprovalDiffViewer({ approvals }: Props) {
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-gray-100 bg-gray-50 text-gray-500">
+                  <tr className="border-b border-slate-100 bg-slate-50 text-slate-500">
                     <th className="py-2.5 px-4 text-left font-semibold w-1/4">Alan Adı</th>
                     <th className="py-2.5 px-4 text-left font-semibold w-3/8">Eski Değer</th>
                     <th className="py-2.5 px-4 text-left font-semibold w-3/8">Yeni Talep</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-50">
+                <tbody className="divide-y divide-slate-50">
                   {changedKeys.length === 0 ? (
                     <tr>
-                      <td colSpan={3} className="py-4 text-center text-gray-400">
+                      <td colSpan={3} className="py-4 text-center text-slate-400">
                         Değişiklik verisi bulunamadı.
                       </td>
                     </tr>
@@ -148,11 +148,11 @@ export function ApprovalDiffViewer({ approvals }: Props) {
                       const newVal = newData[key];
 
                       return (
-                        <tr key={key} className="hover:bg-gray-50/50">
-                          <td className="py-3 px-4 font-semibold text-gray-800">
+                        <tr key={key} className="hover:bg-slate-50/50">
+                          <td className="py-3 px-4 font-semibold text-slate-800">
                             {APPROVAL_FIELD_LABELS[key] ?? key}
                           </td>
-                          <td className="py-3 px-4 text-red-600 line-through bg-red-50/30 font-medium">
+                          <td className="py-3 px-4 text-rose-600 line-through bg-rose-50/30 font-medium">
                             {oldVal !== null && oldVal !== undefined && String(oldVal).trim() !== ""
                               ? formatApprovalValue(key, oldVal)
                               : "—"}
@@ -165,7 +165,7 @@ export function ApprovalDiffViewer({ approvals }: Props) {
                                 href={newVal}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-blue-700 hover:underline font-bold"
+                                className="inline-flex items-center gap-1 text-brand-700 hover:underline font-bold"
                               >
                                 <span>Belgeyi Aç</span>
                                 <ExternalLink className="h-3 w-3" />

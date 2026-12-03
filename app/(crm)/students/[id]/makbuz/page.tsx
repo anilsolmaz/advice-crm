@@ -52,12 +52,12 @@ export default async function StudentReceiptPage({ params }: Props) {
   if (student.payments.length === 0) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="bg-white p-8 rounded-2xl border border-gray-200 text-center max-w-md">
-          <p className="text-base font-bold text-gray-900">Ödeme Kaydı Bulunamadı</p>
-          <p className="text-xs text-gray-500 mt-1">Bu öğrenci için oluşturulmuş bir ödeme planı veya dekont yok.</p>
+        <div className="bg-white p-8 rounded-2xl border border-slate-200 text-center max-w-md">
+          <p className="text-base font-bold text-slate-900">Ödeme Kaydı Bulunamadı</p>
+          <p className="text-xs text-slate-500 mt-1">Bu öğrenci için oluşturulmuş bir ödeme planı veya dekont yok.</p>
           <Link
             href={`/students/${student.id}`}
-            className="mt-4 inline-block rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white"
+            className="mt-4 inline-block rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white"
           >
             Öğrenciye Dön
           </Link>
@@ -94,7 +94,7 @@ export default async function StudentReceiptPage({ params }: Props) {
       <div className="max-w-3xl mx-auto mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
           href={`/students/${student.id}`}
-          className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-sm"
+          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors shadow-sm"
         >
           <ArrowLeft className="h-4 w-4" />
           Öğrenci Profiline Dön
@@ -103,7 +103,7 @@ export default async function StudentReceiptPage({ params }: Props) {
         <div className="flex items-center gap-2">
           <a
             href={`/api/students/${student.id}/receipt-pdf`}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#0f172a] px-4 py-2 text-xs font-bold text-white hover:bg-[#1e3a8a] transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-900 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800 transition-colors shadow-sm"
           >
             <FileDown className="h-4 w-4 text-sky-400" />
             PDF İndir (A4)
@@ -113,7 +113,7 @@ export default async function StudentReceiptPage({ params }: Props) {
       </div>
 
       {/* ── Receipt Canvas (A4 Sheet) ────────────────────────────────────── */}
-      <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-xl print:shadow-none print:rounded-none border border-gray-200 print:border-none p-10 print:p-8 space-y-6">
+      <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-xl print:shadow-none print:rounded-none border border-slate-200 print:border-none p-10 print:p-8 space-y-6">
         {/* Header Branding */}
         <div className="flex items-start justify-between border-b-2 border-slate-900 pb-6">
           <div>
@@ -123,7 +123,7 @@ export default async function StudentReceiptPage({ params }: Props) {
               alt="Advice Yurtdışı Eğitim"
               className="h-10 w-auto object-contain mb-3"
             />
-            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-blue-600 uppercase mb-1">
+            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-brand-600 uppercase mb-1">
               <span>ADVICE YURTDIŞI EĞİTİM & DANIŞMANLIK</span>
             </div>
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 uppercase">
@@ -208,7 +208,7 @@ export default async function StudentReceiptPage({ params }: Props) {
                           <td className="px-4 py-2.5 font-bold text-slate-900">
                             {inst.amount.toString()} {inst.currency}
                             {isPartial && (
-                              <span className="block text-[10px] font-semibold text-blue-700">
+                              <span className="block text-[10px] font-semibold text-brand-700">
                                 Ödenen: {instPaid} {inst.currency}
                               </span>
                             )}
@@ -236,7 +236,7 @@ export default async function StudentReceiptPage({ params }: Props) {
                             {inst.isPaid ? (
                               <span className="text-emerald-700">✓ Tahsil Edildi</span>
                             ) : isPartial ? (
-                              <span className="text-blue-700">Kısmi Ödendi</span>
+                              <span className="text-brand-700">Kısmi Ödendi</span>
                             ) : (
                               <span className="text-amber-600">Beklemede</span>
                             )}
@@ -258,7 +258,7 @@ export default async function StudentReceiptPage({ params }: Props) {
             {currencySummaries.map((cs) => (
               <div key={cs.currency} className="space-y-1.5">
                 {currencySummaries.length > 1 && (
-                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-blue-800 border-b border-slate-200 pb-1">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-800 border-b border-slate-200 pb-1">
                     {cs.currency} ÖZETİ
                   </p>
                 )}
@@ -272,7 +272,7 @@ export default async function StudentReceiptPage({ params }: Props) {
                 </div>
                 <div className="border-t border-slate-200 pt-1.5 flex justify-between text-sm font-extrabold text-slate-900">
                   <span>Kalan Bakiye:</span>
-                  <span className={cs.remaining === 0 ? "text-emerald-600" : "text-blue-700"}>
+                  <span className={cs.remaining === 0 ? "text-emerald-600" : "text-brand-700"}>
                     {cs.remaining === 0 ? "0 (Borç Yoktur)" : `${cs.remaining} ${cs.currency}`}
                   </span>
                 </div>

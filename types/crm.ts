@@ -416,12 +416,12 @@ export const PROGRAM_STYLES: Record<
   }
 > = {
   WORK_AND_TRAVEL: {
-    badge: "bg-blue-50 text-blue-700 border-blue-200",
-    badgeSolid: "bg-blue-600 text-white",
-    text: "text-blue-600",
-    border: "border-blue-200",
-    bg: "bg-blue-50",
-    dot: "bg-blue-500",
+    badge: "bg-brand-50 text-brand-700 border-brand-200",
+    badgeSolid: "bg-brand-700 text-white",
+    text: "text-brand-700",
+    border: "border-brand-200",
+    bg: "bg-brand-50",
+    dot: "bg-brand-600",
   },
   ACADEMY: {
     badge: "bg-purple-50 text-purple-700 border-purple-200",
@@ -540,7 +540,7 @@ export function formatDs160Status(status?: string | null): {
   if (s === "SUBMITTED") {
     return {
       label: "Danışmana İletildi",
-      badgeClass: "bg-blue-100 text-blue-800 border-blue-200",
+      badgeClass: "bg-brand-100 text-brand-800 border-brand-200",
     };
   }
   if (s === "IN_REVIEW") {
@@ -585,12 +585,12 @@ export function formatAcademicAppStatus(status?: string | null): {
     case "CONDITIONAL_OFFER":
       return {
         label: "Şartlı Kabul",
-        badgeClass: "bg-indigo-100 text-indigo-800 border-indigo-200",
+        badgeClass: "bg-brand-100 text-brand-800 border-brand-200",
       };
     case "APPLIED":
       return {
         label: "Başvuruldu",
-        badgeClass: "bg-blue-100 text-blue-800 border-blue-200",
+        badgeClass: "bg-sky-100 text-sky-800 border-sky-200",
       };
     case "REJECTED":
       return {

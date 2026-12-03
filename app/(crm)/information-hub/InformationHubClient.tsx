@@ -147,11 +147,11 @@ export function InformationHubClient({
       {/* Header matching Advice_Academic_CRM_v2_Information_Hub.png */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[10px] font-extrabold uppercase tracking-widest text-blue-600">
+          <p className="text-[10px] font-extrabold uppercase tracking-widest text-brand-600">
             BİLGİ &amp; KURUMSAL HAFIZA
           </p>
-          <h1 className="text-2xl font-extrabold text-[#0f172a] flex items-center gap-2">
-            <BookOpen className="h-6 w-6 text-[#1e3a8a]" />
+          <h1 className="text-2xl font-extrabold text-brand-900 flex items-center gap-2">
+            <BookOpen className="h-6 w-6 text-brand-700" />
             Information Hub
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -162,7 +162,7 @@ export function InformationHubClient({
         <button
           type="button"
           onClick={startNew}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-brand-700"
         >
           <Plus className="h-4 w-4" /> Yeni Bilgi Ekle
         </button>
@@ -213,11 +213,11 @@ export function InformationHubClient({
                   className={cn(
                     "w-full text-left rounded-xl border p-3.5 transition-all",
                     active
-                      ? "border-indigo-500 bg-indigo-50/40 ring-1 ring-indigo-500/20"
+                      ? "border-brand-500 bg-brand-50/40 ring-1 ring-brand-500/20"
                       : "border-slate-200 bg-white hover:border-slate-300",
                   )}
                 >
-                  <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-indigo-700">
+                  <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-brand-700">
                     <span>{CATEGORIES[a.category] || a.category}</span>
                     {a.isPinned && (
                       <span className="text-amber-600">★ SABİT</span>
@@ -386,7 +386,7 @@ export function InformationHubClient({
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2 font-bold text-white hover:bg-indigo-700"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-5 py-2 font-bold text-white hover:bg-brand-700"
                 >
                   <Save className="h-4 w-4" /> Kaydet
                 </button>
@@ -395,7 +395,7 @@ export function InformationHubClient({
           ) : selected ? (
             <div className="space-y-4">
               <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
                   {CATEGORIES[selected.category] || selected.category}
                 </span>
                 <h2 className="mt-1 text-xl font-extrabold text-slate-900">
@@ -411,7 +411,7 @@ export function InformationHubClient({
                   <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 font-bold text-emerald-700">
                     {selected.status === "PUBLISHED" ? "Yayında" : "Taslak"}
                   </span>
-                  <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-semibold text-blue-700">
+                  <span className="rounded-full bg-brand-50 border border-brand-200 px-2.5 py-0.5 font-semibold text-brand-700">
                     Görünürlük:{" "}
                     {selected.visibility === "ALL_STAFF" ? "Tüm ekip" : "İç ekip"}
                   </span>
@@ -427,7 +427,7 @@ export function InformationHubClient({
                   href={selected.officialLink}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 border border-blue-200 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-50 border border-brand-200 px-3 py-2 text-xs font-bold text-brand-700 hover:bg-brand-100"
                 >
                   Resmî Kaynağı Aç <ExternalLink className="h-3.5 w-3.5" />
                 </a>
@@ -437,7 +437,7 @@ export function InformationHubClient({
                 <button
                   type="button"
                   onClick={() => startEdit(selected)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700"
                 >
                   <Edit3 className="h-3.5 w-3.5" /> İçeriği Düzenle
                 </button>

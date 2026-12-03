@@ -95,7 +95,7 @@ function getBadgeStyleForSource(
   }
   if (s.includes("ilgili") || s.includes("ilgileniyor")) {
     return {
-      style: "bg-blue-50 text-blue-700 border-blue-200",
+      style: "bg-brand-50 text-brand-700 border-brand-200",
       icon: Sparkles,
       label: sourceOrTitle,
     };
@@ -149,7 +149,7 @@ function getBadgeStyleForSource(
   }
   if (s.includes("vize") || s.includes("evrak")) {
     return {
-      style: "bg-indigo-50 text-indigo-700 border-indigo-200",
+      style: "bg-brand-50 text-brand-700 border-brand-200",
       icon: FileText,
       label: sourceOrTitle,
     };
@@ -296,7 +296,7 @@ function SaveButton({ label = "Değişiklikleri Kaydet" }: { label?: string }) {
     <button
       type="submit"
       disabled={pending}
-      className="flex items-center gap-1.5 rounded-xl bg-[#0f172a] px-4 py-2 text-xs font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-50 transition-colors"
+      className="flex items-center gap-1.5 rounded-xl bg-brand-900 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800 disabled:opacity-50 transition-colors"
     >
       <Save className="h-3.5 w-3.5 text-sky-400" />
       {pending ? "Kaydediliyor…" : label}
@@ -575,7 +575,7 @@ export function LeadDetailModal({
               <div className="space-y-0.5 text-right text-xs">
                 <p className="font-semibold text-slate-700">
                   Danışman:{" "}
-                  <strong className="font-bold text-[#1e3a8a]">
+                  <strong className="font-bold text-brand-700">
                     {advisorDisplay}
                   </strong>
                 </p>
@@ -635,11 +635,11 @@ export function LeadDetailModal({
               onClick={() => setActiveTab("communication")}
               className={`flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors ${
                 activeTab === "communication"
-                  ? "border-[#0f172a] bg-white text-[#0f172a]"
+                  ? "border-brand-900 bg-white text-brand-900"
                   : "border-transparent text-slate-500 hover:text-slate-800"
               }`}
             >
-              <FileText className="h-3.5 w-3.5 text-[#1e3a8a]" />
+              <FileText className="h-3.5 w-3.5 text-brand-700" />
               Notlar &amp; İletişim ({parsedItems.length})
             </button>
             <button
@@ -647,7 +647,7 @@ export function LeadDetailModal({
               onClick={() => setActiveTab("profile")}
               className={`flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors ${
                 activeTab === "profile"
-                  ? "border-[#0f172a] bg-white text-[#0f172a]"
+                  ? "border-brand-900 bg-white text-brand-900"
                   : "border-transparent text-slate-500 hover:text-slate-800"
               }`}
             >
@@ -669,7 +669,7 @@ export function LeadDetailModal({
             {/* SOL KOLON (7/12 — Yarıdan Geniş): SADECE Yukarıdan Aşağıya Not & Log Akışı */}
             <div className="lg:col-span-7 flex flex-col overflow-hidden bg-slate-50/40 p-5">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5">
-                <h3 className="text-sm font-bold text-[#0f172a]">
+                <h3 className="text-sm font-bold text-brand-900">
                   Görüşme Detayı &amp; İletişim Logları
                 </h3>
 
@@ -680,7 +680,7 @@ export function LeadDetailModal({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all border",
                     hideLogs
-                      ? "bg-[#1e3a8a] text-white border-[#1e3a8a] shadow-2xs"
+                      ? "bg-brand-700 text-white border-brand-700 shadow-2xs"
                       : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100",
                   )}
                 >
@@ -784,8 +784,8 @@ export function LeadDetailModal({
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <div className="flex items-center gap-1.5">
-                    <Plus className="h-4 w-4 text-[#1e3a8a]" />
-                    <h4 className="text-xs font-bold text-[#0f172a]">
+                    <Plus className="h-4 w-4 text-brand-700" />
+                    <h4 className="text-xs font-bold text-brand-900">
                       Not, Görüşme &amp; Takip (Follow-Up) Kaydı
                     </h4>
                   </div>
@@ -806,7 +806,7 @@ export function LeadDetailModal({
                       <button
                         type="button"
                         onClick={() => setIsOutcomeOpen(!isOutcomeOpen)}
-                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100 transition-colors focus:border-[#0f172a] focus:outline-none"
+                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100 transition-colors focus:border-brand-700 focus:outline-none"
                       >
                         <div className="flex items-center gap-2 truncate">
                           <CurrentOutcomeIcon
@@ -860,7 +860,7 @@ export function LeadDetailModal({
                                     </span>
                                   </div>
                                   {isSelected && (
-                                    <Check className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                                    <Check className="h-3.5 w-3.5 text-brand-600 shrink-0" />
                                   )}
                                 </button>
                               );
@@ -888,7 +888,7 @@ export function LeadDetailModal({
                             onClick={() => handlePostpone(btn.d)}
                             disabled={isPending}
                             title={`Takip tarihini bugünden ${btn.d} gün sonraya ayarla`}
-                            className="flex-1 rounded-lg border border-slate-200 bg-slate-50 py-1 text-center text-[10px] font-bold text-slate-600 hover:bg-[#0f172a] hover:text-white hover:border-[#0f172a] transition-colors"
+                            className="flex-1 rounded-lg border border-slate-200 bg-slate-50 py-1 text-center text-[10px] font-bold text-slate-600 hover:bg-brand-900 hover:text-white hover:border-brand-900 transition-colors"
                           >
                             {btn.label}
                           </button>
@@ -899,7 +899,7 @@ export function LeadDetailModal({
                         type="date"
                         value={nextFollowUpDate}
                         onChange={(e) => setNextFollowUpDate(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#0f172a] focus:outline-none"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-brand-700 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -913,14 +913,14 @@ export function LeadDetailModal({
                       value={unifiedNoteText}
                       onChange={(e) => setUnifiedNoteText(e.target.value)}
                       placeholder="Görüşme özeti, bütçe, talep veya adayın son durumunu yazın…"
-                      className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-[#0f172a] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-brand-700 focus:outline-none"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={isPending || !unifiedNoteText.trim()}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0f172a] py-2.5 text-xs font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-40 transition-colors shadow-xs"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-900 py-2.5 text-xs font-bold text-white hover:bg-brand-800 disabled:opacity-40 transition-colors shadow-xs"
                   >
                     <Plus className="h-3.5 w-3.5 text-sky-400" />
                     {isPending ? "Kaydediliyor…" : "Not & Takip Bilgisini Kaydet"}
@@ -968,7 +968,7 @@ export function LeadDetailModal({
                     <button
                       type="button"
                       onClick={() => setShowEmailModal(true)}
-                      className="flex items-center gap-1.5 rounded-xl bg-[#1e3a8a] px-3.5 py-2 text-xs font-bold text-white hover:bg-blue-800 shadow-xs transition-colors shrink-0"
+                      className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-800 shadow-xs transition-colors shrink-0"
                     >
                       <Mail className="h-4 w-4 text-sky-300" />
                       Mail Gönder
@@ -988,15 +988,15 @@ export function LeadDetailModal({
             <div className="mx-auto max-w-3xl space-y-5">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2">
-                  <UserCheck className="h-4.5 w-4.5 text-[#1e3a8a]" />
-                  <h3 className="text-sm font-bold text-[#0f172a]">
+                  <UserCheck className="h-4.5 w-4.5 text-brand-700" />
+                  <h3 className="text-sm font-bold text-brand-900">
                     Aday Profil &amp; Kayıt Bilgilerini Düzenle
                   </h3>
                 </div>
               </div>
 
               {!editState.success && editState.error && (
-                <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
                   <AlertCircle className="h-4 w-4" />
                   <span>{editState.error}</span>
                 </div>
@@ -1026,7 +1026,7 @@ export function LeadDetailModal({
                       name="fullName"
                       defaultValue={lead.fullName}
                       required
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-[#0f172a] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-brand-700 focus:outline-none"
                     />
                   </div>
 
@@ -1043,7 +1043,7 @@ export function LeadDetailModal({
                       onChange={(e) => setEditPhone(formatTurkishPhone(e.target.value))}
                       placeholder="(5XX) XXX XX XX"
                       required
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-[#0f172a] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-brand-700 focus:outline-none"
                     />
                   </div>
 
@@ -1058,7 +1058,7 @@ export function LeadDetailModal({
                       name="email"
                       defaultValue={lead.email}
                       required
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-[#0f172a] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-brand-700 focus:outline-none"
                     />
                   </div>
 
@@ -1073,7 +1073,7 @@ export function LeadDetailModal({
                       name="city"
                       defaultValue={lead.city ?? ""}
                       placeholder="Örn: İstanbul, Ankara, İzmir"
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-[#0f172a] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-brand-700 focus:outline-none"
                     />
                   </div>
 

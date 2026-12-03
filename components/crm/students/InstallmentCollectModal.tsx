@@ -138,7 +138,7 @@ export function InstallmentCollectModal({
               {alreadyPaid > 0 && (
                 <> · Ödenen: <strong className="text-emerald-700">{alreadyPaid.toLocaleString("tr-TR")} {planCurrency}</strong></>
               )}
-              {" · "}Kalan: <strong className="text-blue-700">{remainingAmt.toLocaleString("tr-TR")} {planCurrency}</strong>
+              {" · "}Kalan: <strong className="text-brand-700">{remainingAmt.toLocaleString("tr-TR")} {planCurrency}</strong>
             </p>
           </div>
           <button
@@ -182,7 +182,7 @@ export function InstallmentCollectModal({
                     className={cn(
                       "flex flex-col items-center justify-center gap-1 rounded-xl border p-2.5 font-bold transition-all text-center",
                       active
-                        ? "border-[#0f172a] bg-[#0f172a] text-white shadow-xs"
+                        ? "border-brand-900 bg-brand-900 text-white shadow-xs"
                         : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
                     )}
                   >

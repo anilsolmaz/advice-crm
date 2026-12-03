@@ -99,7 +99,7 @@ export default function JobPreviewClient({ job }: Props) {
               className="h-9 w-auto object-contain"
             />
             <div className="h-6 w-px bg-slate-200" />
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-xs font-bold text-[#1e3a8a]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 border border-brand-100 px-3 py-1 text-xs font-bold text-brand-700">
               Work &amp; Travel İş Fırsatı Tanıtımı
             </span>
           </div>
@@ -116,7 +116,7 @@ export default function JobPreviewClient({ job }: Props) {
                 <Building2 className="h-3.5 w-3.5 text-slate-500" />
                 {job.sponsor} Sponsorluğunda
               </span>
-              <span className="inline-flex items-center rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-[#1e3a8a] border border-blue-100">
+              <span className="inline-flex items-center rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 border border-brand-100">
                 {job.jobCategory}
               </span>
               <span className="inline-flex items-center rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600 border border-slate-200">
@@ -324,7 +324,7 @@ export default function JobPreviewClient({ job }: Props) {
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#0f172a] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-xl bg-brand-900 px-6 py-2.5 text-xs font-bold text-white hover:bg-brand-800 disabled:opacity-50"
                 >
                   <Send className="h-4 w-4 text-sky-400" />
                   {isPending ? "Gönderiliyor…" : "Bilgi Talep Et"}

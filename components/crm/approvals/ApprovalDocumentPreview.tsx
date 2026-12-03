@@ -48,9 +48,9 @@ export function ApprovalDocumentPreview({
 
   if (rawFileUrl === "SYSTEM_CV") {
     return (
-      <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-xl border border-brand-200 bg-brand-50/70 p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-100 text-brand-700">
             <FileText className="h-5 w-5" />
           </div>
           <div>
@@ -63,7 +63,7 @@ export function ApprovalDocumentPreview({
         <Link
           href={`/students/${studentId}/cv`}
           onClick={onNavigate}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f172a] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1e3a8a] transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-800 transition-colors"
         >
           <span>CV&apos;yi İncele &amp; PDF İndir</span>
           <ExternalLink className="h-3.5 w-3.5" />
@@ -87,7 +87,7 @@ export function ApprovalDocumentPreview({
       {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
             {isImage ? (
               <ImageIcon className="h-4.5 w-4.5" />
             ) : (
@@ -110,7 +110,7 @@ export function ApprovalDocumentPreview({
             href={rawFileUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-100 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-100 transition-colors"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             Yeni Sekmede Aç
@@ -118,7 +118,7 @@ export function ApprovalDocumentPreview({
           <a
             href={downloadHref}
             download={fileName}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f172a] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#1e3a8a] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-800 transition-colors"
           >
             <Download className="h-3.5 w-3.5" />
             İndir

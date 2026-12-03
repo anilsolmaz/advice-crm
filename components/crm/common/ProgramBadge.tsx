@@ -28,9 +28,9 @@ export function ProgramBadge({
 }: Props) {
   const pEnum = program as Program;
   const style = PROGRAM_STYLES[pEnum] ?? {
-    badge: "bg-gray-50 text-gray-700 border-gray-200",
-    text: "text-gray-600",
-    dot: "bg-gray-400",
+    badge: "bg-slate-50 text-slate-700 border-slate-200",
+    text: "text-slate-600",
+    dot: "bg-slate-400",
   };
   const label = PROGRAM_LABELS[pEnum] || String(program);
   const Icon = PROGRAM_ICONS[pEnum];

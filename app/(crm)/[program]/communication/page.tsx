@@ -40,10 +40,10 @@ export default async function ProgramCommunicationPage({
             <ProgramBadge program={program} showIcon size="md" />
           </div>
         )}
-        <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           {title ? `${title} — ` : ""}Toplu İletişim (Öğrenci &amp; Aday Duyuruları)
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-sm text-slate-500 mt-1">
           Kayıtlı öğrencilere operasyonel duyurular (DS-160, vize, oryantasyon) veya potansiyel adaylara (leadlere) kampanya SMS / E-posta gönderin.
         </p>
       </div>

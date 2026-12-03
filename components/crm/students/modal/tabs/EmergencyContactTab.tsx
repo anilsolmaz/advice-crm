@@ -52,7 +52,7 @@ export function EmergencyContactTab({ profile, studentId }: Props) {
         <button
           type="submit"
           disabled={isPending}
-          className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+          className="flex items-center gap-1.5 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50 transition-colors"
         >
           <Save className="h-4 w-4" />
           {isPending ? "Kaydediliyor…" : "Kaydet"}
@@ -65,7 +65,7 @@ export function EmergencyContactTab({ profile, studentId }: Props) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="mb-3 text-sm font-semibold text-gray-700">{title}</h3>
+      <h3 className="mb-3 text-sm font-semibold text-slate-700">{title}</h3>
       <div className="space-y-3">{children}</div>
     </div>
   );
@@ -74,7 +74,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function FormField({ label, name, defaultValue, type = "text" }: { label: string; name: string; defaultValue?: string; type?: string }) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-gray-400">{label}</label>
+      <label htmlFor={name} className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-400">{label}</label>
       <input
         id={name}
         name={name}
@@ -82,7 +82,7 @@ function FormField({ label, name, defaultValue, type = "text" }: { label: string
         defaultValue={defaultValue}
         placeholder={type === "tel" ? "(5XX) XXX XX XX" : undefined}
         onChange={type === "tel" ? (e) => { e.target.value = formatTurkishPhone(e.target.value); } : undefined}
-        className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-200"
+        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-1 focus:ring-brand-200"
       />
     </div>
   );

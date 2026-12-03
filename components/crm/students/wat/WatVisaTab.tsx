@@ -73,7 +73,7 @@ export function WatVisaTab({ student }: { student: any }) {
             <Stamp className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="text-sm font-extrabold uppercase tracking-wide text-[#0f172a]">
+            <h3 className="text-sm font-extrabold uppercase tracking-wide text-brand-900">
               Vize Detayları (J-1 Mülakat &amp; Durum)
             </h3>
             <p className="text-xs text-slate-500">
@@ -96,12 +96,12 @@ export function WatVisaTab({ student }: { student: any }) {
           <div className="space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-bold text-slate-700">
-                Vize Durumu <span className="text-red-500">*</span>
+                Vize Durumu <span className="text-rose-500">*</span>
               </label>
               <select
                 value={visaStatus}
                 onChange={(e) => setVisaStatus(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-[#1e3a8a] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-brand-700 focus:outline-none"
               >
                 {WAT_VISA_STATUS_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -124,7 +124,7 @@ export function WatVisaTab({ student }: { student: any }) {
                     onClick={() => setVisaCity(city)}
                     className={`flex-1 rounded-xl border px-4 py-2 text-xs font-bold transition-colors ${
                       visaCity === city
-                        ? "border-[#1e3a8a] bg-[#1e3a8a] text-white shadow-xs"
+                        ? "border-brand-700 bg-brand-700 text-white shadow-xs"
                         : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                     }`}
                   >
@@ -139,10 +139,10 @@ export function WatVisaTab({ student }: { student: any }) {
                 type="checkbox"
                 checked={isGroupInterview}
                 onChange={(e) => setIsGroupInterview(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-[#1e3a8a] focus:ring-[#1e3a8a]"
+                className="h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-700"
               />
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                <Users className="h-4 w-4 text-blue-600" />
+                <Users className="h-4 w-4 text-brand-600" />
                 Grup Mülakatı (Group Interview)
               </div>
             </label>
@@ -152,14 +152,14 @@ export function WatVisaTab({ student }: { student: any }) {
           <div className="space-y-4">
             <div>
               <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                <Calendar className="h-3.5 w-3.5 text-blue-600" />
+                <Calendar className="h-3.5 w-3.5 text-brand-600" />
                 Vize Mülakat Tarihi (1. Randevu)
               </label>
               <input
                 type="date"
                 value={interview1}
                 onChange={(e) => setInterview1(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1e3a8a] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-brand-700 focus:outline-none"
               />
             </div>
 
@@ -172,7 +172,7 @@ export function WatVisaTab({ student }: { student: any }) {
                 type="date"
                 value={interview2}
                 onChange={(e) => setInterview2(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1e3a8a] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-brand-700 focus:outline-none"
               />
             </div>
 
@@ -185,7 +185,7 @@ export function WatVisaTab({ student }: { student: any }) {
                 type="date"
                 value={interview3}
                 onChange={(e) => setInterview3(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1e3a8a] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-brand-700 focus:outline-none"
               />
             </div>
           </div>
@@ -216,7 +216,7 @@ export function WatVisaTab({ student }: { student: any }) {
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#0f172a] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-50 transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-800 disabled:opacity-50 transition-colors shadow-sm"
           >
             <Save className="h-4 w-4 text-sky-400" />
             {isPending ? "Kaydediliyor…" : "Vize Detaylarını Kaydet"}

@@ -42,11 +42,11 @@ export default async function SettingsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="rounded-lg bg-[#0f172a] px-2.5 py-0.5 text-xs font-bold text-sky-300 uppercase tracking-wide">
+            <span className="rounded-lg bg-brand-900 px-2.5 py-0.5 text-xs font-bold text-sky-300 uppercase tracking-wide">
               Advice Yönetici Paneli
             </span>
           </div>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0f172a]">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-brand-900">
             Sistem, Personel &amp; Dinamik Rol Ayarları
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">

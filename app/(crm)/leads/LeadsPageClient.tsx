@@ -56,7 +56,7 @@ export default function LeadsPageClient({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#0f172a]">
+          <h1 className="text-2xl font-bold text-brand-900">
             Aday (Lead) &amp; Çağrı Takip Merkezi
           </h1>
           <p className="text-sm text-slate-500">
@@ -67,7 +67,7 @@ export default function LeadsPageClient({
         <button
           type="button"
           onClick={() => setShowNewModal(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-blue-700 transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-brand-700 transition-colors"
         >
           <Plus className="h-4 w-4" />
           Yeni Aday Ekle
@@ -89,24 +89,24 @@ export default function LeadsPageClient({
 
       {/* Summary Metric Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4">
+        <div className="rounded-2xl border border-brand-200 bg-brand-50/50 p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-800">
+            <span className="text-xs font-bold uppercase tracking-wider text-brand-800">
               Bugün Aranacaklar
             </span>
-            <PhoneCall className="h-4 w-4 text-blue-600" />
+            <PhoneCall className="h-4 w-4 text-brand-600" />
           </div>
-          <p className="mt-2 text-2xl font-black text-blue-950">{todayCount}</p>
+          <p className="mt-2 text-2xl font-black text-brand-950">{todayCount}</p>
         </div>
 
-        <div className="rounded-2xl border border-red-200 bg-red-50/60 p-4">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-red-700">
+            <span className="text-xs font-bold uppercase tracking-wider text-rose-700">
               Takibi Geçmiş (Overdue)
             </span>
-            <AlertTriangle className="h-4 w-4 text-red-600" />
+            <AlertTriangle className="h-4 w-4 text-rose-600" />
           </div>
-          <p className="mt-2 text-2xl font-black text-red-700">{overdueCount}</p>
+          <p className="mt-2 text-2xl font-black text-rose-700">{overdueCount}</p>
         </div>
 
         <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4">

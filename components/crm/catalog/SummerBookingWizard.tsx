@@ -151,14 +151,14 @@ export function SummerBookingWizard({
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-5">
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
           <div>
-            <h2 className="text-lg font-black text-[#0f172a]">
+            <h2 className="text-lg font-black text-brand-900">
               Yaz Okulu — 6 Adımlı Grup Rezervasyon &amp; Allocation Sihirbazı
             </h2>
             <p className="text-xs text-slate-500">
               Ülke, merkez, gece sayısı ve başlangıç tarihine göre kontenjan seçip öğrencileri gruba atayın.
             </p>
           </div>
-          <span className="rounded-xl bg-[#0f172a] px-3 py-1.5 text-xs font-bold text-sky-300">
+          <span className="rounded-xl bg-brand-900 px-3 py-1.5 text-xs font-bold text-sky-300">
             Adım {step} / 6
           </span>
         </div>
@@ -175,7 +175,7 @@ export function SummerBookingWizard({
                 onClick={() => setStep(sNum)}
                 className={`rounded-xl p-2.5 text-left text-[11px] font-bold transition-all border ${
                   active
-                    ? "bg-[#0f172a] text-white border-[#0f172a] shadow-sm"
+                    ? "bg-brand-900 text-white border-brand-900 shadow-sm"
                     : done
                     ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                     : "bg-slate-50 text-slate-500 border-slate-200"
@@ -190,7 +190,7 @@ export function SummerBookingWizard({
         {/* STEP 1: Terms and Conditions */}
         {step === 1 && (
           <div className="space-y-4 rounded-2xl bg-slate-50 p-5 border border-slate-200 text-xs text-slate-700">
-            <h3 className="text-sm font-bold text-[#0f172a]">
+            <h3 className="text-sm font-bold text-brand-900">
               1. Terms and Conditions (Grup Rezervasyon Şartları)
             </h3>
             <p className="leading-relaxed">
@@ -213,7 +213,7 @@ export function SummerBookingWizard({
         {/* STEP 2: Select an Allocation */}
         {step === 2 && (
           <div className="space-y-4 text-xs">
-            <h3 className="text-sm font-bold text-[#0f172a]">
+            <h3 className="text-sm font-bold text-brand-900">
               2. Select an Allocation (Ülke, Merkez, Gece Sayısı, Başlangıç Tarihi)
             </h3>
 
@@ -225,7 +225,7 @@ export function SummerBookingWizard({
                     onClick={() => selectAllocation(alloc)}
                     className={`cursor-pointer rounded-xl border p-4 transition-all ${
                       selectedAllocationId === alloc.id
-                        ? "border-[#0f172a] bg-blue-50/40 ring-2 ring-[#0f172a]/10"
+                        ? "border-brand-900 bg-brand-50/40 ring-2 ring-brand-900/10"
                         : "border-slate-200 bg-white hover:bg-slate-50"
                     }`}
                   >
@@ -233,7 +233,7 @@ export function SummerBookingWizard({
                       <span className="font-bold text-slate-900 text-sm">
                         {alloc.centerName}
                       </span>
-                      <span className="rounded bg-[#0f172a] px-2 py-0.5 text-[10px] font-bold text-white">
+                      <span className="rounded bg-brand-900 px-2 py-0.5 text-[10px] font-bold text-white">
                         {alloc.country}
                       </span>
                     </div>
@@ -315,7 +315,7 @@ export function SummerBookingWizard({
         {/* STEP 3: Number of Participants */}
         {step === 3 && (
           <div className="space-y-4 text-xs">
-            <h3 className="text-sm font-bold text-[#0f172a]">
+            <h3 className="text-sm font-bold text-brand-900">
               3. Number of Participants &amp; Öğrenci Seçimi
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -379,7 +379,7 @@ export function SummerBookingWizard({
         {/* STEP 4: Airport Transfers */}
         {step === 4 && (
           <div className="space-y-4 text-xs">
-            <h3 className="text-sm font-bold text-[#0f172a]">
+            <h3 className="text-sm font-bold text-brand-900">
               4. Airport Transfers (Havalimanı Karşılama &amp; Transfer)
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -442,7 +442,7 @@ export function SummerBookingWizard({
         {/* STEP 5: Extra Services */}
         {step === 5 && (
           <div className="space-y-4 text-xs">
-            <h3 className="text-sm font-bold text-[#0f172a]">
+            <h3 className="text-sm font-bold text-brand-900">
               5. Extra Services (Ekstra Geziler, Sigorta &amp; Hizmetler)
             </h3>
             <div>
@@ -470,7 +470,7 @@ export function SummerBookingWizard({
         {/* STEP 6: Summary */}
         {step === 6 && (
           <div className="space-y-4 text-xs">
-            <h3 className="text-sm font-bold text-[#0f172a]">
+            <h3 className="text-sm font-bold text-brand-900">
               6. Summary (Rezervasyon Özeti &amp; Onay)
             </h3>
             <div className="rounded-2xl bg-slate-50 p-4 border border-slate-200 grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -563,7 +563,7 @@ export function SummerBookingWizard({
                 }
                 setStep((s) => Math.min(6, s + 1));
               }}
-              className="flex items-center gap-1.5 rounded-xl bg-[#0f172a] px-5 py-2 text-xs font-bold text-white hover:bg-[#1e3a8a]"
+              className="flex items-center gap-1.5 rounded-xl bg-brand-900 px-5 py-2 text-xs font-bold text-white hover:bg-brand-800"
             >
               Sonraki Adım
               <ArrowRight className="h-4 w-4" />
@@ -587,7 +587,7 @@ export function SummerBookingWizard({
       {/* Existing Confirmed Bookings List */}
       {bookings.length > 0 && (
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-          <h3 className="text-sm font-bold text-[#0f172a]">
+          <h3 className="text-sm font-bold text-brand-900">
             Aktif Yaz Okulu Grup Rezervasyonları (Bookings)
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -597,7 +597,7 @@ export function SummerBookingWizard({
                 className="rounded-xl border border-slate-200 p-4 flex items-center justify-between text-xs"
               >
                 <div>
-                  <span className="font-mono text-[10px] font-bold text-blue-700">
+                  <span className="font-mono text-[10px] font-bold text-brand-700">
                     {b.bookingCode}
                   </span>
                   <h4 className="font-bold text-slate-900 text-sm">

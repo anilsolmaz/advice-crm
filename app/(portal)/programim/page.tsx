@@ -56,7 +56,7 @@ export default async function StudentProgramPage() {
 
   if (enrollments.length === 0) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-red-700">
+      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-rose-700">
         Öğrenci program kaydınız bulunamadı.
       </div>
     );
@@ -233,7 +233,7 @@ export default async function StudentProgramPage() {
           </p>
         </div>
         {serializedEnrollments.length > 1 && (
-          <span className="rounded-full bg-blue-50 border border-blue-200 px-3.5 py-1.5 text-xs font-bold text-blue-700">
+          <span className="rounded-full bg-brand-50 border border-brand-200 px-3.5 py-1.5 text-xs font-bold text-brand-700">
             Toplam {serializedEnrollments.length} Program Kaydınız Bulunuyor
           </span>
         )}

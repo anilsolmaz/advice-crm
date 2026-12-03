@@ -243,7 +243,7 @@ export function StudentTable({
                 className={cn(
                   "rounded-lg px-2.5 py-1 text-xs font-bold transition-colors",
                   seasonFilter === String(yr)
-                    ? "bg-[#0f172a] text-white shadow-xs"
+                    ? "bg-brand-900 text-white shadow-xs"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200",
                 )}
               >
@@ -256,7 +256,7 @@ export function StudentTable({
               className={cn(
                 "rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
                 seasonFilter === "ALL"
-                  ? "bg-blue-600 text-white"
+                  ? "bg-brand-600 text-white"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200",
               )}
             >
@@ -267,7 +267,7 @@ export function StudentTable({
                 type="button"
                 disabled={isPending}
                 onClick={handleAddSeason}
-                className="ml-1 inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:border-blue-400 hover:text-blue-700"
+                className="ml-1 inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:border-brand-400 hover:text-brand-700"
               >
                 <Plus className="h-3 w-3" /> Yeni Sezon
               </button>
@@ -285,29 +285,29 @@ export function StudentTable({
       )}
 
       {/* ── Toolbar ────────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-gray-100 bg-white p-3 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-100 bg-white p-3 shadow-sm">
         {/* Search */}
         <div className="relative min-w-[240px] flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             placeholder="İsim, e-posta, telefon veya üniversite ara…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-gray-200 py-1.5 pl-9 pr-3 text-xs sm:text-sm text-gray-800 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded-xl border border-slate-200 py-1.5 pl-9 pr-3 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
           />
         </div>
 
         {/* Filter buttons */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-xl border border-gray-200 bg-gray-50/50 p-0.5">
+          <div className="flex rounded-xl border border-slate-200 bg-slate-50/50 p-0.5">
             <button
               onClick={() => setActiveFilter("ALL")}
               className={cn(
                 "rounded-lg px-2.5 py-1 text-xs font-medium transition-colors",
                 activeFilter === "ALL"
-                  ? "bg-white text-gray-900 shadow-sm"
-                  : "text-gray-500 hover:text-gray-900"
+                  ? "bg-white text-slate-900 shadow-sm"
+                  : "text-slate-500 hover:text-slate-900"
               )}
             >
               Tümü ({filtered.length})
@@ -318,7 +318,7 @@ export function StudentTable({
                 "rounded-lg px-2.5 py-1 text-xs font-medium transition-colors",
                 activeFilter === "ACTIVE"
                   ? "bg-white text-emerald-700 shadow-sm"
-                  : "text-gray-500 hover:text-gray-900"
+                  : "text-slate-500 hover:text-slate-900"
               )}
             >
               Aktifler
@@ -329,7 +329,7 @@ export function StudentTable({
                 "rounded-lg px-2.5 py-1 text-xs font-medium transition-colors",
                 activeFilter === "INACTIVE"
                   ? "bg-white text-rose-700 shadow-sm"
-                  : "text-gray-500 hover:text-gray-900"
+                  : "text-slate-500 hover:text-slate-900"
               )}
             >
               Pasifler
@@ -340,7 +340,7 @@ export function StudentTable({
             <select
               value={advisorFilter}
               onChange={(e) => setAdvisorFilter(e.target.value)}
-              className="rounded-xl border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700"
+              className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
             >
               <option value="ALL">Tüm Danışmanlar</option>
               {uniqueAdvisors.map((adv) => (
@@ -355,7 +355,7 @@ export function StudentTable({
             <select
               value={sponsorFilter}
               onChange={(e) => setSponsorFilter(e.target.value)}
-              className="rounded-xl border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700"
+              className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
             >
               <option value="ALL">Tüm Sponsorlar</option>
               {uniqueSponsors.map((sp) => (
@@ -370,7 +370,7 @@ export function StudentTable({
             <select
               value={placementFilter}
               onChange={(e) => setPlacementFilter(e.target.value)}
-              className="rounded-xl border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700"
+              className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
             >
               <option value="ALL">İş Durumu: Tümü</option>
               <option value="PLACED">İşe Yerleşti</option>
@@ -381,30 +381,30 @@ export function StudentTable({
       </div>
 
       {/* ── Table ──────────────────────────────────────────────────────────── */}
-      <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-gray-100 bg-gray-50/75">
+            <thead className="border-b border-slate-100 bg-slate-50/75">
               <tr>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">Öğrenci Bilgisi</th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Öğrenci Bilgisi</th>
                 {!isWat && (
-                  <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">Program</th>
+                  <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Program</th>
                 )}
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   {isWat ? "Üniversite & İş / Sponsor" : "Üniversite / Hedef"}
                 </th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">Danışman</th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Danışman</th>
                 {!isWat && (
-                  <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">Ödeme Durumu</th>
+                  <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Ödeme Durumu</th>
                 )}
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-gray-500">Kayıt Tarihi</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">İşlemler</th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Kayıt Tarihi</th>
+                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">İşlemler</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={isWat ? 5 : 7} className="py-12 text-center text-sm text-gray-400">
+                  <td colSpan={isWat ? 5 : 7} className="py-12 text-center text-sm text-slate-400">
                     Bu filtreye uygun kayıtlı öğrenci bulunamadı.
                   </td>
                 </tr>
@@ -412,18 +412,18 @@ export function StudentTable({
                 filtered.map((student) => {
                   const wat = student.fullDetail?.watDetail;
                   return (
-                    <tr key={student.id} className="group hover:bg-gray-50/80 transition-colors">
+                    <tr key={student.id} className="group hover:bg-slate-50/80 transition-colors">
                       {/* Name & Contact */}
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0f172a] to-[#1e3a8a] text-white font-bold text-xs shadow-sm">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-900 to-brand-700 text-white font-bold text-xs shadow-sm">
                             {student.fullName.charAt(0).toUpperCase()}
                           </div>
                           <div>
                             <div className="flex items-center gap-1.5">
                               <Link
                                 href={`/students/${student.id}`}
-                                className="font-semibold text-gray-900 hover:text-blue-600 hover:underline"
+                                className="font-semibold text-slate-900 hover:text-brand-600 hover:underline"
                               >
                                 {student.fullName}
                               </Link>
@@ -438,7 +438,7 @@ export function StudentTable({
                                 </span>
                               )}
                             </div>
-                            <div className="flex items-center gap-3 text-xs text-gray-400 mt-0.5">
+                            <div className="flex items-center gap-3 text-xs text-slate-400 mt-0.5">
                               <span className="flex items-center gap-1">
                                 <Mail className="h-3 w-3" /> {student.email}
                               </span>
@@ -460,19 +460,19 @@ export function StudentTable({
                       )}
 
                       {/* University / WAT Sponsor & Job */}
-                      <td className="px-4 py-3 text-xs text-gray-600">
+                      <td className="px-4 py-3 text-xs text-slate-600">
                         {student.universityName ? (
-                          <div className="flex items-center gap-1.5 font-medium text-gray-800">
-                            <GraduationCap className="h-3.5 w-3.5 text-blue-500 shrink-0" />
+                          <div className="flex items-center gap-1.5 font-medium text-slate-800">
+                            <GraduationCap className="h-3.5 w-3.5 text-brand-500 shrink-0" />
                             <span className="truncate max-w-[200px]">{student.universityName}</span>
                           </div>
                         ) : (
-                          <span className="text-gray-400 italic">Üniversite girilmedi</span>
+                          <span className="text-slate-400 italic">Üniversite girilmedi</span>
                         )}
                         {isWat && (
                           <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                             {wat?.sponsorName && (
-                              <span className="rounded bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                              <span className="rounded bg-brand-50 border border-brand-200 px-1.5 py-0.5 text-[10px] font-bold text-brand-700">
                                 {wat.sponsorName}
                               </span>
                             )}
@@ -490,8 +490,8 @@ export function StudentTable({
                       </td>
 
                       {/* Advisor */}
-                      <td className="px-4 py-3 text-xs font-medium text-gray-700">
-                        {student.advisorName || <span className="text-gray-400 italic">Atanmadı</span>}
+                      <td className="px-4 py-3 text-xs font-medium text-slate-700">
+                        {student.advisorName || <span className="text-slate-400 italic">Atanmadı</span>}
                       </td>
 
                       {/* Payment Status (Removed for WAT per P1.3) */}
@@ -499,7 +499,7 @@ export function StudentTable({
                         <td className="px-4 py-3">
                           {student.paymentSummary ? (
                             <div className="space-y-1">
-                              <div className="flex items-center gap-1 text-xs font-semibold text-gray-900">
+                              <div className="flex items-center gap-1 text-xs font-semibold text-slate-900">
                                 {student.paymentSummary.isFullyPaid ? (
                                   <span className="flex items-center gap-1 text-emerald-600">
                                     <CheckCircle2 className="h-3.5 w-3.5" /> Tamamlandı
@@ -511,7 +511,7 @@ export function StudentTable({
                                   </span>
                                 )}
                               </div>
-                              <div className="h-1.5 w-24 overflow-hidden rounded-full bg-gray-100">
+                              <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-100">
                                 <div
                                   className="h-full bg-emerald-500 rounded-full"
                                   style={{
@@ -524,13 +524,13 @@ export function StudentTable({
                               </div>
                             </div>
                           ) : (
-                            <span className="text-xs text-gray-400">Plan Oluşturulmadı</span>
+                            <span className="text-xs text-slate-400">Plan Oluşturulmadı</span>
                           )}
                         </td>
                       )}
 
                       {/* Registered Date */}
-                      <td className="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">
+                      <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
                         {formatDate(student.createdAt)}
                       </td>
 
@@ -553,7 +553,7 @@ export function StudentTable({
                             <button
                               type="button"
                               onClick={() => setSelectedStudentId(student.id)}
-                              className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 hover:text-blue-600 transition-colors flex items-center gap-1"
+                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-brand-600 transition-colors flex items-center gap-1"
                             >
                               <Eye className="h-3.5 w-3.5" />
                               Hızlı Bakış
@@ -561,7 +561,7 @@ export function StudentTable({
                           )}
                           <Link
                             href={`/students/${student.id}`}
-                            className="rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-600 transition-colors flex items-center gap-1"
+                            className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-600 transition-colors flex items-center gap-1"
                           >
                             Detay
                             <ChevronRight className="h-3.5 w-3.5" />

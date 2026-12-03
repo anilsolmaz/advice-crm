@@ -124,23 +124,23 @@ export function StaffPermissionsModal({ user, currentUserId, isOpen, onClose }: 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl border border-gray-100">
+      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl border border-slate-100">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-purple-50 text-purple-600 shadow-sm">
               <Sliders className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-bold text-gray-900 text-base">Personel Yetki & Modül Yönetimi</h3>
-              <p className="text-xs text-gray-400">
+              <h3 className="font-bold text-slate-900 text-base">Personel Yetki & Modül Yönetimi</h3>
+              <p className="text-xs text-slate-400">
                 {user.fullName} ({user.email})
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-xl p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
+            className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
@@ -165,14 +165,14 @@ export function StaffPermissionsModal({ user, currentUserId, isOpen, onClose }: 
           {/* 1. Rol & Departman */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-gray-700">
+              <label className="mb-1.5 block text-xs font-bold text-slate-700">
                 Sistem Yetki Rolü
               </label>
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value as Role)}
                 disabled={isSelf}
-                className="w-full rounded-xl border border-gray-200 p-2.5 text-xs font-medium text-gray-800 focus:border-blue-500 focus:outline-none bg-white disabled:bg-gray-100 disabled:cursor-not-allowed"
+                className="w-full rounded-xl border border-slate-200 p-2.5 text-xs font-medium text-slate-800 focus:border-brand-500 focus:outline-none bg-white disabled:bg-slate-100 disabled:cursor-not-allowed"
               >
                 <option value="ADVISOR">Danışman (Advisor) — Modül Kısıtlı</option>
                 <option value="ADMIN">Sistem Yöneticisi (ADMIN) — Tam Yetki</option>
@@ -185,7 +185,7 @@ export function StaffPermissionsModal({ user, currentUserId, isOpen, onClose }: 
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-gray-700">
+              <label className="mb-1.5 block text-xs font-bold text-slate-700">
                 Departman / Birim
               </label>
               <input
@@ -193,19 +193,19 @@ export function StaffPermissionsModal({ user, currentUserId, isOpen, onClose }: 
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
                 placeholder="Örn: Amerika & Work and Travel Departmanı"
-                className="w-full rounded-xl border border-gray-200 p-2.5 text-xs text-gray-800 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 p-2.5 text-xs text-slate-800 focus:border-brand-500 focus:outline-none"
               />
             </div>
           </div>
 
           {/* Admin Bilgilendirme Notu */}
           {role === "ADMIN" && (
-            <div className="rounded-2xl border border-gray-800 bg-gray-950 p-4 text-xs text-gray-200 space-y-1 shadow-sm">
+            <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4 text-xs text-slate-200 space-y-1 shadow-sm">
               <p className="font-bold flex items-center gap-1.5 text-amber-300">
                 <ShieldCheck className="h-4 w-4 text-amber-400" />
                 Yönetici Hesabı Ayrıcalığı (Süper Yetki)
               </p>
-              <p className="text-[11px] text-gray-300 leading-relaxed">
+              <p className="text-[11px] text-slate-300 leading-relaxed">
                 Yöneticiler, acentedeki tüm programlara (Work & Travel, Akademi, Dil vb.), onay kuyruklarına, sistem ayarlarına ve tüm şube datalarına sınırsız erişim hakkına sahiptir.
               </p>
             </div>
@@ -214,14 +214,14 @@ export function StaffPermissionsModal({ user, currentUserId, isOpen, onClose }: 
           {/* 2. Program Modülü Seçimi (Checkboxes) */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider">
+              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">
                 Erişebileceği Program Modülleri
               </label>
-              <span className="text-[11px] text-gray-400">
+              <span className="text-[11px] text-slate-400">
                 {allowedPrograms.length} / 5 Program Seçili
               </span>
             </div>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-slate-500">
               Danışman sisteme giriş yaptığında yalnızca işaretli programları sol menüde ve tablolarda görebilir.
             </p>
 
@@ -235,8 +235,8 @@ export function StaffPermissionsModal({ user, currentUserId, isOpen, onClose }: 
                     onClick={() => toggleProgram(opt.key)}
                     className={`flex items-center justify-between rounded-2xl border p-3.5 text-left transition-all ${
                       isSelected
-                        ? "border-blue-500 bg-blue-50/40 shadow-xs ring-1 ring-blue-400/50"
-                        : "border-gray-200 bg-white hover:border-gray-300"
+                        ? "border-brand-500 bg-brand-50/40 shadow-xs ring-1 ring-brand-400/50"
+                        : "border-slate-200 bg-white hover:border-slate-300"
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -245,8 +245,8 @@ export function StaffPermissionsModal({ user, currentUserId, isOpen, onClose }: 
                     <div
                       className={`flex h-5 w-5 items-center justify-center rounded-md border text-xs font-bold transition-colors ${
                         isSelected
-                          ? "border-blue-600 bg-blue-600 text-white"
-                          : "border-gray-300 bg-white text-transparent"
+                          ? "border-brand-600 bg-brand-600 text-white"
+                          : "border-slate-300 bg-white text-transparent"
                       }`}
                     >
                       ✓
@@ -258,83 +258,83 @@ export function StaffPermissionsModal({ user, currentUserId, isOpen, onClose }: 
           </div>
 
           {/* 3. Operasyonel Yetki Anahtarları */}
-          <div className="space-y-3 pt-3 border-t border-gray-100">
-            <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider">
+          <div className="space-y-3 pt-3 border-t border-slate-100">
+            <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">
               Operasyonel İzinler & Güvenlik
             </label>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {/* Onay Kuyruğu */}
-              <label className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-gray-50/60 p-3 hover:bg-gray-50 cursor-pointer">
+              <label className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 hover:bg-slate-50 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={canManageApprovals}
                   onChange={(e) => setCanManageApprovals(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
                 />
                 <div>
-                  <p className="text-xs font-bold text-gray-800 flex items-center gap-1.5">
+                  <p className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                     <FileCheck className="h-3.5 w-3.5 text-emerald-600" />
                     Öğrenci Değişiklik Onayı
                   </p>
-                  <p className="text-[11px] text-gray-500">
+                  <p className="text-[11px] text-slate-500">
                     Öğrenci portalından gelen pasaport, vize ve profil değişikliklerini onaylayabilir.
                   </p>
                 </div>
               </label>
 
               {/* Toplu Pazarlama */}
-              <label className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-gray-50/60 p-3 hover:bg-gray-50 cursor-pointer">
+              <label className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 hover:bg-slate-50 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={canManageMarketing}
                   onChange={(e) => setCanManageMarketing(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
                 />
                 <div>
-                  <p className="text-xs font-bold text-gray-800 flex items-center gap-1.5">
-                    <Bell className="h-3.5 w-3.5 text-blue-600" />
+                  <p className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <Bell className="h-3.5 w-3.5 text-brand-600" />
                     Toplu SMS / E-Posta
                   </p>
-                  <p className="text-[11px] text-gray-500">
+                  <p className="text-[11px] text-slate-500">
                     Adaylara veya kayıtlı öğrencilere toplu bildirim sevk edebilir.
                   </p>
                 </div>
               </label>
 
               {/* Dışa Aktarma */}
-              <label className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-gray-50/60 p-3 hover:bg-gray-50 cursor-pointer">
+              <label className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 hover:bg-slate-50 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={canExportData}
                   onChange={(e) => setCanExportData(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
                 />
                 <div>
-                  <p className="text-xs font-bold text-gray-800 flex items-center gap-1.5">
+                  <p className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                     <Download className="h-3.5 w-3.5 text-amber-600" />
                     Excel / Veri İndirme
                   </p>
-                  <p className="text-[11px] text-gray-500">
+                  <p className="text-[11px] text-slate-500">
                     Aday ve öğrenci listelerini dışarıya (CSV/Excel) aktarabilir.
                   </p>
                 </div>
               </label>
 
               {/* Tüm Leadler */}
-              <label className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-gray-50/60 p-3 hover:bg-gray-50 cursor-pointer">
+              <label className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 hover:bg-slate-50 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={canViewAllLeads}
                   onChange={(e) => setCanViewAllLeads(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
                 />
                 <div>
-                  <p className="text-xs font-bold text-gray-800 flex items-center gap-1.5">
+                  <p className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                     <Users className="h-3.5 w-3.5 text-purple-600" />
                     Tüm Şube Adaylarını Görme
                   </p>
-                  <p className="text-[11px] text-gray-500">
+                  <p className="text-[11px] text-slate-500">
                     Kapalıysa sadece doğrudan kendisine atanmış adayları görebilir.
                   </p>
                 </div>
@@ -344,12 +344,12 @@ export function StaffPermissionsModal({ user, currentUserId, isOpen, onClose }: 
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2.5 border-t border-gray-100 bg-gray-50/50 px-6 py-4">
+        <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50/50 px-6 py-4">
           <button
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-semibold text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
           >
             Vazgeç
           </button>
@@ -357,7 +357,7 @@ export function StaffPermissionsModal({ user, currentUserId, isOpen, onClose }: 
             type="button"
             onClick={handleSave}
             disabled={isPending}
-            className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            className="flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50 transition-colors"
           >
             {isPending ? "Kaydediliyor…" : "Yetkileri Kaydet"}
           </button>

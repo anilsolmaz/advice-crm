@@ -109,7 +109,7 @@ export function StudentModalHeader({ student, watDetail }: Props) {
                 <span className="inline-flex items-center gap-1.5 text-slate-600">
                   <User className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                   Danışman:{" "}
-                  <strong className="text-[#1e3a8a]">{cleanAdvisorText}</strong>
+                  <strong className="text-brand-700">{cleanAdvisorText}</strong>
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-slate-400">
@@ -133,7 +133,7 @@ export function StudentModalHeader({ student, watDetail }: Props) {
               <button
                 type="button"
                 onClick={() => setShowEmailModal(true)}
-                className="flex items-center gap-1.5 rounded-xl bg-[#1e3a8a] px-3.5 py-2 text-xs font-bold text-white hover:bg-blue-800 transition-colors shadow-xs"
+                className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-800 transition-colors shadow-xs"
               >
                 <Mail className="h-4 w-4 text-sky-300" />
                 Mail Gönder
@@ -172,7 +172,7 @@ export function StudentModalHeader({ student, watDetail }: Props) {
                         <div
                           className={cn(
                             "h-px w-8 flex-shrink-0",
-                            isDone ? "bg-blue-500" : "bg-gray-200",
+                            isDone ? "bg-brand-500" : "bg-slate-200",
                           )}
                         />
                       )}
@@ -194,10 +194,10 @@ export function StudentModalHeader({ student, watDetail }: Props) {
                           className={cn(
                             "flex h-7 w-7 items-center justify-center rounded-full border-2 text-xs font-bold transition-all",
                             isDone
-                              ? "border-blue-600 bg-blue-600 text-white"
+                              ? "border-brand-600 bg-brand-600 text-white"
                               : isNext
-                                ? "border-blue-300 bg-white text-blue-400 group-hover:border-blue-500"
-                                : "border-gray-200 bg-white text-gray-300",
+                                ? "border-brand-300 bg-white text-brand-400 group-hover:border-brand-500"
+                                : "border-slate-200 bg-white text-slate-300",
                           )}
                         >
                           {isDone ? "✓" : s.step}
@@ -206,10 +206,10 @@ export function StudentModalHeader({ student, watDetail }: Props) {
                           className={cn(
                             "text-[9px] font-medium leading-tight text-center max-w-[56px]",
                             isDone
-                              ? "text-blue-700"
+                              ? "text-brand-700"
                               : isNext
-                                ? "text-blue-400"
-                                : "text-gray-300",
+                                ? "text-brand-400"
+                                : "text-slate-300",
                           )}
                         >
                           {s.label}

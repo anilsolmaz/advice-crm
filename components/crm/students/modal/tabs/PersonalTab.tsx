@@ -108,14 +108,14 @@ export function PersonalTab({ student }: Props) {
                 { platform: "Instagram", handle: "" },
               ])
             }
-            className="flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800"
+            className="flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-800"
           >
             <Plus className="h-3.5 w-3.5" /> Ekle
           </button>
         }
       >
         {socialAccounts.length === 0 && (
-          <p className="text-xs text-gray-400">Henüz hesap eklenmemiş.</p>
+          <p className="text-xs text-slate-400">Henüz hesap eklenmemiş.</p>
         )}
         {socialAccounts.map((acc, i) => (
           <div key={i} className="flex items-center gap-2">
@@ -126,7 +126,7 @@ export function PersonalTab({ student }: Props) {
                 next[i].platform = e.target.value;
                 setSocialAccounts(next);
               }}
-              className="rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
+              className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm"
             >
               {["Instagram", "Facebook", "LinkedIn", "Twitter", "TikTok"].map(
                 (p) => <option key={p}>{p}</option>,
@@ -141,14 +141,14 @@ export function PersonalTab({ student }: Props) {
                 next[i].handle = e.target.value;
                 setSocialAccounts(next);
               }}
-              className="flex-1 rounded-lg border border-gray-200 px-3 py-1.5 text-sm"
+              className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
             />
             <button
               type="button"
               onClick={() =>
                 setSocialAccounts((prev) => prev.filter((_, j) => j !== i))
               }
-              className="text-red-400 hover:text-red-600"
+              className="text-rose-400 hover:text-rose-600"
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -165,14 +165,14 @@ export function PersonalTab({ student }: Props) {
             onClick={() =>
               setCompanions((prev) => [...prev, { name: "", phone: "" }])
             }
-            className="flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800"
+            className="flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-800"
           >
             <Plus className="h-3.5 w-3.5" /> Arkadaş Ekle
           </button>
         }
       >
         {companions.length === 0 && (
-          <p className="text-xs text-gray-400">Kayıtlı arkadaş yok.</p>
+          <p className="text-xs text-slate-400">Kayıtlı arkadaş yok.</p>
         )}
         {companions.map((c, i) => (
           <div key={i} className="flex items-center gap-2">
@@ -185,7 +185,7 @@ export function PersonalTab({ student }: Props) {
                 next[i].name = e.target.value;
                 setCompanions(next);
               }}
-              className="flex-1 rounded-lg border border-gray-200 px-3 py-1.5 text-sm"
+              className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
             />
             <input
               type="tel"
@@ -196,14 +196,14 @@ export function PersonalTab({ student }: Props) {
                 next[i].phone = formatTurkishPhone(e.target.value);
                 setCompanions(next);
               }}
-              className="w-44 rounded-lg border border-gray-200 px-3 py-1.5 text-sm"
+              className="w-44 rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
             />
             <button
               type="button"
               onClick={() =>
                 setCompanions((prev) => prev.filter((_, j) => j !== i))
               }
-              className="text-red-400 hover:text-red-600"
+              className="text-rose-400 hover:text-rose-600"
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -225,7 +225,7 @@ export function PersonalTab({ student }: Props) {
         <button
           type="submit"
           disabled={isPending}
-          className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+          className="flex items-center gap-1.5 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50 transition-colors"
         >
           <Save className="h-4 w-4" />
           {isPending ? "Kaydediliyor…" : "Kaydet"}
@@ -249,7 +249,7 @@ function Section({
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-gray-700">{title}</h3>
+        <h3 className="text-sm font-semibold text-slate-700">{title}</h3>
         {action}
       </div>
       <div className="space-y-3">{children}</div>
@@ -268,10 +268,10 @@ function Field({
 }) {
   return (
     <div>
-      <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+      <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
         {label}
       </p>
-      <p className="rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700">
+      <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
         {value ?? "—"}
       </p>
     </div>
@@ -293,7 +293,7 @@ function FormField({
     <div>
       <label
         htmlFor={name}
-        className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-gray-400"
+        className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-400"
       >
         {label}
       </label>
@@ -302,7 +302,7 @@ function FormField({
         name={name}
         type={type}
         defaultValue={defaultValue}
-        className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-200"
+        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-1 focus:ring-brand-200"
       />
     </div>
   );
@@ -323,7 +323,7 @@ function FormSelect({
     <div>
       <label
         htmlFor={name}
-        className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-gray-400"
+        className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-400"
       >
         {label}
       </label>
@@ -331,7 +331,7 @@ function FormSelect({
         id={name}
         name={name}
         defaultValue={defaultValue}
-        className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none"
+        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -349,9 +349,9 @@ function CheckboxField({ label, name }: { label: string; name: string }) {
       <input
         type="checkbox"
         name={name}
-        className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+        className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
       />
-      <span className="text-sm text-gray-700">{label}</span>
+      <span className="text-sm text-slate-700">{label}</span>
     </label>
   );
 }

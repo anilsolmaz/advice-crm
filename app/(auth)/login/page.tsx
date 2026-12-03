@@ -81,7 +81,7 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="w-full rounded-xl py-2.5 px-4 font-bold text-xs sm:text-sm tracking-wide transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:pointer-events-none bg-gradient-to-r from-[#0f172a] via-[#1e3a8a] to-blue-700 hover:from-[#1e3a8a] hover:to-blue-600 text-white shadow-[0_6px_20px_rgba(30,58,138,0.3)] border border-sky-300/20"
+      className="w-full rounded-xl py-2.5 px-4 font-bold text-xs sm:text-sm tracking-wide transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:pointer-events-none bg-gradient-to-r from-brand-900 via-brand-700 to-brand-600 hover:from-brand-800 hover:to-brand-700 text-white shadow-[0_6px_20px_rgba(35,44,91,0.28)] border border-brand-500/20"
     >
       {pending ? (
         <>
@@ -90,9 +90,9 @@ function SubmitButton() {
         </>
       ) : (
         <>
-          <Plane className="h-4 w-4 text-sky-300" />
+          <Plane className="h-4 w-4 text-brand-200" />
           <span>Uçuşa Geç (Giriş Yap)</span>
-          <ArrowRight className="h-4 w-4 text-sky-200 ml-0.5" />
+          <ArrowRight className="h-4 w-4 text-brand-100 ml-0.5" />
         </>
       )}
     </button>
@@ -112,7 +112,7 @@ function LinearBarcodeStrip() {
         {barPattern.map((width, i) => (
           <div
             key={i}
-            className={`${i % 2 === 0 ? "bg-[#0f172a]" : "bg-transparent"} shrink-0`}
+            className={`${i % 2 === 0 ? "bg-brand-900" : "bg-transparent"} shrink-0`}
             style={{ width: `${width * 2}px` }}
           />
         ))}
@@ -152,14 +152,14 @@ export default function StudentLoginPage() {
   const hasError = !state.success && !!state.error;
 
   return (
-    <div className="relative min-h-screen w-full bg-[#f8fafc] text-slate-900 flex flex-col items-center justify-center p-3 sm:p-6 overflow-hidden selection:bg-[#0f172a] selection:text-white font-sans">
+    <div className="relative min-h-screen w-full bg-slate-50 text-slate-900 flex flex-col items-center justify-center p-3 sm:p-6 overflow-hidden selection:bg-brand-900 selection:text-white font-sans">
       {/* Atmospheric Backdrop */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none">
         <div
           className="absolute -top-32 -right-32 w-[500px] h-[500px] rounded-full opacity-50"
           style={{
             background:
-              "radial-gradient(circle at 40% 40%, rgba(30, 58, 138, 0.18) 0%, rgba(186, 230, 253, 0.15) 45%, rgba(248, 250, 252, 0) 70%)",
+              "radial-gradient(circle at 40% 40%, rgba(35, 44, 91, 0.16) 0%, rgba(142, 164, 212, 0.14) 45%, rgba(248, 250, 252, 0) 70%)",
           }}
         />
         <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px] opacity-35" />
@@ -167,7 +167,7 @@ export default function StudentLoginPage() {
 
       {/* ── THE BOARDING PASS ────────────────────────────────────────────────── */}
       <div className="relative z-10 w-full max-w-4xl">
-        <div className="rounded-2xl p-1 sm:p-1.5 bg-gradient-to-r from-[#0f172a] via-[#1e3a8a] to-[#0f172a] shadow-[0_20px_50px_-15px_rgba(15,23,42,0.28)]">
+        <div className="rounded-2xl p-1 sm:p-1.5 bg-gradient-to-r from-brand-900 via-brand-700 to-accent-500 shadow-[0_20px_50px_-15px_rgba(35,44,91,0.28)]">
           <div className="relative flex flex-col md:flex-row overflow-hidden rounded-xl bg-white border border-slate-200">
             {/* MAIN PASS (SOL BÖLÜM) */}
             <div className="flex-1 flex flex-col justify-between p-4 sm:p-6 space-y-4 bg-white">
@@ -181,11 +181,11 @@ export default function StudentLoginPage() {
                     className="h-8 sm:h-9 w-auto object-contain"
                   />
                   <div className="border-l border-slate-200 pl-3">
-                    <div className="text-[9px] font-mono tracking-wider text-[#1e3a8a] font-bold uppercase flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#1e3a8a]" />
+                    <div className="text-[9px] font-mono tracking-wider text-brand-700 font-bold uppercase flex items-center gap-1.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-accent-500" />
                       <span>BOARDING PASS</span>
                     </div>
-                    <span className="text-xs sm:text-sm font-bold tracking-tight text-[#0f172a]">
+                    <span className="text-xs sm:text-sm font-bold tracking-tight text-brand-900">
                       Öğrenci Portalı
                     </span>
                   </div>
@@ -194,7 +194,7 @@ export default function StudentLoginPage() {
                 {/* Gate & Seat Summary */}
                 <div className="flex items-center gap-2 font-mono text-[11px] text-slate-500">
                   <span>
-                    KAPI: <strong className="text-[#1e3a8a]">{dest.gate}</strong>
+                    KAPI: <strong className="text-brand-700">{dest.gate}</strong>
                   </span>
                   <span className="text-slate-300">•</span>
                   <span>
@@ -210,8 +210,8 @@ export default function StudentLoginPage() {
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-1.5 font-mono font-bold text-slate-900 text-xs sm:text-sm">
                     <span>IST</span>
-                    <Plane className="h-3.5 w-3.5 text-[#1e3a8a] rotate-90" />
-                    <span className="text-[#1e3a8a]">{dest.code}</span>
+                    <Plane className="h-3.5 w-3.5 text-brand-700 rotate-90" />
+                    <span className="text-brand-700">{dest.code}</span>
                   </div>
                   <span className="text-slate-300">|</span>
                   <span className="text-xs font-semibold text-slate-700">{dest.city}</span>
@@ -231,8 +231,8 @@ export default function StudentLoginPage() {
               <form action={formAction} className="space-y-3.5">
                 <input type="hidden" name="next" value={nextPath} />
                 {hasError && (
-                  <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
-                    <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
+                  <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
+                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-500" />
                     <span>{state.error}</span>
                   </div>
                 )}
@@ -252,7 +252,7 @@ export default function StudentLoginPage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="ornek@eposta.com"
-                        className="w-full rounded-lg bg-slate-50/70 hover:bg-white focus:bg-white py-2 pl-9 pr-3 text-xs sm:text-sm font-medium text-slate-900 placeholder-slate-400 border border-slate-300 focus:border-[#0f172a] focus:outline-none focus:ring-2 focus:ring-slate-200 transition-all"
+                        className="w-full rounded-xl bg-slate-50/70 hover:bg-white focus:bg-white py-2 pl-9 pr-3 text-xs sm:text-sm font-medium text-slate-900 placeholder-slate-400 border border-slate-300 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-200 transition-all"
                       />
                     </div>
                   </div>
@@ -265,7 +265,7 @@ export default function StudentLoginPage() {
                       </label>
                       <Link
                         href="/sifre-sifirla"
-                        className="text-[11px] font-medium text-[#1e3a8a] hover:text-blue-900 hover:underline"
+                        className="text-[11px] font-semibold text-brand-700 hover:text-brand-800 hover:underline"
                       >
                         Şifremi Unuttum
                       </Link>
@@ -279,7 +279,7 @@ export default function StudentLoginPage() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
-                        className="w-full rounded-lg bg-slate-50/70 hover:bg-white focus:bg-white py-2 pl-9 pr-3 text-xs sm:text-sm font-medium text-slate-900 placeholder-slate-400 border border-slate-300 focus:border-[#0f172a] focus:outline-none focus:ring-2 focus:ring-slate-200 transition-all"
+                        className="w-full rounded-xl bg-slate-50/70 hover:bg-white focus:bg-white py-2 pl-9 pr-3 text-xs sm:text-sm font-medium text-slate-900 placeholder-slate-400 border border-slate-300 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-200 transition-all"
                       />
                     </div>
                   </div>
@@ -297,8 +297,8 @@ export default function StudentLoginPage() {
             <div className="relative flex md:flex-col items-center justify-between">
               <div className="hidden md:block w-0 h-full border-r-2 border-dashed border-slate-300" />
               <div className="block md:hidden w-full h-0 border-b-2 border-dashed border-slate-300" />
-              <div className="absolute -top-3 md:-top-3.5 left-1/2 md:left-auto md:-right-3 -translate-x-1/2 md:translate-x-0 w-6 h-6 rounded-full bg-[#f8fafc] border border-slate-300 z-20 shadow-inner" />
-              <div className="absolute -bottom-3 md:-bottom-3.5 left-1/2 md:left-auto md:-right-3 -translate-x-1/2 md:translate-x-0 w-6 h-6 rounded-full bg-[#f8fafc] border border-slate-300 z-20 shadow-inner" />
+              <div className="absolute -top-3 md:-top-3.5 left-1/2 md:left-auto md:-right-3 -translate-x-1/2 md:translate-x-0 w-6 h-6 rounded-full bg-slate-50 border border-slate-300 z-20 shadow-inner" />
+              <div className="absolute -bottom-3 md:-bottom-3.5 left-1/2 md:left-auto md:-right-3 -translate-x-1/2 md:translate-x-0 w-6 h-6 rounded-full bg-slate-50 border border-slate-300 z-20 shadow-inner" />
               <div className="hidden md:flex absolute top-1/2 -right-2.5 -translate-y-1/2 flex-col items-center gap-0.5 text-[7px] font-mono text-slate-400 z-10 select-none pointer-events-none">
                 <Scissors className="h-3 w-3 text-slate-400 rotate-90" />
               </div>
@@ -308,7 +308,7 @@ export default function StudentLoginPage() {
             <div className="relative md:w-60 flex flex-col justify-between p-4 bg-slate-50/90 border-t md:border-t-0 border-slate-200 space-y-3">
               <div className="flex items-start justify-between border-b border-slate-200 pb-2">
                 <div>
-                  <div className="text-[8px] font-mono font-extrabold text-[#1e3a8a] uppercase tracking-wider">
+                  <div className="text-[8px] font-mono font-extrabold text-brand-700 uppercase tracking-wider">
                     PASSENGER COUPON
                   </div>
                   <div className="text-xs font-mono font-black text-slate-900 uppercase">
@@ -329,7 +329,7 @@ export default function StudentLoginPage() {
                 <div className="grid grid-cols-2 gap-2 text-center font-mono">
                   <div className="rounded bg-slate-50 p-1.5 border border-slate-200/90">
                     <div className="text-[8px] text-slate-400 uppercase">KAPI</div>
-                    <div className="text-xs font-black text-[#1e3a8a]">{dest.gate}</div>
+                    <div className="text-xs font-black text-brand-700">{dest.gate}</div>
                   </div>
                   <div className="rounded bg-slate-50 p-1.5 border border-slate-200/90">
                     <div className="text-[8px] text-slate-400 uppercase">KOLTUK</div>
@@ -337,7 +337,7 @@ export default function StudentLoginPage() {
                   </div>
                   <div className="rounded bg-slate-50 p-1.5 border border-slate-200/90">
                     <div className="text-[8px] text-slate-400 uppercase">ROTA</div>
-                    <div className="text-xs font-black text-[#1e3a8a]">IST➔{dest.code}</div>
+                    <div className="text-xs font-black text-brand-700">IST➔{dest.code}</div>
                   </div>
                   <div className="rounded bg-slate-50 p-1.5 border border-slate-200/90">
                     <div className="text-[8px] text-slate-400 uppercase">SEFER</div>
@@ -348,8 +348,8 @@ export default function StudentLoginPage() {
 
               {/* Authentic Digital Boarding Pass Verification */}
               <div className="rounded-xl bg-white border border-slate-200 p-3 flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
-                  <QrCode className="h-6 w-6 text-sky-300" />
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-900 text-white">
+                  <QrCode className="h-6 w-6 text-brand-200" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[10px] font-bold text-slate-800 truncate">
@@ -368,7 +368,7 @@ export default function StudentLoginPage() {
       <div className="relative z-10 mt-4 text-center">
         <Link
           href="/kurumsal-giris"
-          className="text-xs font-medium text-slate-500 hover:text-[#1e3a8a] hover:underline"
+          className="text-xs font-medium text-slate-500 hover:text-brand-700 hover:underline"
         >
           Danışman &amp; Kurumsal Panel Girişi →
         </Link>

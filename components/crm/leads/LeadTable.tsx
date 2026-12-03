@@ -431,7 +431,7 @@ export function LeadTable({
 
       {/* ── FLOATING BULK ACTION BAR ────────────────────────────────────────── */}
       {selectedIds.size > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0f172a] px-4 py-3 text-white shadow-md">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand-900 px-4 py-3 text-white shadow-md">
           <div className="flex items-center gap-2.5 text-xs">
             <span className="rounded-lg bg-sky-500/20 px-2.5 py-1 font-extrabold text-sky-300">
               {selectedIds.size} aday seçildi
@@ -462,7 +462,7 @@ export function LeadTable({
               type="button"
               disabled={isPending}
               onClick={handleBulkStatusApply}
-              className="rounded-xl bg-blue-600 px-3.5 py-1.5 font-bold text-white hover:bg-blue-500 disabled:opacity-50"
+              className="rounded-xl bg-brand-600 px-3.5 py-1.5 font-bold text-white hover:bg-brand-500 disabled:opacity-50"
             >
               Durumu Uygula
             </button>
@@ -501,7 +501,7 @@ export function LeadTable({
             className={cn(
               "flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all",
               callTab === "ALL"
-                ? "bg-[#0f172a] text-white shadow-sm"
+                ? "bg-brand-900 text-white shadow-sm"
                 : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100",
             )}
           >
@@ -517,13 +517,13 @@ export function LeadTable({
             className={cn(
               "flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all",
               callTab === "TODAY"
-                ? "bg-blue-700 text-white shadow-sm"
-                : "bg-white text-blue-700 border border-blue-200 hover:bg-blue-50",
+                ? "bg-brand-700 text-white shadow-sm"
+                : "bg-white text-brand-700 border border-brand-200 hover:bg-brand-50",
             )}
           >
             <PhoneCall className="h-3.5 w-3.5" />
             <span>Bugün Aranacaklar</span>
-            <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] text-blue-900">
+            <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[10px] text-brand-900">
               {leads.filter(isToday).length}
             </span>
           </button>
@@ -534,13 +534,13 @@ export function LeadTable({
             className={cn(
               "flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all",
               callTab === "OVERDUE"
-                ? "bg-red-600 text-white shadow-sm"
-                : "bg-white text-red-700 border border-red-200 hover:bg-red-50",
+                ? "bg-rose-600 text-white shadow-sm"
+                : "bg-white text-rose-700 border border-rose-200 hover:bg-rose-50",
             )}
           >
             <AlertTriangle className="h-3.5 w-3.5" />
             <span>Takibi Geçmiş (Overdue)</span>
-            <span className="rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] text-red-800 font-black">
+            <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] text-rose-800 font-black">
               {leads.filter(isOverdue).length}
             </span>
           </button>
@@ -590,7 +590,7 @@ export function LeadTable({
                 placeholder="İsim, e-posta, telefon veya şehir ara…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-xs sm:text-sm focus:border-[#0f172a] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-xs sm:text-sm focus:border-brand-700 focus:outline-none"
               />
             </div>
 
@@ -680,7 +680,7 @@ export function LeadTable({
               className={cn(
                 "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                 statusFilter === "ALL"
-                  ? "border-[#0f172a] bg-[#0f172a] text-white"
+                  ? "border-brand-900 bg-brand-900 text-white"
                   : "border-slate-200 text-slate-500 hover:border-slate-300",
               )}
             >
@@ -694,7 +694,7 @@ export function LeadTable({
                 className={cn(
                   "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                   statusFilter === s
-                    ? "border-[#0f172a] bg-[#0f172a] text-white"
+                    ? "border-brand-900 bg-brand-900 text-white"
                     : "border-slate-200 text-slate-500 hover:border-slate-300",
                 )}
               >
@@ -715,7 +715,7 @@ export function LeadTable({
                     checked={allFilteredSelected}
                     onChange={toggleSelectAll}
                     aria-label="Tümünü Seç"
-                    className="h-4 w-4 rounded border-slate-300 text-[#0f172a] focus:ring-[#0f172a]"
+                    className="h-4 w-4 rounded border-slate-300 text-brand-900 focus:ring-brand-900"
                   />
                 </th>
                 {[
@@ -756,8 +756,8 @@ export function LeadTable({
                     key={lead.id}
                     className={cn(
                       "group transition-colors hover:bg-slate-50/90",
-                      overdue && "bg-red-50/40",
-                      isSelected && "bg-blue-50/60",
+                      overdue && "bg-rose-50/40",
+                      isSelected && "bg-brand-50/60",
                       isPending && "opacity-60",
                     )}
                   >
@@ -768,7 +768,7 @@ export function LeadTable({
                         checked={isSelected}
                         onChange={() => toggleSelectRow(lead.id)}
                         aria-label={`${lead.fullName} seç`}
-                        className="h-4 w-4 rounded border-slate-300 text-[#0f172a] focus:ring-[#0f172a]"
+                        className="h-4 w-4 rounded border-slate-300 text-brand-900 focus:ring-brand-900"
                       />
                     </td>
 
@@ -777,7 +777,7 @@ export function LeadTable({
                       <button
                         type="button"
                         onClick={() => handleOpen(lead)}
-                        className="font-bold text-slate-900 hover:text-[#1e3a8a] hover:underline text-left block"
+                        className="font-bold text-slate-900 hover:text-brand-800 hover:underline text-left block"
                       >
                         {lead.fullName}
                       </button>
@@ -811,7 +811,7 @@ export function LeadTable({
                       <ProgramBadge program={lead.program} showIcon />
                       <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500">
                         {lead.visaStatus && (
-                          <span className="rounded bg-blue-50 px-1.5 py-0.5 font-medium text-blue-700">
+                          <span className="rounded bg-brand-50 px-1.5 py-0.5 font-medium text-brand-700">
                             Vize: {lead.visaStatus}
                           </span>
                         )}
@@ -826,9 +826,9 @@ export function LeadTable({
                             className={cn(
                               "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-bold",
                               overdue
-                                ? "bg-red-600 text-white"
+                                ? "bg-rose-600 text-white"
                                 : today
-                                ? "bg-blue-100 text-blue-800"
+                                ? "bg-brand-100 text-brand-800"
                                 : "bg-slate-100 text-slate-700",
                             )}
                           >
@@ -851,7 +851,7 @@ export function LeadTable({
                               type="button"
                               onClick={() => handlePostpone(lead.id, d)}
                               disabled={isPending}
-                              className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-600 hover:bg-[#0f172a] hover:text-white hover:border-[#0f172a] transition-colors"
+                              className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-600 hover:bg-brand-900 hover:text-white hover:border-brand-900 transition-colors"
                               title={`Takip tarihini ${d} gün ertele`}
                             >
                               +{d}G
@@ -889,7 +889,7 @@ export function LeadTable({
                         }
                         disabled={isPending}
                         className={cn(
-                          "rounded-lg border py-1 pl-2 pr-6 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-blue-300 disabled:opacity-50",
+                          "rounded-lg border py-1 pl-2 pr-6 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-brand-300 disabled:opacity-50",
                           lead.status === "REGISTERED"
                             ? "border-emerald-300 bg-emerald-50 text-emerald-800"
                             : "border-slate-200 bg-white text-slate-800",
@@ -916,7 +916,7 @@ export function LeadTable({
                           onClick={() => handleQuickMarkCalled(lead)}
                           disabled={isPending}
                           title="Arandı – Görüşüldü olarak işaretle"
-                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-100 transition-colors"
+                          className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-100 transition-colors"
                         >
                           <PhoneCall className="h-3.5 w-3.5" />
                           Arandı

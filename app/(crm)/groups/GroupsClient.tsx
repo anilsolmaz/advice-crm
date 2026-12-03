@@ -281,8 +281,8 @@ export default function GroupsClient({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#0f172a] flex items-center gap-2">
-            <UsersRound className="h-6 w-6 text-[#1e3a8a]" />
+          <h1 className="text-2xl font-bold text-brand-900 flex items-center gap-2">
+            <UsersRound className="h-6 w-6 text-brand-700" />
             {headerTitle}
           </h1>
           <p className="text-sm text-slate-500 mt-1">{headerDesc}</p>
@@ -296,7 +296,7 @@ export default function GroupsClient({
                 onClick={() => setViewMode("WAT")}
                 className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                   viewMode === "WAT"
-                    ? "bg-[#0f172a] text-white"
+                    ? "bg-brand-900 text-white"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -307,7 +307,7 @@ export default function GroupsClient({
                 onClick={() => setViewMode("SUMMER")}
                 className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                   viewMode === "SUMMER"
-                    ? "bg-[#0f172a] text-white"
+                    ? "bg-brand-900 text-white"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -318,7 +318,7 @@ export default function GroupsClient({
                 onClick={() => setViewMode("ACADEMY")}
                 className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                   viewMode === "ACADEMY"
-                    ? "bg-[#0f172a] text-white"
+                    ? "bg-brand-900 text-white"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -329,7 +329,7 @@ export default function GroupsClient({
                 onClick={() => setViewMode("LANGUAGE")}
                 className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                   viewMode === "LANGUAGE"
-                    ? "bg-[#0f172a] text-white"
+                    ? "bg-brand-900 text-white"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -341,7 +341,7 @@ export default function GroupsClient({
           <button
             type="button"
             onClick={exportCsv}
-            className="flex items-center gap-2 rounded-xl bg-[#0f172a] px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#1e3a8a]"
+            className="flex items-center gap-2 rounded-xl bg-brand-900 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-brand-800"
           >
             <Download className="h-4 w-4 text-sky-400" />
             CSV Dışa Aktar
@@ -399,12 +399,12 @@ export default function GroupsClient({
                         <td className="px-4 py-3 font-bold text-slate-900">
                           <Link
                             href={`/students/${r.id}`}
-                            className="hover:text-blue-600 hover:underline"
+                            className="hover:text-brand-600 hover:underline"
                           >
                             {r.fullName}
                           </Link>
                         </td>
-                        <td className="px-4 py-3 font-semibold text-indigo-700">
+                        <td className="px-4 py-3 font-semibold text-brand-700">
                           {r.sponsor}
                         </td>
                         <td className="px-4 py-3 font-mono text-slate-700">
@@ -415,7 +415,7 @@ export default function GroupsClient({
                         </td>
                         <td className="px-4 py-3">
                           {r.isGroupInterview ? (
-                            <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[10px] font-bold text-blue-700">
+                            <span className="rounded-full bg-brand-50 border border-brand-200 px-2.5 py-0.5 text-[10px] font-bold text-brand-700">
                               Evet (Grup)
                             </span>
                           ) : (
@@ -462,7 +462,7 @@ export default function GroupsClient({
               onClick={() => setOnlyVisaProcess((v) => !v)}
               className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
                 onlyVisaProcess
-                  ? "border-[#0f172a] bg-[#0f172a] text-white"
+                  ? "border-brand-900 bg-brand-900 text-white"
                   : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
               }`}
             >
@@ -500,7 +500,7 @@ export default function GroupsClient({
                         <td className="px-4 py-3">
                           <Link
                             href={`/students/${r.id}`}
-                            className="font-bold text-slate-900 hover:text-blue-600 hover:underline block"
+                            className="font-bold text-slate-900 hover:text-brand-600 hover:underline block"
                           >
                             {r.fullName}
                           </Link>
@@ -522,7 +522,7 @@ export default function GroupsClient({
                               {r.passportNumber}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 rounded bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
+                            <span className="inline-flex items-center gap-1 rounded bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
                               <AlertTriangle className="h-3 w-3" /> EKSİK
                             </span>
                           )}
@@ -604,8 +604,8 @@ export default function GroupsClient({
               onClick={() => setOnlyWarnings((v) => !v)}
               className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
                 onlyWarnings
-                  ? "border-red-600 bg-red-600 text-white"
-                  : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                  ? "border-rose-600 bg-rose-600 text-white"
+                  : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
               }`}
             >
               <AlertTriangle className="h-3.5 w-3.5" />
@@ -618,7 +618,7 @@ export default function GroupsClient({
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-[#0f172a] text-white">
+                  <tr className="border-b border-slate-200 bg-brand-900 text-white">
                     {[
                       "Öğrenci İsmi & Grup",
                       "Velisi",
@@ -661,11 +661,11 @@ export default function GroupsClient({
                           <td className="px-3.5 py-3">
                             <Link
                               href={`/students/${r.id}`}
-                              className="font-bold text-slate-900 hover:text-[#1e3a8a] hover:underline block"
+                              className="font-bold text-slate-900 hover:text-brand-800 hover:underline block"
                             >
                               {r.fullName}
                             </Link>
-                            <span className="text-[10px] font-semibold text-blue-700">
+                            <span className="text-[10px] font-semibold text-brand-700">
                               {r.groupName} · {PROGRAM_LABELS[r.program]}
                             </span>
                           </td>
@@ -684,7 +684,7 @@ export default function GroupsClient({
                                 {r.passportNumber}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 rounded bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
+                              <span className="inline-flex items-center gap-1 rounded bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
                                 <AlertTriangle className="h-3 w-3" /> EKSİK
                               </span>
                             )}
@@ -695,7 +695,7 @@ export default function GroupsClient({
                                 href={r.ukviLink}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2 py-1 font-bold text-blue-700 hover:bg-blue-100"
+                                className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-2 py-1 font-bold text-brand-700 hover:bg-brand-100"
                               >
                                 UKVI Form <ExternalLink className="h-3 w-3" />
                               </a>

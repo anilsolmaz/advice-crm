@@ -24,7 +24,7 @@ export default async function StudentDocumentsPage() {
 
   if (enrollments.length === 0) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center text-red-700">
+      <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-center text-rose-700">
         Öğrenci kaydınız bulunamadı.
       </div>
     );
@@ -34,8 +34,8 @@ export default async function StudentDocumentsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Belgelerim</h1>
-          <p className="text-xs text-gray-500 mt-1">
+          <h1 className="text-xl font-bold text-slate-900">Belgelerim</h1>
+          <p className="text-xs text-slate-500 mt-1">
             Programınız için gerekli evrakları buradan veya Anasayfa üzerinden tek tıkla yükleyip onay durumlarını takip edebilirsiniz.
           </p>
         </div>

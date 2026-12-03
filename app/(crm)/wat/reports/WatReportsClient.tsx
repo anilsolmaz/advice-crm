@@ -247,8 +247,8 @@ export function WatReportsClient({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-[#0f172a] flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-[#1e3a8a]" />
+          <h1 className="text-xl font-bold text-brand-900 flex items-center gap-2">
+            <BarChart3 className="h-5 w-5 text-brand-700" />
             Work &amp; Travel — Raporlama, Çoklu Filtreleme &amp; Excel
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -285,7 +285,7 @@ export function WatReportsClient({
           { key: "ALL" as const, label: "Tüm Öğrenciler", icon: Users, color: "text-slate-700" },
           { key: "PLACED" as const, label: "İşe Girenler", icon: Briefcase, color: "text-emerald-700" },
           { key: "UNPLACED" as const, label: "İşi Olmayanlar", icon: Briefcase, color: "text-amber-700" },
-          { key: "VISA_APPROVED" as const, label: "Vize Alanlar", icon: Stamp, color: "text-blue-700" },
+          { key: "VISA_APPROVED" as const, label: "Vize Alanlar", icon: Stamp, color: "text-brand-700" },
           { key: "VISA_DENIED" as const, label: "Vize Reddi Alanlar", icon: AlertTriangle, color: "text-rose-700" },
           { key: "DEFERRED" as const, label: "Seneye Erteleyenler", icon: ArrowRightCircle, color: "text-purple-700" },
         ].map((item) => {
@@ -299,7 +299,7 @@ export function WatReportsClient({
               className={cn(
                 "rounded-xl border p-3 text-left transition-all",
                 active
-                  ? "border-[#1e3a8a] bg-blue-50/70 ring-1 ring-[#1e3a8a]/20 shadow-xs"
+                  ? "border-brand-700 bg-brand-50/70 ring-1 ring-brand-700/20 shadow-xs"
                   : "border-slate-200 bg-white hover:border-slate-300",
               )}
             >
@@ -320,7 +320,7 @@ export function WatReportsClient({
       {/* 7.2 Birleşik Filtre Paneli */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
         <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-          <Filter className="h-3.5 w-3.5 text-[#1e3a8a]" />
+          <Filter className="h-3.5 w-3.5 text-brand-700" />
           Detaylı Birleşik Filtreler (Örn: Yüzme biliyor + İngilizce B2+ + İstanbul randevulu)
         </div>
 
@@ -516,7 +516,7 @@ export function WatReportsClient({
                     <td className="px-4 py-2.5">
                       <Link
                         href={`/students/${s.id}`}
-                        className="font-bold text-slate-900 hover:text-blue-600 hover:underline"
+                        className="font-bold text-slate-900 hover:text-brand-600 hover:underline"
                       >
                         {s.fullName}
                       </Link>
@@ -536,7 +536,7 @@ export function WatReportsClient({
                       </p>
                     </td>
                     <td className="px-3 py-2.5">
-                      <span className="rounded bg-blue-50 px-1.5 py-0.5 font-bold text-blue-700">
+                      <span className="rounded bg-brand-50 px-1.5 py-0.5 font-bold text-brand-700">
                         {s.englishLevel || "—"}
                       </span>
                       <span className="ml-1.5 text-slate-500">

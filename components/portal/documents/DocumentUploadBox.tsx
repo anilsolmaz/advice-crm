@@ -93,16 +93,16 @@ export function DocumentUploadBox({ studentId, onSuccess }: Props) {
   }
 
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+    <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
       <div className="mb-4">
-        <h3 className="text-base font-bold text-gray-900">Yeni Belge Yükle</h3>
-        <p className="text-xs text-gray-500 mt-0.5">
+        <h3 className="text-base font-bold text-slate-900">Yeni Belge Yükle</h3>
+        <p className="text-xs text-slate-500 mt-0.5">
           PDF, PNG veya JPEG formatında (en fazla 10 MB) evrak yükleyebilirsiniz.
         </p>
       </div>
 
       {errorMsg && (
-        <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+        <div className="mb-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
@@ -118,13 +118,13 @@ export function DocumentUploadBox({ studentId, onSuccess }: Props) {
       <form onSubmit={handleUpload} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
               Belge Türü *
             </label>
             <select
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value as DocumentType)}
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:border-brand-500 focus:outline-none"
             >
               {DOCUMENT_OPTIONS.map((type) => (
                 <option key={type} value={type}>
@@ -135,50 +135,50 @@ export function DocumentUploadBox({ studentId, onSuccess }: Props) {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
               Son Geçerlilik Tarihi (Varsa)
             </label>
             <input
               type="date"
               value={expiryDate}
               onChange={(e) => setExpiryDate(e.target.value)}
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:border-brand-500 focus:outline-none"
             />
           </div>
         </div>
 
         {/* Drag and Drop / File Input */}
         <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1">
+          <label className="block text-xs font-semibold text-slate-700 mb-1">
             Belge Dosyası *
           </label>
-          <div className="relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/50 p-6 hover:border-blue-400 hover:bg-blue-50/20 transition-all">
+          <div className="relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 p-6 hover:border-brand-400 hover:bg-brand-50/20 transition-all">
             {file ? (
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
                   <FileText className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-gray-800 truncate max-w-xs">{file.name}</p>
-                  <p className="text-[10px] text-gray-400">
+                  <p className="text-xs font-bold text-slate-800 truncate max-w-xs">{file.name}</p>
+                  <p className="text-[10px] text-slate-400">
                     {(file.size / (1024 * 1024)).toFixed(2)} MB
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setFile(null)}
-                  className="rounded-full p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-600"
+                  className="rounded-full p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             ) : (
               <>
-                <Upload className="h-8 w-8 text-gray-400 mb-2" />
-                <p className="text-xs font-semibold text-gray-700">
+                <Upload className="h-8 w-8 text-slate-400 mb-2" />
+                <p className="text-xs font-semibold text-slate-700">
                   Dosya seçmek için tıklayın veya buraya sürükleyin
                 </p>
-                <p className="text-[10px] text-gray-400 mt-1">PDF, JPG, PNG (Maks 10MB)</p>
+                <p className="text-[10px] text-slate-400 mt-1">PDF, JPG, PNG (Maks 10MB)</p>
                 <input
                   type="file"
                   accept=".pdf,.png,.jpg,.jpeg"
@@ -195,7 +195,7 @@ export function DocumentUploadBox({ studentId, onSuccess }: Props) {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1">
+          <label className="block text-xs font-semibold text-slate-700 mb-1">
             Danışmana Not (Opsiyonel)
           </label>
           <input
@@ -203,7 +203,7 @@ export function DocumentUploadBox({ studentId, onSuccess }: Props) {
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Örn: Pasaportum yenilendi, 2. sayfayı ekledim..."
-            className="w-full rounded-xl border border-gray-200 px-3.5 py-2 text-sm text-gray-800 placeholder-gray-400 focus:border-blue-500 focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-800 placeholder-slate-400 focus:border-brand-500 focus:outline-none"
           />
         </div>
 
@@ -211,7 +211,7 @@ export function DocumentUploadBox({ studentId, onSuccess }: Props) {
           <button
             type="submit"
             disabled={isUploading || !file}
-            className="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            className="flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-50 transition-colors"
           >
             {isUploading ? (
               <>

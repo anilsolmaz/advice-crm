@@ -337,7 +337,7 @@ export function LedgerWorkspaceClient({
   return (
     <div className="space-y-5">
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-[#0f172a] px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
+        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-brand-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
           {toast}
         </div>
       )}
@@ -393,7 +393,7 @@ export function LedgerWorkspaceClient({
               setEntryForm((p) => ({ ...p, kind: "DEFERRED_COLLECTION" }));
               setEntryModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f172a] px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
           >
             <Plus className="h-3.5 w-3.5" />
             Yeni Hareket
@@ -438,7 +438,7 @@ export function LedgerWorkspaceClient({
                 onClick={() => setTab(t.id as typeof tab)}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
                   tab === t.id
-                    ? "bg-[#0f172a] text-white"
+                    ? "bg-brand-900 text-white"
                     : "text-slate-600 hover:bg-slate-100"
                 }`}
               >
@@ -886,7 +886,7 @@ export function LedgerWorkspaceClient({
               <button
                 type="submit"
                 disabled={isPending}
-                className="rounded-xl bg-[#0f172a] px-4 py-2 text-xs font-bold text-white hover:bg-slate-800"
+                className="rounded-xl bg-brand-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800"
               >
                 Kaydı İşle
               </button>
@@ -1038,7 +1038,7 @@ export function LedgerWorkspaceClient({
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f172a] px-3.5 py-1.5 text-xs font-bold text-white"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-3.5 py-1.5 text-xs font-bold text-white"
                 >
                   <Printer className="h-3.5 w-3.5" />
                   Yazdır / PDF Kaydet

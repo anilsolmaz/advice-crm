@@ -111,7 +111,7 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
     <div className="space-y-6">
       {/* ── Status Pills & Stats ─────────────────────────────────────────── */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 rounded-2xl border border-gray-100 bg-white p-1.5 shadow-sm">
+        <div className="flex items-center gap-2 rounded-2xl border border-slate-100 bg-white p-1.5 shadow-sm">
           <button
             onClick={() => {
               setActiveStatus("PENDING");
@@ -122,7 +122,7 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
               "flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors",
               activeStatus === "PENDING"
                 ? "bg-amber-500 text-white shadow-sm"
-                : "text-gray-600 hover:text-gray-900"
+                : "text-slate-600 hover:text-slate-900"
             )}
           >
             <Clock className="h-3.5 w-3.5" />
@@ -139,7 +139,7 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
               "flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors",
               activeStatus === "APPROVED"
                 ? "bg-emerald-600 text-white shadow-sm"
-                : "text-gray-600 hover:text-gray-900"
+                : "text-slate-600 hover:text-slate-900"
             )}
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -156,7 +156,7 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
               "flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors",
               activeStatus === "REVISION_REQUESTED"
                 ? "bg-rose-600 text-white shadow-sm"
-                : "text-gray-600 hover:text-gray-900"
+                : "text-slate-600 hover:text-slate-900"
             )}
           >
             <XCircle className="h-3.5 w-3.5" />
@@ -185,10 +185,10 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
 
       {/* ── Main Review Layout ───────────────────────────────────────────── */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-gray-100 bg-white p-12 text-center shadow-sm">
+        <div className="rounded-2xl border border-slate-100 bg-white p-12 text-center shadow-sm">
           <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400 mb-3" />
-          <h3 className="text-base font-bold text-gray-900">Bu sekmede bekleyen talep yok</h3>
-          <p className="text-xs text-gray-500 mt-1">
+          <h3 className="text-base font-bold text-slate-900">Bu sekmede bekleyen talep yok</h3>
+          <p className="text-xs text-slate-500 mt-1">
             Öğrenciler portaldan yeni profil veya evrak değişikliği talep ettiğinde burada listelenecektir.
           </p>
         </div>
@@ -209,32 +209,32 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
                   className={cn(
                     "w-full text-left rounded-2xl border p-4 transition-all duration-200",
                     isSelected
-                      ? "border-blue-600 bg-blue-50/50 shadow-sm"
-                      : "border-gray-100 bg-white hover:border-gray-200"
+                      ? "border-brand-600 bg-brand-50/50 shadow-sm"
+                      : "border-slate-100 bg-white hover:border-slate-200"
                   )}
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-blue-700 font-bold text-xs">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-100 text-brand-700 font-bold text-xs">
                         {item.studentName.charAt(0).toUpperCase()}
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-gray-900">{item.studentName}</p>
-                        <p className="text-[11px] text-gray-400">{item.studentEmail}</p>
+                        <p className="text-xs font-bold text-slate-900">{item.studentName}</p>
+                        <p className="text-[11px] text-slate-400">{item.studentEmail}</p>
                       </div>
                     </div>
-                    <span className="text-[10px] text-gray-400 font-mono">
+                    <span className="text-[10px] text-slate-400 font-mono">
                       {formatDate(item.createdAt)}
                     </span>
                   </div>
 
                   <div className="mt-3 flex items-center justify-between text-[11px]">
-                    <span className="rounded-lg bg-white px-2 py-0.5 font-semibold text-gray-700 border border-gray-100">
+                    <span className="rounded-lg bg-white px-2 py-0.5 font-semibold text-slate-700 border border-slate-100">
                       {item.newData?.fileUrl === "SYSTEM_CV"
                         ? "İngilizce CV"
                         : APPROVAL_ENTITY_LABELS[item.entityType] || item.entityType}
                     </span>
-                    <span className="font-semibold text-blue-600 flex items-center gap-0.5">
+                    <span className="font-semibold text-brand-600 flex items-center gap-0.5">
                       İncele <ArrowRight className="h-3 w-3" />
                     </span>
                   </div>
@@ -245,19 +245,19 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
 
           {/* Sağ Kolon: Diff Görüntüleyici ve Karar Paneli */}
           {current && (
-            <div className="lg:col-span-8 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm space-y-6">
+            <div className="lg:col-span-8 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm space-y-6">
               {/* Header */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="rounded-lg bg-amber-50 border border-amber-200 px-2 py-0.5 text-xs font-bold text-amber-700">
                       Onay Bekleyen Talep
                     </span>
-                    <span className="text-xs text-gray-400">
+                    <span className="text-xs text-slate-400">
                       Oluşturulma: {formatDateTime(current.createdAt)}
                     </span>
                   </div>
-                  <h2 className="text-lg font-bold text-gray-900 mt-1">
+                  <h2 className="text-lg font-bold text-slate-900 mt-1">
                     {current.studentName} —{" "}
                     {current.newData?.fileUrl === "SYSTEM_CV"
                       ? "İngilizce CV İncelemesi"
@@ -308,12 +308,12 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
                     value={revisionReason}
                     onChange={(e) => setRevisionReason(e.target.value)}
                     placeholder="Örn: Yüklenen pasaport görüntüsünde son geçerlilik tarihi okunmuyor, lütfen tekrar yükleyin."
-                    className="w-full rounded-xl border border-rose-200 bg-white p-3 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-rose-400"
+                    className="w-full rounded-xl border border-rose-200 bg-white p-3 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-rose-400"
                   />
                   <div className="flex justify-end gap-2">
                     <button
                       onClick={() => setIsRejectOpen(false)}
-                      className="rounded-lg px-3 py-1.5 text-xs text-gray-500 hover:text-gray-700"
+                      className="rounded-lg px-3 py-1.5 text-xs text-slate-500 hover:text-slate-700"
                     >
                       Vazgeç
                     </button>
@@ -336,16 +336,16 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
               />
 
               {/* Side-by-Side Diff Table */}
-              <div className="overflow-hidden rounded-xl border border-gray-100">
+              <div className="overflow-hidden rounded-xl border border-slate-100">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-gray-50 border-b border-gray-100">
+                  <thead className="bg-slate-50 border-b border-slate-100">
                     <tr>
-                      <th className="px-4 py-3 font-semibold text-gray-500 w-1/3">Alan Adı</th>
+                      <th className="px-4 py-3 font-semibold text-slate-500 w-1/3">Alan Adı</th>
                       <th className="px-4 py-3 font-semibold text-rose-600 w-1/3">Mevcut Canlı Değer</th>
                       <th className="px-4 py-3 font-semibold text-emerald-600 w-1/3">Öğrencinin Yeni Girişi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-slate-100">
                     {allKeys.map((key) => {
                       const oldVal = current.oldData?.[key];
                       const newVal = current.newData?.[key];
@@ -356,14 +356,14 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
                         (newVal.startsWith("/uploads/") || newVal.startsWith("http"));
 
                       return (
-                        <tr key={key} className={cn("hover:bg-gray-50/50", isChanged && "bg-amber-50/20")}>
-                          <td className="px-4 py-3 font-medium text-gray-700">
+                        <tr key={key} className={cn("hover:bg-slate-50/50", isChanged && "bg-amber-50/20")}>
+                          <td className="px-4 py-3 font-medium text-slate-700">
                             {APPROVAL_FIELD_LABELS[key] || key}
                           </td>
                           <td className="px-4 py-3 text-rose-600 line-through decoration-rose-400 font-medium">
                             {oldVal !== undefined && oldVal !== null && String(oldVal).trim() !== ""
                               ? formatApprovalValue(key, oldVal)
-                              : <span className="text-gray-300 italic">Boş</span>}
+                              : <span className="text-slate-300 italic">Boş</span>}
                           </td>
                           <td className="px-4 py-3 font-semibold text-emerald-700 bg-emerald-50/40">
                             {isOpenableUrl ? (
@@ -371,14 +371,14 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
                                 href={String(newVal)}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-blue-700 hover:underline font-bold"
+                                className="inline-flex items-center gap-1 text-brand-700 hover:underline font-bold"
                               >
                                 <span>Belgeyi Yeni Sekmede Aç</span>
                                 <ExternalLink className="h-3 w-3" />
                               </a>
                             ) : newVal !== undefined && newVal !== null && String(newVal).trim() !== ""
                               ? formatApprovalValue(key, newVal)
-                              : <span className="text-gray-400 italic">Silindi</span>}
+                              : <span className="text-slate-400 italic">Silindi</span>}
                           </td>
                         </tr>
                       );

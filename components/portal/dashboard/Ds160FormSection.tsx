@@ -133,8 +133,8 @@ export function Ds160FormSection({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
         <div>
-          <h3 className="text-base font-bold text-[#0f172a] flex items-center gap-2">
-            <FileCheck className="h-5 w-5 text-[#1e3a8a]" />
+          <h3 className="text-base font-bold text-brand-900 flex items-center gap-2">
+            <FileCheck className="h-5 w-5 text-brand-700" />
             ABD Vizesi DS-160 Bilgi Toplama Formu
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -147,7 +147,7 @@ export function Ds160FormSection({
             isSubmitted
               ? "bg-emerald-100 text-emerald-800"
               : resolvedStatus === "DRAFT"
-              ? "bg-blue-100 text-blue-800"
+              ? "bg-brand-100 text-brand-800"
               : "bg-amber-100 text-amber-800"
           }`}
         >
@@ -162,7 +162,7 @@ export function Ds160FormSection({
       {/* Advisor-Locked Official Codes (Read-Only for Student) */}
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
         <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-          <Lock className="h-3.5 w-3.5 text-[#1e3a8a]" />
+          <Lock className="h-3.5 w-3.5 text-brand-700" />
           <span>Resmî Takip Numaraları (Yalnızca ADVICE Danışmanınız Tarafından Girilir)</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -186,8 +186,8 @@ export function Ds160FormSection({
       </div>
 
       {/* English Uppercase Info Banner */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs text-blue-900">
-        <Info className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
+      <div className="flex items-start gap-2.5 rounded-xl border border-brand-200 bg-brand-50/70 px-4 py-3 text-xs text-brand-900">
+        <Info className="h-4 w-4 text-brand-600 shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           <strong>Önemli:</strong> Tüm alanlar ABD vize sistemine (CEAC) uyum için otomatik olarak{" "}
           <strong>İNGİLİZCE KARAKTER VE BÜYÜK HARF</strong> formatına dönüştürülür. Pasaportunuzda yazdığı şekliyle eksiksiz doldurunuz.
@@ -197,8 +197,8 @@ export function Ds160FormSection({
       <form onSubmit={handleSubmit} className="space-y-6 text-xs">
         {/* Section 1: Personal & Passport */}
         <div className="space-y-3">
-          <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#0f172a] border-b border-slate-100 pb-2">
-            <User className="h-4 w-4 text-[#1e3a8a]" />
+          <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-brand-900 border-b border-slate-100 pb-2">
+            <User className="h-4 w-4 text-brand-700" />
             1. Kişisel &amp; Pasaport Bilgileri
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -305,8 +305,8 @@ export function Ds160FormSection({
 
         {/* Section 2: Travel & US Contact */}
         <div className="space-y-3 pt-2 border-t border-slate-100">
-          <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#0f172a] border-b border-slate-100 pb-2">
-            <Plane className="h-4 w-4 text-[#1e3a8a]" />
+          <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-brand-900 border-b border-slate-100 pb-2">
+            <Plane className="h-4 w-4 text-brand-700" />
             2. Seyahat &amp; ABD İletişim / İşveren Bilgileri
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -470,8 +470,8 @@ export function Ds160FormSection({
 
         {/* Section 3: Family Information */}
         <div className="space-y-3 pt-2 border-t border-slate-100">
-          <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#0f172a] border-b border-slate-100 pb-2">
-            <Users className="h-4 w-4 text-[#1e3a8a]" />
+          <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-brand-900 border-b border-slate-100 pb-2">
+            <Users className="h-4 w-4 text-brand-700" />
             3. Aile Bilgileri
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -550,8 +550,8 @@ export function Ds160FormSection({
 
         {/* Section 4: Education & Social Media */}
         <div className="space-y-3 pt-2 border-t border-slate-100">
-          <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#0f172a] border-b border-slate-100 pb-2">
-            <GraduationCap className="h-4 w-4 text-[#1e3a8a]" />
+          <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-brand-900 border-b border-slate-100 pb-2">
+            <GraduationCap className="h-4 w-4 text-brand-700" />
             4. Eğitim, Sosyal Medya &amp; Ek Notlar
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -633,7 +633,7 @@ export function Ds160FormSection({
             <button
               type="submit"
               disabled={isPending}
-              className="flex items-center gap-2 rounded-xl bg-[#0f172a] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl bg-brand-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-800 disabled:opacity-50"
             >
               <Send className="h-4 w-4 text-sky-400" />
               {isPending ? "Gönderiliyor…" : "DS-160 Formunu Kaydet & Danışmana Gönder"}

@@ -214,7 +214,7 @@ export function InteractiveDocumentGrid({
     <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
       {/* Header + Top-Right Visual Status Legend */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
-        <h2 className="text-base font-bold text-[#0f172a]">
+        <h2 className="text-base font-bold text-brand-900">
           Zorunlu Belge Durumu
         </h2>
 
@@ -263,8 +263,8 @@ export function InteractiveDocumentGrid({
         <div className="space-y-2.5 pt-4 border-t border-slate-100">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <Building2 className="h-3.5 w-3.5 text-[#1e3a8a]" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#1e3a8a]">
+              <Building2 className="h-3.5 w-3.5 text-brand-700" />
+              <h3 className="text-xs font-bold uppercase tracking-wider text-brand-700">
                 ADVICE / Sponsor Tarafından Yüklenecek Belgeler
               </h3>
             </div>
@@ -285,12 +285,12 @@ export function InteractiveDocumentGrid({
             <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50">
               <div className="flex items-center gap-2.5">
                 {isSelectedAdviceDoc ? (
-                  <Lock className="h-5 w-5 text-[#1e3a8a]" />
+                  <Lock className="h-5 w-5 text-brand-700" />
                 ) : (
-                  <FileText className="h-5 w-5 text-[#1e3a8a]" />
+                  <FileText className="h-5 w-5 text-brand-700" />
                 )}
                 <div>
-                  <h3 className="text-sm font-bold text-[#0f172a]">
+                  <h3 className="text-sm font-bold text-brand-900">
                     {selectedDocConfig.label}
                   </h3>
                   <p className="text-[11px] text-slate-500">
@@ -330,7 +330,7 @@ export function InteractiveDocumentGrid({
                         href={viewUrl}
                         target={selectedExisting.fileUrl === "SYSTEM_CV" ? undefined : "_blank"}
                         rel={selectedExisting.fileUrl === "SYSTEM_CV" ? undefined : "noreferrer"}
-                        className="inline-flex items-center gap-1 font-bold text-[#1e3a8a] hover:underline shrink-0"
+                        className="inline-flex items-center gap-1 font-bold text-brand-700 hover:underline shrink-0"
                       >
                         <span>Görüntüle</span>
                         <ExternalLink className="h-3 w-3" />
@@ -360,8 +360,8 @@ export function InteractiveDocumentGrid({
               {/* Read-only view for ADVICE-uploaded documents */}
               {isSelectedAdviceDoc ? (
                 <div className="space-y-4">
-                  <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 text-slate-700 leading-relaxed space-y-1.5">
-                    <p className="font-bold text-[#0f172a]">
+                  <div className="rounded-xl border border-brand-200 bg-brand-50/60 p-4 text-slate-700 leading-relaxed space-y-1.5">
+                    <p className="font-bold text-brand-900">
                       Bu belge ADVICE / Sponsor tarafından yüklenir.
                     </p>
                     <p className="text-[11px] text-slate-600">
@@ -373,7 +373,7 @@ export function InteractiveDocumentGrid({
                     <button
                       type="button"
                       onClick={() => setSelectedDocConfig(null)}
-                      className="rounded-xl bg-[#0f172a] px-4 py-2 font-bold text-white hover:bg-[#1e3a8a]"
+                      className="rounded-xl bg-brand-900 px-4 py-2 font-bold text-white hover:bg-brand-800"
                     >
                       Kapat
                     </button>
@@ -383,10 +383,10 @@ export function InteractiveDocumentGrid({
                 <>
                   {/* Special CTA for CV document */}
                   {selectedDocConfig.type === "CV" && (
-                    <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 flex items-center justify-between gap-3">
+                    <div className="rounded-xl border border-brand-200 bg-brand-50/70 p-3.5 flex items-center justify-between gap-3">
                       <div className="space-y-0.5">
-                        <p className="font-bold text-[#0f172a] flex items-center gap-1.5">
-                          <Sparkles className="h-3.5 w-3.5 text-blue-600" />
+                        <p className="font-bold text-brand-900 flex items-center gap-1.5">
+                          <Sparkles className="h-3.5 w-3.5 text-brand-600" />
                           Sistemden İngilizce CV Oluştur
                         </p>
                         <p className="text-[11px] text-slate-600">
@@ -396,7 +396,7 @@ export function InteractiveDocumentGrid({
                       <Link
                         href="/cv"
                         onClick={() => setSelectedDocConfig(null)}
-                        className="shrink-0 rounded-xl bg-blue-600 px-3 py-2 text-[11px] font-bold text-white hover:bg-blue-700"
+                        className="shrink-0 rounded-xl bg-brand-600 px-3 py-2 text-[11px] font-bold text-white hover:bg-brand-700"
                       >
                         CV Formuma Git →
                       </Link>
@@ -418,7 +418,7 @@ export function InteractiveDocumentGrid({
                         type="file"
                         accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
                         onChange={(e) => setFile(e.target.files?.[0] || null)}
-                        className="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 text-xs text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-[#0f172a] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:border-[#1e3a8a]"
+                        className="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 text-xs text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:border-brand-700"
                       />
                     </div>
 
@@ -431,7 +431,7 @@ export function InteractiveDocumentGrid({
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         placeholder="Belgeyle ilgili eklemek istediğiniz not…"
-                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-[#0f172a] focus:outline-none"
+                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-brand-700 focus:outline-none"
                       />
                     </div>
 
@@ -463,7 +463,7 @@ export function InteractiveDocumentGrid({
                       <button
                         type="submit"
                         disabled={!file || isUploading}
-                        className="flex items-center gap-1.5 rounded-xl bg-[#0f172a] px-4 py-2 font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-50"
+                        className="flex items-center gap-1.5 rounded-xl bg-brand-900 px-4 py-2 font-bold text-white hover:bg-brand-800 disabled:opacity-50"
                       >
                         {isUploading ? (
                           <>

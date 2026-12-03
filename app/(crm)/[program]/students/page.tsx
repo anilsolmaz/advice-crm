@@ -161,14 +161,14 @@ export default async function ProgramStudentsPage({ params }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <ProgramBadge program={programEnum} showIcon size="md" />
-          <h1 className="text-lg font-bold tracking-tight text-gray-900">
+          <h1 className="text-lg font-bold tracking-tight text-slate-900">
             {title} — Kayıtlı Öğrenciler
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700 shadow-2xs">
-            <Users className="h-3.5 w-3.5 text-blue-600" />
+            <Users className="h-3.5 w-3.5 text-brand-600" />
             Toplam: <strong>{totalCount}</strong>
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1 font-semibold text-emerald-800">

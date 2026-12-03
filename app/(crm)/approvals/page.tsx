@@ -57,10 +57,10 @@ export default async function ApprovalsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           Onay Kuyruğu (Global Approval Center)
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-sm text-slate-500 mt-1">
           Öğrencilerin self-servis portaldan ilettiği profil, kimlik ve operasyonel form değişikliklerinin danışman denetim merkezi.
         </p>
       </div>

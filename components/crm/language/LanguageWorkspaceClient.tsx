@@ -107,7 +107,7 @@ interface Props {
 const STAGES = [
   { key: "NEW_INQUIRY", label: "Yeni talep", color: "bg-slate-100 text-slate-700" },
   { key: "CONTACTED", label: "Görüşüldü", color: "bg-sky-50 text-sky-700" },
-  { key: "QUOTED", label: "Teklif verildi", color: "bg-indigo-50 text-indigo-700" },
+  { key: "QUOTED", label: "Teklif verildi", color: "bg-brand-50 text-brand-700" },
   { key: "ENROLLED", label: "Kayıt", color: "bg-amber-50 text-amber-800" },
   { key: "VISA", label: "Vize", color: "bg-purple-50 text-purple-700" },
   { key: "STUDYING", label: "Eğitimde", color: "bg-teal-50 text-teal-800" },
@@ -117,7 +117,7 @@ const STAGES = [
 const VISA_STATUSES = [
   { key: "NOT_STARTED", label: "Başlanmadı", cls: "bg-slate-100 text-slate-600" },
   { key: "PREPARING", label: "Evrak Hazırlanıyor", cls: "bg-amber-50 text-amber-800" },
-  { key: "APPLIED", label: "Başvuruldu", cls: "bg-indigo-50 text-indigo-800" },
+  { key: "APPLIED", label: "Başvuruldu", cls: "bg-brand-50 text-brand-800" },
   { key: "APPROVED", label: "Onaylandı", cls: "bg-emerald-50 text-emerald-700" },
   { key: "REJECTED", label: "Reddedildi", cls: "bg-rose-50 text-rose-700" },
 ];
@@ -434,7 +434,7 @@ export function LanguageWorkspaceClient({
   return (
     <div className="space-y-5">
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-[#0f172a] px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
+        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-brand-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
           {toast}
         </div>
       )}
@@ -739,7 +739,7 @@ export function LanguageWorkspaceClient({
                   {school.programsOffered.map((prog) => (
                     <span
                       key={prog}
-                      className="rounded-lg bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700"
+                      className="rounded-lg bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700"
                     >
                       {prog}
                     </span>
@@ -892,7 +892,7 @@ export function LanguageWorkspaceClient({
                   type="button"
                   disabled={isPending}
                   onClick={() => handleSendEnrollmentForm(editingStudent.id)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-100"
                 >
                   <Mail className="h-3.5 w-3.5" />
                   Enrollment Formu Gönder
@@ -1208,7 +1208,7 @@ export function LanguageWorkspaceClient({
               {/* Country-based Visa Checklist */}
               <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <Globe2 className="h-3.5 w-3.5 text-indigo-600" />
+                  <Globe2 className="h-3.5 w-3.5 text-brand-600" />
                   Ülke Bazlı Vize Evrak Listesi ({editForm.targetCountry || "İngiltere"})
                 </h3>
                 <div className="flex flex-wrap gap-1.5">
@@ -1293,7 +1293,7 @@ export function LanguageWorkspaceClient({
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="rounded-xl bg-[#0f172a] px-4 py-2 text-xs font-bold text-white hover:bg-slate-800"
+                  className="rounded-xl bg-brand-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800"
                 >
                   Ödemeyi İşle
                 </button>

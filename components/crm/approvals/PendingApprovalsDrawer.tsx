@@ -99,21 +99,21 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
     <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/50">
       <div className="flex h-full w-full max-w-4xl flex-col bg-white shadow-2xl">
         {/* Top bar */}
-        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
               <Clock className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-gray-900">Bekleyen Onay Kuyruğu</h2>
-              <p className="text-xs text-gray-500">
+              <h2 className="text-base font-bold text-slate-900">Bekleyen Onay Kuyruğu</h2>
+              <p className="text-xs text-slate-500">
                 {approvals.length} adet öğrenci değişiklik talebi onay bekliyor
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
+            className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
@@ -122,7 +122,7 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
         {statusMsg && (
           <div
             className={`px-6 py-2.5 text-xs font-semibold ${
-              statusMsg.type === "success" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"
+              statusMsg.type === "success" ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800"
             }`}
           >
             {statusMsg.text}
@@ -132,14 +132,14 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
         {/* Content split */}
         {approvals.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
-            <UserCheck className="h-12 w-12 text-gray-300 mb-3" />
-            <h3 className="text-sm font-bold text-gray-700">Tüm Talepler Değerlendirildi</h3>
-            <p className="text-xs text-gray-400 mt-1">Şu anda onay bekleyen değişiklik talebi yok.</p>
+            <UserCheck className="h-12 w-12 text-slate-300 mb-3" />
+            <h3 className="text-sm font-bold text-slate-700">Tüm Talepler Değerlendirildi</h3>
+            <p className="text-xs text-slate-400 mt-1">Şu anda onay bekleyen değişiklik talebi yok.</p>
           </div>
         ) : (
           <div className="flex flex-1 overflow-hidden">
             {/* Left approval list */}
-            <div className="w-1/3 border-r border-gray-100 overflow-y-auto divide-y divide-gray-50">
+            <div className="w-1/3 border-r border-slate-100 overflow-y-auto divide-y divide-slate-50">
               {approvals.map((item) => {
                 const isSelected = selectedApproval?.id === item.id;
                 return (
@@ -150,16 +150,16 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
                       setIsRevisionInputOpen(false);
                     }}
                     className={`w-full text-left p-4 transition-colors ${
-                      isSelected ? "bg-blue-50/80 border-r-2 border-blue-600" : "hover:bg-gray-50"
+                      isSelected ? "bg-brand-50/80 border-r-2 border-brand-600" : "hover:bg-slate-50"
                     }`}
                   >
-                    <p className="text-xs font-bold text-gray-900 truncate">{item.studentName}</p>
-                    <p className="text-[11px] text-blue-700 mt-0.5">
+                    <p className="text-xs font-bold text-slate-900 truncate">{item.studentName}</p>
+                    <p className="text-[11px] text-brand-700 mt-0.5">
                       {item.newData?.fileUrl === "SYSTEM_CV"
                         ? "İngilizce CV"
                         : APPROVAL_ENTITY_LABELS[item.entityType] || item.entityType}
                     </p>
-                    <p className="text-[10px] text-gray-400 mt-1">{formatDate(item.createdAt)}</p>
+                    <p className="text-[10px] text-slate-400 mt-1">{formatDate(item.createdAt)}</p>
                   </button>
                 );
               })}
@@ -169,15 +169,15 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
             {selectedApproval && (
               <div className="flex-1 flex flex-col justify-between overflow-y-auto p-6 space-y-6">
                 <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                     <div>
-                      <h3 className="text-sm font-bold text-gray-900">
+                      <h3 className="text-sm font-bold text-slate-900">
                         {selectedApproval.studentName} —{" "}
                         {selectedApproval.newData?.fileUrl === "SYSTEM_CV"
                           ? "İngilizce CV İncelemesi"
                           : APPROVAL_ENTITY_LABELS[selectedApproval.entityType] || "Talep Detayı"}
                       </h3>
-                      <p className="text-xs text-gray-500">{selectedApproval.studentEmail}</p>
+                      <p className="text-xs text-slate-500">{selectedApproval.studentEmail}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <Link
@@ -203,16 +203,16 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
                   />
 
                   {/* Diff Table */}
-                  <div className="rounded-xl border border-gray-100 overflow-hidden">
+                  <div className="rounded-xl border border-slate-100 overflow-hidden">
                     <table className="w-full text-xs">
                       <thead>
-                        <tr className="bg-gray-50 border-b border-gray-100 text-gray-500">
+                        <tr className="bg-slate-50 border-b border-slate-100 text-slate-500">
                           <th className="py-2.5 px-3 text-left font-semibold">Alan Adı</th>
                           <th className="py-2.5 px-3 text-left font-semibold">Mevcut Değer</th>
                           <th className="py-2.5 px-3 text-left font-semibold">Talep Edilen (Yeni)</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-50">
+                      <tbody className="divide-y divide-slate-50">
                         {filterApprovalKeys(Object.keys(selectedApproval.newData)).map((key) => {
                           const oldVal = selectedApproval.oldData ? selectedApproval.oldData[key] : null;
                           const newVal = selectedApproval.newData[key];
@@ -226,11 +226,11 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
                             (newVal.startsWith("/uploads/") || newVal.startsWith("http"));
 
                           return (
-                            <tr key={key} className="hover:bg-gray-50/50">
-                              <td className="py-2.5 px-3 font-semibold text-gray-700">
+                            <tr key={key} className="hover:bg-slate-50/50">
+                              <td className="py-2.5 px-3 font-semibold text-slate-700">
                                 {APPROVAL_FIELD_LABELS[key] || key}
                               </td>
-                              <td className="py-2.5 px-3 text-red-600 line-through bg-red-50/20 font-medium">
+                              <td className="py-2.5 px-3 text-rose-600 line-through bg-rose-50/20 font-medium">
                                 {formatApprovalValue(key, oldVal)}
                               </td>
                               <td className="py-2.5 px-3 text-emerald-700 font-bold bg-emerald-50/20">
@@ -239,7 +239,7 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
                                     href={String(newVal)}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="inline-flex items-center gap-1 text-blue-700 hover:underline font-bold"
+                                    className="inline-flex items-center gap-1 text-brand-700 hover:underline font-bold"
                                   >
                                     <span>Belgeyi Yeni Sekmede Aç</span>
                                     <ExternalLink className="h-3 w-3" />
@@ -257,8 +257,8 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
 
                   {/* Revision note form */}
                   {isRevisionInputOpen && (
-                    <div className="rounded-xl border border-red-200 bg-red-50/40 p-4 space-y-2">
-                      <label className="block text-xs font-bold text-red-900">
+                    <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-4 space-y-2">
+                      <label className="block text-xs font-bold text-rose-900">
                         Öğrenciye İletilecek Revize / Düzeltme Gerekçesi:
                       </label>
                       <textarea
@@ -266,13 +266,13 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
                         value={revisionNote}
                         onChange={(e) => setRevisionNote(e.target.value)}
                         placeholder="Örn: Pasaport geçerlilik süresi 6 aydan kısa, lütfen yenileyiniz..."
-                        className="w-full rounded-lg border border-red-200 p-2.5 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-red-400 bg-white"
+                        className="w-full rounded-lg border border-rose-200 p-2.5 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-rose-400 bg-white"
                       />
                       <div className="flex justify-end gap-2 pt-1">
                         <button
                           type="button"
                           onClick={() => setIsRevisionInputOpen(false)}
-                          className="rounded-lg px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-100"
+                          className="rounded-lg px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100"
                         >
                           İptal
                         </button>
@@ -280,7 +280,7 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
                           type="button"
                           disabled={isPending}
                           onClick={() => handleReject(selectedApproval.id)}
-                          className="rounded-lg bg-red-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50"
+                          className="rounded-lg bg-rose-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
                         >
                           {isPending ? "İletiliyor…" : "Revizyonu Gönder"}
                         </button>
@@ -291,12 +291,12 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
 
                 {/* Bottom action controls */}
                 {!isRevisionInputOpen && (
-                  <div className="flex items-center justify-end gap-3 border-t border-gray-100 pt-4">
+                  <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
                     <button
                       type="button"
                       disabled={isPending}
                       onClick={() => setIsRevisionInputOpen(true)}
-                      className="rounded-xl border border-red-200 bg-white px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
+                      className="rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors disabled:opacity-50"
                     >
                       Revize İste
                     </button>

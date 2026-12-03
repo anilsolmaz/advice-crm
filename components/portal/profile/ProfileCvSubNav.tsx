@@ -14,7 +14,7 @@ export function ProfileCvSubNav({ active }: { active: "profile" | "cv" }) {
           className={cn(
             "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors",
             active === "profile"
-              ? "bg-[#0f172a] text-white shadow-xs"
+              ? "bg-brand-900 text-white shadow-xs"
               : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
           )}
         >
@@ -26,7 +26,7 @@ export function ProfileCvSubNav({ active }: { active: "profile" | "cv" }) {
           className={cn(
             "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors",
             active === "cv"
-              ? "bg-[#0f172a] text-white shadow-xs"
+              ? "bg-brand-900 text-white shadow-xs"
               : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
           )}
         >

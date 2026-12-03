@@ -188,7 +188,7 @@ export function HrWorkspaceClient({
   return (
     <div className="space-y-5">
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-[#0f172a] px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
+        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-brand-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
           {toast}
         </div>
       )}
@@ -196,7 +196,7 @@ export function HrWorkspaceClient({
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">
+          <p className="text-[11px] font-extrabold uppercase tracking-widest text-brand-600">
             EKİP PERFORMANS &amp; İK FAZ 1
           </p>
           <h1 className="text-2xl font-extrabold text-slate-900">
@@ -245,7 +245,7 @@ export function HrWorkspaceClient({
                 type="button"
                 disabled={isPending}
                 onClick={() => handleStartShift("OFFICE")}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f172a] px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
               >
                 <Building2 className="h-3.5 w-3.5 text-sky-400" />
                 Ofis Mesaisi Başlat
@@ -254,7 +254,7 @@ export function HrWorkspaceClient({
                 type="button"
                 disabled={isPending}
                 onClick={() => handleStartShift("REMOTE")}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-700"
               >
                 <Home className="h-3.5 w-3.5" />
                 Evden Başlat
@@ -274,7 +274,7 @@ export function HrWorkspaceClient({
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <p className="text-xs text-slate-500">Kalan Yıllık İznim</p>
-          <p className="mt-1 text-2xl font-extrabold text-indigo-700">
+          <p className="mt-1 text-2xl font-extrabold text-brand-700">
             {myAnnualBalance.remaining} / {myAnnualBalance.entitlement} gün
           </p>
         </div>
@@ -310,7 +310,7 @@ export function HrWorkspaceClient({
               onClick={() => setTab(t.id as typeof tab)}
               className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
                 tab === t.id
-                  ? "bg-indigo-600 text-white"
+                  ? "bg-brand-600 text-white"
                   : "text-slate-600 hover:bg-slate-100"
               }`}
             >
@@ -355,7 +355,7 @@ export function HrWorkspaceClient({
                         ? "bg-amber-100 text-amber-800"
                         : s.workMode === "OFFICE"
                           ? "bg-emerald-100 text-emerald-700"
-                          : "bg-indigo-100 text-indigo-700"
+                          : "bg-brand-100 text-brand-700"
                     }`}
                   >
                     {s.onBreak ? "Molada" : s.workMode === "OFFICE" ? "Ofiste" : "Evden"}
@@ -448,7 +448,7 @@ export function HrWorkspaceClient({
             className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 h-fit"
           >
             <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-              <Plus className="h-4 w-4 text-indigo-600" />
+              <Plus className="h-4 w-4 text-brand-600" />
               Yeni İzin Talebi
             </h3>
             <p className="text-[11px] text-slate-500">
@@ -515,7 +515,7 @@ export function HrWorkspaceClient({
             <button
               type="submit"
               disabled={isPending}
-              className="w-full rounded-xl bg-indigo-600 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+              className="w-full rounded-xl bg-brand-600 py-2 text-xs font-bold text-white hover:bg-brand-700"
             >
               Talebi Gönder
             </button>
@@ -548,7 +548,7 @@ export function HrWorkspaceClient({
                   </td>
                   <td className="py-3 pr-3 font-semibold text-slate-700">{m.leadsCount}</td>
                   <td className="py-3 pr-3 font-semibold text-slate-700">{m.callLogsCount}</td>
-                  <td className="py-3 pr-3 font-extrabold text-indigo-700">
+                  <td className="py-3 pr-3 font-extrabold text-brand-700">
                     {m.studentsCount} / {m.monthlyTarget}
                   </td>
                   <td className="py-3 pr-3">

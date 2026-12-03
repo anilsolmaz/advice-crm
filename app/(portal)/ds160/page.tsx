@@ -35,7 +35,7 @@ export default async function StudentDs160Page() {
         </p>
         <Link
           href="/anasayfa"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f172a] px-4 py-2 text-xs font-bold text-white"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-4 py-2 text-xs font-bold text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Anasayfaya Dön

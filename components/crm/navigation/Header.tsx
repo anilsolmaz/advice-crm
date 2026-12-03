@@ -132,11 +132,11 @@ export default function Header({
               <li key={crumb.href} className="flex items-center gap-1.5">
                 {i > 0 && <span className="text-slate-300">/</span>}
                 {crumb.isLast ? (
-                  <span className="font-bold text-[#0f172a]">{crumb.label}</span>
+                  <span className="font-bold text-brand-900">{crumb.label}</span>
                 ) : (
                   <Link
                     href={crumb.href}
-                    className="text-slate-500 hover:text-[#0f172a] hover:underline"
+                    className="text-slate-500 hover:text-brand-700 hover:underline"
                   >
                     {crumb.label}
                   </Link>
@@ -153,9 +153,9 @@ export default function Header({
             <button
               type="button"
               onClick={() => setIsNewLeadOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg bg-[#0f172a] px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#1e3a8a] transition-colors"
+              className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-brand-800 transition-colors"
             >
-              <Plus className="h-4 w-4 text-sky-400" />
+              <Plus className="h-4 w-4 text-white/90" />
               Yeni Lead / Kayıt
             </button>
           )}
@@ -165,13 +165,13 @@ export default function Header({
             <button
               type="button"
               onClick={() => setNotifOpen((v) => !v)}
-              className="relative rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-[#0f172a] transition-colors"
+              className="relative rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-brand-900 transition-colors"
               title="Bildirimler, Takip & Son Tarih Uyarıları"
               aria-label="Bildirimler"
             >
               <Bell className="h-5 w-5" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-red-600 text-[9px] font-bold text-white shadow-sm">
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-accent-500 text-[9px] font-bold text-white shadow-sm">
                   {unreadCount}
                 </span>
               )}
@@ -179,7 +179,7 @@ export default function Header({
 
             {notifOpen && (
               <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-2xl z-50 overflow-hidden">
-                <div className="flex items-center justify-between border-b border-slate-100 bg-[#0f172a] px-4 py-3 text-white">
+                <div className="flex items-center justify-between border-b border-brand-800 bg-brand-900 px-4 py-3 text-white">
                   <div>
                     <p className="text-xs font-bold">Advice Bildirim Merkezi</p>
                     <p className="text-[10px] text-slate-300">
@@ -212,14 +212,14 @@ export default function Header({
                         href={n.href || "/dashboard"}
                         onClick={() => setNotifOpen(false)}
                         className={`flex items-start gap-3 p-3.5 hover:bg-slate-50 transition-colors ${
-                          !n.isRead ? "bg-blue-50/40" : ""
+                          !n.isRead ? "bg-brand-50/50" : ""
                         }`}
                       >
                         <div className="mt-0.5 rounded-lg bg-slate-100 p-1.5">
                           {n.type === "MENTION" ? (
-                            <AtSign className="h-4 w-4 text-blue-600" />
+                            <AtSign className="h-4 w-4 text-brand-700" />
                           ) : n.type === "OVERDUE" || n.type === "DEADLINE" ? (
-                            <AlertTriangle className="h-4 w-4 text-red-600" />
+                            <AlertTriangle className="h-4 w-4 text-rose-600" />
                           ) : n.type === "FOLLOW_UP" ? (
                             <PhoneCall className="h-4 w-4 text-amber-600" />
                           ) : (
@@ -243,7 +243,7 @@ export default function Header({
                   <Link
                     href="/leads?tab=overdue"
                     onClick={() => setNotifOpen(false)}
-                    className="text-[11px] font-bold text-red-600 hover:underline"
+                    className="text-[11px] font-bold text-rose-600 hover:underline"
                   >
                     Takibi Geçmiş Leadler →
                   </Link>
@@ -253,7 +253,7 @@ export default function Header({
                       setNotifOpen(false);
                       setIsApprovalsOpen(true);
                     }}
-                    className="text-[11px] font-bold text-[#1e3a8a] hover:underline"
+                    className="text-[11px] font-bold text-brand-700 hover:underline"
                   >
                     Onay Çekmecesini Aç
                   </button>
@@ -314,10 +314,10 @@ export default function Header({
                   {user.role === "ADMIN" && (
                     <Link
                       href="/settings"
-                      className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-[#1e3a8a] hover:bg-blue-50 transition-colors"
+                      className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-brand-700 hover:bg-brand-50 transition-colors"
                       onClick={() => setProfileOpen(false)}
                     >
-                      <Settings className="h-4 w-4 text-[#1e3a8a]" />
+                      <Settings className="h-4 w-4 text-brand-700" />
                       Sistem, Roller &amp; Personel Ayarları
                     </Link>
                   )}

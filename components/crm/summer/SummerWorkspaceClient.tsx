@@ -262,7 +262,7 @@ export function SummerWorkspaceClient({
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors",
                   active
-                    ? "bg-[#0f172a] text-white shadow-xs"
+                    ? "bg-brand-900 text-white shadow-xs"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
                 )}
               >
@@ -296,7 +296,7 @@ export function SummerWorkspaceClient({
           <button
             type="button"
             onClick={() => setShowNewReg(true)}
-            className="inline-flex items-center gap-1 rounded-xl bg-[#1e3a8a] px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-800"
+            className="inline-flex items-center gap-1 rounded-xl bg-brand-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-800"
           >
             <Plus className="h-3.5 w-3.5 text-sky-300" /> Yeni Kayıt
           </button>
@@ -334,13 +334,13 @@ export function SummerWorkspaceClient({
               <button
                 type="button"
                 onClick={() => setSelectedGroupId(null)}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#0f172a]"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-brand-900"
               >
                 <ArrowLeft className="h-4 w-4" /> Gruplara dön
               </button>
 
               {/* Hero */}
-              <div className="rounded-2xl bg-[#0f172a] p-5 text-white flex flex-wrap items-center justify-between gap-4">
+              <div className="rounded-2xl bg-brand-900 p-5 text-white flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-lg font-extrabold">
                     {activeGroup.institutionName}
@@ -416,7 +416,7 @@ export function SummerWorkspaceClient({
                   label="Kayıt / Kontenjan"
                   value={`${groupRegsAll.length} / ${activeGroup.capacity}`}
                   pct={(groupRegsAll.length / Math.max(1, activeGroup.capacity)) * 100}
-                  color="bg-blue-600"
+                  color="bg-brand-600"
                 />
                 <MeterCard
                   label="Sözleşme İmzalı"
@@ -426,7 +426,7 @@ export function SummerWorkspaceClient({
                       Math.max(1, groupRegsAll.length)) *
                     100
                   }
-                  color="bg-indigo-600"
+                  color="bg-brand-600"
                 />
                 <MeterCard
                   label="Evrak Tamam (7/7)"
@@ -480,7 +480,7 @@ export function SummerWorkspaceClient({
                           router.refresh();
                         })
                       }
-                      className="rounded-lg bg-slate-900 px-3 py-1 text-xs font-bold text-white hover:bg-[#1e3a8a]"
+                      className="rounded-lg bg-slate-900 px-3 py-1 text-xs font-bold text-white hover:bg-brand-800"
                     >
                       İmzasızlara Sözleşme Gönder
                     </button>
@@ -520,7 +520,7 @@ export function SummerWorkspaceClient({
                               <button
                                 type="button"
                                 onClick={() => setSelectedRegId(r.id)}
-                                className="font-bold text-slate-900 hover:text-blue-600 hover:underline text-left"
+                                className="font-bold text-slate-900 hover:text-brand-600 hover:underline text-left"
                               >
                                 {r.studentName}
                               </button>
@@ -613,7 +613,7 @@ export function SummerWorkspaceClient({
           {tab === "genel" && (
             <div className="space-y-4">
               <div>
-                <h1 className="text-lg font-extrabold text-[#0f172a]">
+                <h1 className="text-lg font-extrabold text-brand-900">
                   {lateRows.length} gecikmiş taksit, {unsignedRegs.length} imzasız
                   sözleşme, {notifiedRows.length + uploadedDocs.length} onay bekleyen iş
                 </h1>
@@ -693,7 +693,7 @@ export function SummerWorkspaceClient({
                   <span className="text-[11px] font-bold uppercase text-slate-400">
                     Dosyası Tamam Olan
                   </span>
-                  <p className="mt-1 text-2xl font-black text-[#1e3a8a]">
+                  <p className="mt-1 text-2xl font-black text-brand-700">
                     {completeCount} / {registrations.length}
                   </p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
@@ -728,7 +728,7 @@ export function SummerWorkspaceClient({
                               <button
                                 type="button"
                                 onClick={() => setSelectedRegId(r.id)}
-                                className="text-blue-600 hover:underline font-semibold"
+                                className="text-brand-600 hover:underline font-semibold"
                               >
                                 {r.studentName}
                               </button>{" "}
@@ -766,7 +766,7 @@ export function SummerWorkspaceClient({
                               <button
                                 type="button"
                                 onClick={() => setSelectedRegId(r.id)}
-                                className="text-blue-600 hover:underline font-semibold"
+                                className="text-brand-600 hover:underline font-semibold"
                               >
                                 {r.studentName}
                               </button>{" "}
@@ -824,7 +824,7 @@ export function SummerWorkspaceClient({
                       <button
                         type="button"
                         onClick={() => setTab("tahsilat")}
-                        className="text-xs font-bold text-blue-600 hover:underline"
+                        className="text-xs font-bold text-brand-600 hover:underline"
                       >
                         Tüm taksitler →
                       </button>
@@ -844,7 +844,7 @@ export function SummerWorkspaceClient({
                               <button
                                 type="button"
                                 onClick={() => setSelectedRegId(r.id)}
-                                className="text-blue-600 hover:underline font-semibold"
+                                className="text-brand-600 hover:underline font-semibold"
                               >
                                 {r.studentName}
                               </button>{" "}
@@ -885,7 +885,7 @@ export function SummerWorkspaceClient({
                       <button
                         type="button"
                         onClick={() => setTab("gruplar")}
-                        className="text-xs font-bold text-blue-600 hover:underline"
+                        className="text-xs font-bold text-brand-600 hover:underline"
                       >
                         Tümü →
                       </button>
@@ -899,7 +899,7 @@ export function SummerWorkspaceClient({
                             <button
                               type="button"
                               onClick={() => setSelectedGroupId(g.id)}
-                              className="font-bold text-slate-900 hover:text-blue-600 hover:underline"
+                              className="font-bold text-slate-900 hover:text-brand-600 hover:underline"
                             >
                               {g.institutionName}
                             </button>
@@ -1070,7 +1070,7 @@ export function SummerWorkspaceClient({
                               <button
                                 type="button"
                                 onClick={() => setSelectedRegId(r.id)}
-                                className="font-bold text-slate-900 hover:text-blue-600 hover:underline"
+                                className="font-bold text-slate-900 hover:text-brand-600 hover:underline"
                               >
                                 {r.studentName}
                               </button>
@@ -1084,7 +1084,7 @@ export function SummerWorkspaceClient({
                                 <button
                                   type="button"
                                   onClick={() => setSelectedGroupId(r.groupId)}
-                                  className="font-bold text-blue-700 hover:underline"
+                                  className="font-bold text-brand-700 hover:underline"
                                 >
                                   {r.groupName}
                                 </button>
@@ -1138,7 +1138,7 @@ export function SummerWorkspaceClient({
                               </div>
                             </td>
                             <td className="px-3 py-2.5">
-                              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                              <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700">
                                 {r.ukviStatus}
                               </span>
                               {r.ukviGwf && (
@@ -1173,7 +1173,7 @@ export function SummerWorkspaceClient({
                     key={g.id}
                     type="button"
                     onClick={() => setSelectedGroupId(g.id)}
-                    className="text-left rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-[#1e3a8a] hover:shadow-md transition-all space-y-3"
+                    className="text-left rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-brand-700 hover:shadow-md transition-all space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -1184,7 +1184,7 @@ export function SummerWorkspaceClient({
                           {g.city} · {g.institutionType} · Öğretmen: {g.teacherName}
                         </p>
                       </div>
-                      <span className="rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                      <span className="rounded-full bg-brand-50 border border-brand-200 px-2 py-0.5 text-[10px] font-bold text-brand-700">
                         {p?.kind === "CULTURE_TRIP" ? "Kültür Gezisi" : "Yaz Okulu"}
                       </span>
                     </div>
@@ -1287,7 +1287,7 @@ export function SummerWorkspaceClient({
                               <button
                                 type="button"
                                 onClick={() => setSelectedRegId(r.id)}
-                                className="font-bold text-slate-900 hover:text-blue-600 hover:underline"
+                                className="font-bold text-slate-900 hover:text-brand-600 hover:underline"
                               >
                                 {r.studentName}
                               </button>
@@ -1361,7 +1361,7 @@ export function SummerWorkspaceClient({
                     className={cn(
                       "rounded-lg px-3 py-1.5 font-bold transition-colors",
                       payTab === t.k
-                        ? "bg-[#0f172a] text-white"
+                        ? "bg-brand-900 text-white"
                         : "bg-slate-100 text-slate-600 hover:bg-slate-200",
                     )}
                   >
@@ -1416,7 +1416,7 @@ export function SummerWorkspaceClient({
                             <button
                               type="button"
                               onClick={() => setSelectedRegId(r.id)}
-                              className="font-bold text-blue-700 hover:underline"
+                              className="font-bold text-brand-700 hover:underline"
                             >
                               {r.studentName}
                             </button>
@@ -1479,7 +1479,7 @@ export function SummerWorkspaceClient({
                           <button
                             type="button"
                             onClick={() => setSelectedRegId(r.id)}
-                            className="text-blue-600 hover:underline font-semibold"
+                            className="text-brand-600 hover:underline font-semibold"
                           >
                             {r.studentName}
                           </button>{" "}
@@ -1542,7 +1542,7 @@ export function SummerWorkspaceClient({
                           router.refresh();
                         })
                       }
-                      className="rounded-lg bg-[#0f172a] px-3 py-1 text-[11px] font-bold text-white"
+                      className="rounded-lg bg-brand-900 px-3 py-1 text-[11px] font-bold text-white"
                     >
                       Tüm İmzasızlara Gönder
                     </button>
@@ -1612,7 +1612,7 @@ export function SummerWorkspaceClient({
                             {p.place} · {p.ageRange} yaş · {p.dateRangeText}
                           </p>
                         </div>
-                        <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                        <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700">
                           {p.kind === "CULTURE_TRIP" ? "Kültür Gezisi" : "Yaz Okulu"}
                         </span>
                       </div>
@@ -1727,7 +1727,7 @@ export function SummerWorkspaceClient({
                         <p className="font-bold text-slate-900">
                           Veliye Özel Giriş Bağlantısı
                         </p>
-                        <p className="font-mono text-[11px] break-all text-blue-700 bg-white border border-slate-200 rounded-lg p-2">
+                        <p className="font-mono text-[11px] break-all text-brand-700 bg-white border border-slate-200 rounded-lg p-2">
                           /veli-portali/{pr.portalToken}
                         </p>
                         <div className="flex gap-2">
@@ -1738,7 +1738,7 @@ export function SummerWorkspaceClient({
                               navigator.clipboard?.writeText(url);
                               showToast("Veli portalı bağlantısı kopyalandı.");
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#0f172a] px-3 py-1.5 font-bold text-white"
+                            className="inline-flex items-center gap-1 rounded-lg bg-brand-900 px-3 py-1.5 font-bold text-white"
                           >
                             <Copy className="h-3.5 w-3.5" /> Linki Kopyala
                           </button>
@@ -1864,7 +1864,7 @@ export function SummerWorkspaceClient({
                   showToast("Panoya kopyalandı.");
                   setCopyModal(null);
                 }}
-                className="rounded-xl bg-[#0f172a] px-4 py-2 font-bold text-white"
+                className="rounded-xl bg-brand-900 px-4 py-2 font-bold text-white"
               >
                 Kopyala
               </button>
@@ -1991,7 +1991,7 @@ export function SummerWorkspaceClient({
               <button
                 type="submit"
                 disabled={isPending}
-                className="rounded-xl bg-[#0f172a] px-4 py-2 font-bold text-white"
+                className="rounded-xl bg-brand-900 px-4 py-2 font-bold text-white"
               >
                 Grubu Kaydet
               </button>
@@ -2131,7 +2131,7 @@ export function SummerWorkspaceClient({
               <button
                 type="submit"
                 disabled={isPending}
-                className="rounded-xl bg-[#0f172a] px-4 py-2 font-bold text-white"
+                className="rounded-xl bg-brand-900 px-4 py-2 font-bold text-white"
               >
                 Kaydı Oluştur
               </button>

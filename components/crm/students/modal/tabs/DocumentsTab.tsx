@@ -40,8 +40,8 @@ const STATUS_CONFIG: Record<
   REVISION_REQUESTED: {
     icon: XCircle,
     label: "Eksik / Revize",
-    color: "text-red-600",
-    bg: "bg-red-50",
+    color: "text-rose-600",
+    bg: "bg-rose-50",
   },
 };
 
@@ -209,7 +209,7 @@ export function DocumentsTab({ documents, studentId }: Props) {
         <button
           type="button"
           onClick={() => setShowUploadForm((v) => !v)}
-          className="flex items-center gap-1.5 rounded-lg border border-dashed border-blue-300 bg-blue-50/50 px-4 py-2 text-xs sm:text-sm font-bold text-blue-700 hover:border-blue-500 hover:bg-blue-50 transition-colors"
+          className="flex items-center gap-1.5 rounded-lg border border-dashed border-brand-300 bg-brand-50/50 px-4 py-2 text-xs sm:text-sm font-bold text-brand-700 hover:border-brand-500 hover:bg-brand-50 transition-colors"
         >
           {showUploadForm ? (
             <>
@@ -229,7 +229,7 @@ export function DocumentsTab({ documents, studentId }: Props) {
       {showUploadForm && (
         <form
           onSubmit={handleUpload}
-          className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3 text-xs"
+          className="rounded-xl border border-brand-200 bg-brand-50/40 p-4 space-y-3 text-xs"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -286,7 +286,7 @@ export function DocumentsTab({ documents, studentId }: Props) {
             <button
               type="submit"
               disabled={!selectedFile || isUploading}
-              className="rounded-lg bg-[#0f172a] px-4 py-1.5 font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-50"
+              className="rounded-lg bg-brand-900 px-4 py-1.5 font-bold text-white hover:bg-brand-800 disabled:opacity-50"
             >
               {isUploading ? "Yükleniyor…" : "Belgeyi Yükle & Onayla"}
             </button>
@@ -297,8 +297,8 @@ export function DocumentsTab({ documents, studentId }: Props) {
       {/* Document list */}
       {localDocs.length === 0 && (
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <Upload className="h-12 w-12 text-gray-200 mb-3" />
-          <p className="text-sm text-gray-400">Henüz belge yüklenmemiş.</p>
+          <Upload className="h-12 w-12 text-slate-200 mb-3" />
+          <p className="text-sm text-slate-400">Henüz belge yüklenmemiş.</p>
         </div>
       )}
 
@@ -309,7 +309,7 @@ export function DocumentsTab({ documents, studentId }: Props) {
           return (
             <div
               key={doc.id}
-              className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-100 bg-white p-3 hover:bg-gray-50 transition-colors"
+              className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-100 bg-white p-3 hover:bg-slate-50 transition-colors"
             >
               <div
                 className={cn(
@@ -321,17 +321,17 @@ export function DocumentsTab({ documents, studentId }: Props) {
               </div>
 
               <div className="flex-1 min-w-[160px]">
-                <p className="text-sm font-medium text-gray-800 truncate">
+                <p className="text-sm font-medium text-slate-800 truncate">
                   {DOCUMENT_TYPE_LABELS[doc.type] || doc.type}
                 </p>
-                <p className="text-xs text-gray-400 truncate">{doc.fileName}</p>
+                <p className="text-xs text-slate-400 truncate">{doc.fileName}</p>
                 {doc.expiryDate && (
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-slate-400">
                     Son geçerlilik: {formatDate(doc.expiryDate)}
                   </p>
                 )}
                 {doc.rejectionReason && (
-                  <p className="mt-0.5 text-xs text-red-500">{doc.rejectionReason}</p>
+                  <p className="mt-0.5 text-xs text-rose-500">{doc.rejectionReason}</p>
                 )}
               </div>
 
@@ -371,7 +371,7 @@ export function DocumentsTab({ documents, studentId }: Props) {
                 href={doc.fileUrl === "SYSTEM_CV" ? `/students/${studentId}/cv` : doc.fileUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
               >
                 <ExternalLink className="h-4 w-4" />
               </a>
@@ -395,7 +395,7 @@ function StatusCard({
   const styles = {
     emerald: "bg-emerald-50 text-emerald-700",
     amber: "bg-amber-50 text-amber-700",
-    red: "bg-red-50 text-red-700",
+    red: "bg-rose-50 text-rose-700",
   };
   return (
     <div className={cn("rounded-xl p-4 text-center", styles[color])}>

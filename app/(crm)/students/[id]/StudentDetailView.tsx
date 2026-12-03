@@ -90,7 +90,7 @@ function NoteSubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="flex items-center gap-1.5 rounded-xl bg-[#0f172a] px-4 py-2 text-xs font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-50 transition-colors"
+      className="flex items-center gap-1.5 rounded-xl bg-brand-900 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800 disabled:opacity-50 transition-colors"
     >
       <Send className="h-3.5 w-3.5 text-sky-400" />
       {pending ? "Gönderiliyor…" : "Not / @Mention Gönder"}
@@ -458,7 +458,7 @@ export function StudentDetailView({
                 {student.isActive ? "Aktif Kayıt" : "Pasif"}
               </span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0f172a] mt-1">
+            <h1 className="text-2xl font-bold tracking-tight text-brand-900 mt-1">
               {student.user.fullName}
             </h1>
           </div>
@@ -481,7 +481,7 @@ export function StudentDetailView({
           <button
             type="button"
             onClick={() => setShowEmailModal(true)}
-            className="flex items-center gap-1.5 rounded-xl bg-[#1e3a8a] px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-blue-800 transition-colors"
+            className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-brand-800 transition-colors"
           >
             <Mail className="h-4 w-4 text-sky-300" />
             Mail Gönder
@@ -490,9 +490,9 @@ export function StudentDetailView({
           <button
             type="button"
             onClick={() => setShowNewProgramModal((v) => !v)}
-            className="flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-bold text-indigo-800 shadow-sm hover:bg-indigo-100"
+            className="flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2 text-xs font-bold text-brand-800 shadow-sm hover:bg-brand-100"
           >
-            <Plus className="h-4 w-4 text-indigo-600" />
+            <Plus className="h-4 w-4 text-brand-600" />
             Yeni Program / Dönem Ekle
           </button>
 
@@ -500,7 +500,7 @@ export function StudentDetailView({
             href={`/students/${student.id}/cv`}
             className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
           >
-            <FileText className="h-4 w-4 text-blue-600" />
+            <FileText className="h-4 w-4 text-brand-600" />
             Öğrenci CV / Resume
           </Link>
 
@@ -514,7 +514,7 @@ export function StudentDetailView({
 
           <button
             onClick={() => window.print()}
-            className="flex items-center gap-1.5 rounded-xl bg-[#0f172a] px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#1e3a8a]"
+            className="flex items-center gap-1.5 rounded-xl bg-brand-900 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-brand-800"
           >
             <Printer className="h-4 w-4" />
             Dosyayı Yazdır
@@ -551,8 +551,8 @@ export function StudentDetailView({
 
       {/* ── Multi-Program / Multi-Year Switcher & New Program Enrollment Modal ── */}
       {siblingEnrollments.length > 1 && (
-        <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-indigo-950">
+        <div className="rounded-2xl border border-brand-200 bg-brand-50/40 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-brand-950">
             <span>Bu Öğrencinin Kayıtlı Olduğu Tüm Program &amp; Dönem Dosyaları:</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -565,8 +565,8 @@ export function StudentDetailView({
                   className={cn(
                     "rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all",
                     isCurrent
-                      ? "bg-[#0f172a] text-white shadow-xs"
-                      : "border border-indigo-200 bg-white text-indigo-900 hover:bg-indigo-100",
+                      ? "bg-brand-900 text-white shadow-xs"
+                      : "border border-brand-200 bg-white text-brand-900 hover:bg-brand-100",
                   )}
                 >
                   {sib.enrollmentLabel ||
@@ -580,13 +580,13 @@ export function StudentDetailView({
       )}
 
       {showNewProgramModal && (
-        <div className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5 space-y-4">
+        <div className="rounded-2xl border border-brand-200 bg-brand-50/60 p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-indigo-950">
+              <h3 className="text-sm font-bold text-brand-950">
                 {student.user.fullName} ({student.user.email}) İçin Yeni Program / Dönem Kaydı Aç
               </h3>
-              <p className="text-xs text-indigo-800/80 mt-0.5">
+              <p className="text-xs text-brand-800/80 mt-0.5">
                 Öğrencinin kimlik, pasaport ve iletişim bilgileri otomatik kopyalanır; öğrenci kendi portalında &ldquo;Programım&rdquo; sekmesinde her iki programı da ayrı ayrı görebilir ve ödemelerini tek ekrandan takip edebilir.
               </p>
             </div>
@@ -683,7 +683,7 @@ export function StudentDetailView({
                   }
                 });
               }}
-              className="rounded-xl bg-[#0f172a] px-4 py-2 text-xs font-bold text-white hover:bg-[#1e3a8a]"
+              className="rounded-xl bg-brand-900 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800"
             >
               Yeni Program Kaydını Oluştur &amp; Dosyaya Git →
             </button>
@@ -710,7 +710,7 @@ export function StudentDetailView({
             </p>
             <p className="text-xs font-semibold text-slate-600 mt-1">
               Danışman:{" "}
-              <strong className="text-[#1e3a8a]">
+              <strong className="text-brand-700">
                 {(student.advisor?.fullName || "Atanmadı").replace(
                   /\s*\(\s*Danışman\s*\)/gi,
                   "",
@@ -752,7 +752,7 @@ export function StudentDetailView({
             {profile?.fieldOfStudy ? `${profile.fieldOfStudy} · ` : ""}
             GPA: {profile?.universityGpa ? String(profile.universityGpa) : "-"}
           </p>
-          <p className="text-[11px] font-semibold text-blue-700">
+          <p className="text-[11px] font-semibold text-brand-700">
             İngilizce: {student.watDetail?.englishLevel || profile?.englishProficiency || "Belirtilmedi"}
           </p>
         </div>
@@ -785,7 +785,7 @@ export function StudentDetailView({
                 <div
                   className={cn(
                     "h-full rounded-full transition-all duration-300",
-                    paymentSummary.isFullyPaid ? "bg-emerald-500" : "bg-blue-600",
+                    paymentSummary.isFullyPaid ? "bg-emerald-500" : "bg-brand-600",
                   )}
                   style={{ width: `${paymentSummary.percent}%` }}
                 />
@@ -806,7 +806,7 @@ export function StudentDetailView({
               className={cn(
                 "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
                 activeTab === "personal"
-                  ? "border-[#0f172a] text-[#0f172a]"
+                  ? "border-brand-900 text-brand-900"
                   : "border-transparent text-slate-500 hover:text-slate-900",
               )}
             >
@@ -818,7 +818,7 @@ export function StudentDetailView({
               className={cn(
                 "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
                 activeTab === "visa"
-                  ? "border-[#0f172a] text-[#0f172a]"
+                  ? "border-brand-900 text-brand-900"
                   : "border-transparent text-slate-500 hover:text-slate-900",
               )}
             >
@@ -833,7 +833,7 @@ export function StudentDetailView({
           className={cn(
             "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
             activeTab === "program"
-              ? "border-[#0f172a] text-[#0f172a]"
+              ? "border-brand-900 text-brand-900"
               : "border-transparent text-slate-500 hover:text-slate-900",
           )}
         >
@@ -847,7 +847,7 @@ export function StudentDetailView({
             className={cn(
               "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
               activeTab === "applications"
-                ? "border-[#0f172a] text-[#0f172a]"
+                ? "border-brand-900 text-brand-900"
                 : "border-transparent text-slate-500 hover:text-slate-900",
             )}
           >
@@ -861,7 +861,7 @@ export function StudentDetailView({
           className={cn(
             "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
             activeTab === "documents"
-              ? "border-[#0f172a] text-[#0f172a]"
+              ? "border-brand-900 text-brand-900"
               : "border-transparent text-slate-500 hover:text-slate-900",
           )}
         >
@@ -874,7 +874,7 @@ export function StudentDetailView({
           className={cn(
             "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
             activeTab === "payments"
-              ? "border-[#0f172a] text-[#0f172a]"
+              ? "border-brand-900 text-brand-900"
               : "border-transparent text-slate-500 hover:text-slate-900",
           )}
         >
@@ -887,7 +887,7 @@ export function StudentDetailView({
           className={cn(
             "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
             activeTab === "notes"
-              ? "border-[#0f172a] text-[#0f172a]"
+              ? "border-brand-900 text-brand-900"
               : "border-transparent text-slate-500 hover:text-slate-900",
           )}
         >
@@ -901,7 +901,7 @@ export function StudentDetailView({
             className={cn(
               "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
               activeTab === "personal"
-                ? "border-[#0f172a] text-[#0f172a]"
+                ? "border-brand-900 text-brand-900"
                 : "border-transparent text-slate-500 hover:text-slate-900",
             )}
           >
@@ -915,7 +915,7 @@ export function StudentDetailView({
           className={cn(
             "flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors",
             activeTab === "logs"
-              ? "border-[#0f172a] text-[#0f172a]"
+              ? "border-brand-900 text-brand-900"
               : "border-transparent text-slate-500 hover:text-slate-900",
           )}
         >
@@ -933,7 +933,7 @@ export function StudentDetailView({
           {/* SOL KOLON (7/12 — Yarıdan Geniş): SADECE Yukarıdan Aşağıya Not Kartları */}
           <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col">
             <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-bold text-[#0f172a]">
+              <h3 className="text-sm font-bold text-brand-900">
                 Görüşme Detayı &amp; Danışman Notları
               </h3>
               <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600">
@@ -957,7 +957,7 @@ export function StudentDetailView({
                     tLower.includes("e-posta") || tLower.includes("mail")
                       ? "bg-sky-50 text-sky-700 border-sky-200"
                       : tLower.includes("vize") || tLower.includes("evrak")
-                      ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                      ? "bg-brand-50 text-brand-700 border-brand-200"
                       : tLower.includes("whatsapp") || tLower.includes("görüşme")
                       ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                       : tLower.includes("muhasebe") || tLower.includes("taksit")
@@ -1068,8 +1068,8 @@ export function StudentDetailView({
             {/* 1. ÜST: Yeni Not & @Mention Ekleme Kartı */}
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                <h4 className="text-xs font-bold text-[#0f172a] flex items-center gap-1.5">
-                  <Plus className="h-4 w-4 text-[#1e3a8a]" />
+                <h4 className="text-xs font-bold text-brand-900 flex items-center gap-1.5">
+                  <Plus className="h-4 w-4 text-brand-700" />
                   Yeni Not / Görüşme Detayı Ekle
                 </h4>
               </div>
@@ -1081,7 +1081,7 @@ export function StudentDetailView({
                 <select
                   value={noteTitle}
                   onChange={(e) => setNoteTitle(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#0f172a] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-brand-700 focus:outline-none"
                 >
                   <optgroup label="İletişim & Çağrı">
                     <option value="Görüşme Notu">📞 Görüşme Notu</option>
@@ -1115,7 +1115,7 @@ export function StudentDetailView({
                               `${prev} @${firstName} `.trimStart(),
                             )
                           }
-                          className="rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-[#1e3a8a] hover:bg-blue-100"
+                          className="rounded-md bg-brand-50 border border-brand-200 px-2 py-0.5 text-[10px] font-bold text-brand-700 hover:bg-brand-100"
                         >
                           @{firstName}
                         </button>
@@ -1144,7 +1144,7 @@ export function StudentDetailView({
                     value={noteText}
                     onChange={(e) => setNoteText(e.target.value)}
                     placeholder="Öğrenciyle ilgili görüşme, vize, iş teklifi veya ödeme notunu yazın…"
-                    className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-[#0f172a] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-800 focus:border-brand-700 focus:outline-none"
                   />
                 </div>
                 <div className="flex justify-end">
@@ -1190,7 +1190,7 @@ export function StudentDetailView({
               {/* E-Posta Kartı */}
               <div className="flex items-center justify-between rounded-2xl border border-sky-200 bg-sky-50/70 p-3.5 transition-all">
                 <div className="flex items-center gap-3 min-w-0 pr-2">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1e3a8a] text-white shadow-xs">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white shadow-xs">
                     <Mail className="h-5 w-5 text-sky-300" />
                   </div>
                   <div className="min-w-0">
@@ -1205,7 +1205,7 @@ export function StudentDetailView({
                 <button
                   type="button"
                   onClick={() => setShowEmailModal(true)}
-                  className="flex items-center gap-1.5 rounded-xl bg-[#1e3a8a] px-3.5 py-2 text-xs font-bold text-white hover:bg-blue-800 shadow-xs transition-colors shrink-0"
+                  className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-800 shadow-xs transition-colors shrink-0"
                 >
                   <Mail className="h-4 w-4 text-sky-300" />
                   Mail Gönder
@@ -1223,7 +1223,7 @@ export function StudentDetailView({
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
                 <div>
-                  <h3 className="text-base font-bold text-[#0f172a]">
+                  <h3 className="text-base font-bold text-brand-900">
                     Work and Travel Operasyon, İş Linki &amp; DS-160
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
@@ -1237,7 +1237,7 @@ export function StudentDetailView({
                   <button
                     onClick={() => handleAdvanceWat(5)}
                     disabled={isPending}
-                    className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                    className="rounded-xl border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-100"
                   >
                     DS-2019 Geldi
                   </button>
@@ -1252,9 +1252,9 @@ export function StudentDetailView({
 
               {/* Otomatik Aşama & DS-160 Kartları (Konaklama Satışı ve Son Teslim Tarihleri kaldırıldı) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 flex flex-col justify-between gap-2">
+                <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-4 flex flex-col justify-between gap-2">
                   <div>
-                    <span className="text-[10px] font-bold uppercase text-indigo-800 block">
+                    <span className="text-[10px] font-bold uppercase text-brand-800 block">
                       Güncel Aşama (Otomatik Hesaplanır)
                     </span>
                     {(() => {
@@ -1284,7 +1284,7 @@ export function StudentDetailView({
                           ? "2. Evrak Toplama"
                           : "1. Ön Kayıt & Sözleşme";
                       return (
-                        <p className="mt-1.5 text-sm font-extrabold text-[#0f172a]">
+                        <p className="mt-1.5 text-sm font-extrabold text-brand-900">
                           {autoStage}
                         </p>
                       );
@@ -1295,10 +1295,10 @@ export function StudentDetailView({
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 flex flex-col justify-between gap-3">
+                <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-4 flex flex-col justify-between gap-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="w-full">
-                      <span className="text-[10px] font-bold uppercase text-blue-800 block">
+                      <span className="text-[10px] font-bold uppercase text-brand-800 block">
                         DS-160 Form Durumu &amp; Barkod Yönetimi
                       </span>
                       <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -1366,7 +1366,7 @@ export function StudentDetailView({
                           }
                         });
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-brand-700 disabled:opacity-50"
                     >
                       <ShieldCheck className="h-3.5 w-3.5" />
                       Barkod &amp; SEVIS Kaydet
@@ -1388,7 +1388,7 @@ export function StudentDetailView({
                           }
                         });
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-blue-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-blue-800 hover:bg-blue-50 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-brand-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-brand-800 hover:bg-brand-50 disabled:opacity-50"
                     >
                       <Send className="h-3.5 w-3.5" />
                       DS-160 Formunu Öğrenciye Aç
@@ -1418,7 +1418,7 @@ export function StudentDetailView({
                     <button
                       type="button"
                       onClick={() => setShowDs160Modal(true)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#0f172a] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#1e3a8a]"
+                      className="inline-flex items-center gap-1 rounded-lg bg-brand-900 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-brand-800"
                     >
                       <Printer className="h-3.5 w-3.5 text-sky-400" />
                       DS-160 Form Görünümü / Yazdır
@@ -1430,7 +1430,7 @@ export function StudentDetailView({
               {/* Editable WAT Placement & DS-2019 Form */}
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3 text-xs">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-[#0f172a] uppercase tracking-wider">
+                  <h4 className="font-bold text-brand-900 uppercase tracking-wider">
                     Sponsor, İş Yerleştirme &amp; DS-2019 Bilgilerini Düzenle
                   </h4>
                   {watSavedMsg && (
@@ -1615,7 +1615,7 @@ export function StudentDetailView({
                         }
                       });
                     }}
-                    className="rounded-xl bg-[#0f172a] px-4 py-2 text-xs font-bold text-white hover:bg-[#1e3a8a]"
+                    className="rounded-xl bg-brand-900 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800"
                   >
                     İş &amp; Vize Bilgilerini Kaydet
                   </button>
@@ -1623,11 +1623,11 @@ export function StudentDetailView({
               </div>
 
               {/* Direct Job Assignment from WAT Job Pool */}
-              <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3 text-xs">
+              <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-4 space-y-3 text-xs">
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h4 className="font-bold text-[#1e3a8a] flex items-center gap-1.5">
+                      <h4 className="font-bold text-brand-700 flex items-center gap-1.5">
                         <Link2 className="h-4 w-4" />
                         Job List&apos;ten Öğrenciye Çoklu İş Teklifi Gönder
                       </h4>
@@ -1653,7 +1653,7 @@ export function StudentDetailView({
                           }
                         });
                       }}
-                      className="rounded-xl bg-[#1e3a8a] px-4 py-2 text-xs font-bold text-white hover:bg-blue-800 disabled:opacity-40"
+                      className="rounded-xl bg-brand-700 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800 disabled:opacity-40"
                     >
                       Seçili İşleri Gönder ({selectedBulkJobIds.length})
                     </button>
@@ -1668,7 +1668,7 @@ export function StudentDetailView({
                           className={cn(
                             "flex items-start gap-2 rounded-xl border p-2.5 cursor-pointer transition-colors",
                             checked
-                              ? "border-blue-500 bg-blue-50/70"
+                              ? "border-brand-500 bg-brand-50/70"
                               : "border-slate-200 bg-white hover:bg-slate-50",
                           )}
                         >
@@ -1682,7 +1682,7 @@ export function StudentDetailView({
                                   : prev.filter((id) => id !== j.id),
                               );
                             }}
-                            className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                            className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-brand-600"
                           />
                           <div className="min-w-0 text-[11px]">
                             <p className="font-bold text-slate-900 truncate">
@@ -1706,7 +1706,7 @@ export function StudentDetailView({
               <div className="rounded-xl border border-slate-200 p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                    <Link2 className="h-4 w-4 text-[#1e3a8a]" />
+                    <Link2 className="h-4 w-4 text-brand-700" />
                     Öğrenci İş Teklifi Geçmişi ({jobAssignments.length} Kayıt)
                   </h4>
                   <span className="text-[11px] text-slate-500">
@@ -1777,7 +1777,7 @@ export function StudentDetailView({
                             href={`/job-offer/${asg.shareToken}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-bold text-[#1e3a8a] hover:bg-blue-50"
+                            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-bold text-brand-700 hover:bg-brand-50"
                           >
                             Teklif Sayfasını Aç →
                           </a>
@@ -1795,7 +1795,7 @@ export function StudentDetailView({
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
                 <div>
-                  <h3 className="text-base font-bold text-[#0f172a] flex items-center gap-2">
+                  <h3 className="text-base font-bold text-brand-900 flex items-center gap-2">
                     <Languages className="h-5 w-5 text-emerald-600" />
                     Dil Okulu Süreç &amp; Fatura Takibi
                   </h3>
@@ -1807,7 +1807,7 @@ export function StudentDetailView({
                   type="button"
                   disabled={isPending}
                   onClick={handleSaveLanguageStages}
-                  className="rounded-xl bg-[#0f172a] px-4 py-2 text-xs font-bold text-white hover:bg-[#1e3a8a]"
+                  className="rounded-xl bg-brand-900 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800"
                 >
                   5 Aşamayı Kaydet &amp; Komisyonu Muhasebeye Aktar
                 </button>
@@ -1871,8 +1871,8 @@ export function StudentDetailView({
                 </div>
 
                 {/* Stage 3: Gross Invoice */}
-                <div className="rounded-xl border border-blue-200 p-3.5 space-y-2 bg-blue-50/40">
-                  <label className="flex items-center gap-2 font-bold text-blue-950">
+                <div className="rounded-xl border border-brand-200 p-3.5 space-y-2 bg-brand-50/40">
+                  <label className="flex items-center gap-2 font-bold text-brand-950">
                     <input
                       type="checkbox"
                       checked={langStages.grossInvoiceDone}
@@ -1895,7 +1895,7 @@ export function StudentDetailView({
                       })
                     }
                     placeholder="Gross Tutar"
-                    className="w-full rounded-lg border border-blue-200 bg-white px-2 py-1 font-bold"
+                    className="w-full rounded-lg border border-brand-200 bg-white px-2 py-1 font-bold"
                   />
                   <input
                     type="date"
@@ -1906,7 +1906,7 @@ export function StudentDetailView({
                         grossInvoiceDate: e.target.value,
                       })
                     }
-                    className="w-full rounded-lg border border-blue-200 bg-white px-2 py-1"
+                    className="w-full rounded-lg border border-brand-200 bg-white px-2 py-1"
                   />
                 </div>
 
@@ -1983,7 +1983,7 @@ export function StudentDetailView({
 
           {student.program === "SUMMER_CAMP" && (
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-              <h3 className="text-base font-bold text-[#0f172a] flex items-center gap-2">
+              <h3 className="text-base font-bold text-brand-900 flex items-center gap-2">
                 <Sun className="h-5 w-5 text-amber-500" />
                 Yaz Okulu &amp; UKVI Grup Vize Bilgileri
               </h3>
@@ -2008,7 +2008,7 @@ export function StudentDetailView({
                       href={summerCampDetail.ukviLink}
                       target="_blank"
                       rel="noreferrer"
-                      className="font-bold text-blue-700 hover:underline"
+                      className="font-bold text-brand-700 hover:underline"
                     >
                       UKVI Başvuru Linki →
                     </a>
@@ -2048,10 +2048,10 @@ export function StudentDetailView({
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-[11px] font-bold text-blue-700">
+                        <span className="font-mono text-[11px] font-bold text-brand-700">
                           {app.appCode}
                         </span>
-                        <span className="rounded-full bg-[#0f172a] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                        <span className="rounded-full bg-brand-900 px-2.5 py-0.5 text-[10px] font-bold text-white">
                           Priority {app.priority}
                         </span>
                         <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
@@ -2069,7 +2069,7 @@ export function StudentDetailView({
                     <button
                       type="button"
                       onClick={() => handleDeleteApp(app.id)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -2083,7 +2083,7 @@ export function StudentDetailView({
                       <span
                         className={cn(
                           "font-bold",
-                          isDeadlineOverdue ? "text-red-600" : "text-slate-800",
+                          isDeadlineOverdue ? "text-rose-600" : "text-slate-800",
                         )}
                       >
                         {app.applicationDeadline
@@ -2111,7 +2111,7 @@ export function StudentDetailView({
                       onChange={(e) =>
                         handleUpdateAppStatus(app.id, e.target.value)
                       }
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-[#0f172a]"
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-brand-900"
                     >
                       <option value="PREPARING">Hazırlanıyor</option>
                       <option value="APPLIED">Başvuruldu</option>
@@ -2131,7 +2131,7 @@ export function StudentDetailView({
             onSubmit={handleCreateApp}
             className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4 text-xs"
           >
-            <h3 className="text-sm font-bold text-[#0f172a]">
+            <h3 className="text-sm font-bold text-brand-900">
               Yeni Üniversite / Okul Başvurusu Ekle
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
@@ -2255,7 +2255,7 @@ export function StudentDetailView({
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="w-full rounded-xl bg-[#0f172a] py-2.5 font-bold text-white hover:bg-[#1e3a8a]"
+                  className="w-full rounded-xl bg-brand-900 py-2.5 font-bold text-white hover:bg-brand-800"
                 >
                   + Başvuru Kartı Ekle
                 </button>
@@ -2273,8 +2273,8 @@ export function StudentDetailView({
       {activeTab === "personal" && !isWatStudent && (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-            <h3 className="text-sm font-bold text-[#0f172a] flex items-center gap-2">
-              <GraduationCap className="h-4 w-4 text-blue-600" />
+            <h3 className="text-sm font-bold text-brand-900 flex items-center gap-2">
+              <GraduationCap className="h-4 w-4 text-brand-600" />
               Akademik Profil, Mezuniyet &amp; Çalışma Deneyimi
             </h3>
             <div className="grid grid-cols-2 gap-4 text-xs">
@@ -2306,7 +2306,7 @@ export function StudentDetailView({
               </div>
               <div>
                 <span className="text-slate-400 block">İngilizce Seviyesi:</span>
-                <span className="font-bold text-blue-700">
+                <span className="font-bold text-brand-700">
                   {profile?.englishProficiency || "B2 / IELTS 6.5"}
                 </span>
               </div>
@@ -2333,7 +2333,7 @@ export function StudentDetailView({
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-            <h3 className="text-sm font-bold text-[#0f172a] flex items-center gap-2">
+            <h3 className="text-sm font-bold text-brand-900 flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-emerald-600" />
               Kimlik, Veli &amp; Acil Durum İletişimi
             </h3>
@@ -2385,14 +2385,14 @@ export function StudentDetailView({
               <button
                 type="button"
                 onClick={() => setShowNewPaymentForm((v) => !v)}
-                className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-blue-700"
+                className="flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-700"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Yeni Ödeme / Taksit Planı Ekle
               </button>
               <Link
                 href="/accounting"
-                className="rounded-xl bg-[#0f172a] px-3.5 py-2 text-xs font-bold text-white"
+                className="rounded-xl bg-brand-900 px-3.5 py-2 text-xs font-bold text-white"
               >
                 Muhasebe Modülüne Git →
               </Link>
@@ -2415,8 +2415,8 @@ export function StudentDetailView({
             const isMismatch = Math.abs(sumCustom - remainingNum) > 0.05;
 
             return (
-              <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 space-y-4 text-xs">
-                <h4 className="font-bold text-[#1e3a8a]">
+              <div className="rounded-xl border border-brand-200 bg-brand-50/50 p-4 space-y-4 text-xs">
+                <h4 className="font-bold text-brand-700">
                   Ön Kayıt &amp; Manuel Düzenlenebilir Taksit Planı Oluştur
                 </h4>
 
@@ -2529,7 +2529,7 @@ export function StudentDetailView({
                 </div>
 
                 {/* Editable Individual Installments */}
-                <div className="rounded-xl bg-white border border-blue-100 p-3 space-y-2">
+                <div className="rounded-xl bg-white border border-brand-100 p-3 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-slate-700">
                       Kalan Tutar ({remainingNum} {newPaymentForm.currency}) — Taksit Tutarlarını Elle Düzenleyebilirsiniz:
@@ -2630,7 +2630,7 @@ export function StudentDetailView({
                         }
                       });
                     }}
-                    className="rounded-lg bg-[#0f172a] px-4 py-1.5 font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-40"
+                    className="rounded-lg bg-brand-900 px-4 py-1.5 font-bold text-white hover:bg-brand-800 disabled:opacity-40"
                   >
                     Ödeme Planını Oluştur
                   </button>
@@ -2698,7 +2698,7 @@ export function StudentDetailView({
                         <tr key={inst.id} className="hover:bg-slate-50/60">
                           <td className="px-4 py-3 font-bold text-slate-700">
                             {inst.notes?.startsWith("Ön Kayıt Ücreti") ? (
-                              <span className="rounded bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
+                              <span className="rounded bg-brand-50 border border-brand-200 px-2 py-0.5 text-[10px] font-bold text-brand-800">
                                 Ön Kayıt
                               </span>
                             ) : (
@@ -2713,7 +2713,7 @@ export function StudentDetailView({
                               {String(inst.amount)} {inst.currency}
                             </p>
                             {isPartiallyPaid && (
-                              <p className="text-[11px] font-semibold text-blue-700 mt-0.5">
+                              <p className="text-[11px] font-semibold text-brand-700 mt-0.5">
                                 Ödenen: {instPaidAmt} · Kalan: {instRemAmt} {inst.currency}
                               </p>
                             )}
@@ -2728,7 +2728,7 @@ export function StudentDetailView({
                                       ? "bg-amber-50 text-amber-800 border border-amber-200"
                                       : inst.paymentMethod === "CREDIT_CARD"
                                       ? "bg-purple-50 text-purple-800 border border-purple-200"
-                                      : "bg-blue-50 text-[#1e3a8a] border border-blue-200",
+                                      : "bg-brand-50 text-brand-700 border border-brand-200",
                                   )}
                                 >
                                   {channelLabel}
@@ -2749,7 +2749,7 @@ export function StudentDetailView({
                                     href={inst.receiptUrl}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="font-bold text-blue-600 hover:underline text-[11px]"
+                                    className="font-bold text-brand-600 hover:underline text-[11px]"
                                   >
                                     Dekontu Aç →
                                   </a>
@@ -2766,7 +2766,7 @@ export function StudentDetailView({
                                 <CheckCircle2 className="h-3 w-3" /> Ödendi
                               </span>
                             ) : isPartiallyPaid ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[11px] font-bold text-blue-800">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 border border-brand-200 px-2 py-0.5 text-[11px] font-bold text-brand-800">
                                 <Clock className="h-3 w-3" /> Kısmi Ödendi
                               </span>
                             ) : inst.receiptUrl ? (
@@ -2799,7 +2799,7 @@ export function StudentDetailView({
                                       }
                                     });
                                   }}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-100"
+                                  className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700 hover:bg-brand-100"
                                 >
                                   <Mail className="h-3 w-3" />
                                   Makbuzu Mail Gönder
@@ -2976,7 +2976,7 @@ export function StudentDetailView({
                   setIsUploadingAdvisorDoc(false);
                 }
               }}
-              className="rounded-xl bg-[#0f172a] px-4 py-2 font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-50"
+              className="rounded-xl bg-brand-900 px-4 py-2 font-bold text-white hover:bg-brand-800 disabled:opacity-50"
             >
               {isUploadingAdvisorDoc
                 ? "Yükleniyor…"
@@ -2993,7 +2993,7 @@ export function StudentDetailView({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
                         <FileText className="h-5 w-5" />
                       </div>
                       <div>
@@ -3011,7 +3011,7 @@ export function StudentDetailView({
                             }
                             target="_blank"
                             rel="noreferrer"
-                            className="text-[11px] font-semibold text-blue-600 hover:underline truncate max-w-[220px]"
+                            className="text-[11px] font-semibold text-brand-600 hover:underline truncate max-w-[220px]"
                           >
                             {doc.fileName} (Dosyayı Aç →)
                           </a>
@@ -3113,8 +3113,8 @@ export function StudentDetailView({
       {activeTab === "logs" && (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
           <div>
-            <h3 className="text-base font-bold text-[#0f172a] flex items-center gap-2">
-              <Clock className="h-4 w-4 text-blue-600" />
+            <h3 className="text-base font-bold text-brand-900 flex items-center gap-2">
+              <Clock className="h-4 w-4 text-brand-600" />
               Öğrenci Dosyası İşlem Geçmişi &amp; Sistem Logları
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">

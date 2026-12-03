@@ -180,8 +180,8 @@ const APP_STATUS_META: Record<
   },
   SENT_TO_INSTITUTION: {
     label: "Başvuru gönderildi",
-    badgeClass: "bg-indigo-50 text-indigo-800 border border-indigo-200/70",
-    dotClass: "bg-indigo-500",
+    badgeClass: "bg-brand-50 text-brand-800 border border-brand-200/70",
+    dotClass: "bg-brand-500",
   },
   UNDER_REVIEW: {
     label: "İncelemede",
@@ -681,7 +681,7 @@ export function AcademyV2Client({
     return (
       <div className="space-y-5">
         {feedback && (
-          <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-[#0f172a] px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
+          <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-brand-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
             {feedback}
           </div>
         )}
@@ -696,7 +696,7 @@ export function AcademyV2Client({
         </button>
 
         {/* Dark Navy Hero Header */}
-        <div className="rounded-2xl bg-[#16233d] p-5 text-white shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div className="rounded-2xl bg-brand-800 p-5 text-white shadow-sm flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15 text-base font-extrabold tracking-wide text-white">
               {getInitials(selectedStudent.fullName)}
@@ -729,7 +729,7 @@ export function AcademyV2Client({
                 setAppForm((prev) => ({ ...prev, studentId: selectedStudent.id }));
                 setNewAppModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-400 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-400 transition-colors"
             >
               <Plus className="h-3.5 w-3.5" />
               Başvuru ekle
@@ -774,7 +774,7 @@ export function AcademyV2Client({
                 onClick={() => setDossierTab(t.key)}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
                   dossierTab === t.key
-                    ? "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200"
+                    ? "bg-brand-50 text-brand-700 ring-1 ring-brand-200"
                     : "text-slate-600 hover:bg-slate-100"
                 }`}
               >
@@ -974,7 +974,7 @@ export function AcademyV2Client({
                   <button
                     type="button"
                     onClick={() => setDossierTab("discussions")}
-                    className="text-xs font-bold text-indigo-600 hover:underline"
+                    className="text-xs font-bold text-brand-600 hover:underline"
                   >
                     Tümünü gör
                   </button>
@@ -1025,7 +1025,7 @@ export function AcademyV2Client({
                   setAppForm((prev) => ({ ...prev, studentId: selectedStudent.id }));
                   setNewAppModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-700"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Yeni Başvuru Aç
@@ -1127,7 +1127,7 @@ export function AcademyV2Client({
                             type="button"
                             disabled={isPending}
                             onClick={() => handleToggleTask(t.id, !isDone)}
-                            className={isDone ? "text-emerald-600" : "text-slate-400 hover:text-indigo-600"}
+                            className={isDone ? "text-emerald-600" : "text-slate-400 hover:text-brand-600"}
                           >
                             {isDone ? (
                               <CheckSquare className="h-4 w-4" />
@@ -1244,7 +1244,7 @@ export function AcademyV2Client({
               <button
                 type="submit"
                 disabled={isPending}
-                className="w-full rounded-xl bg-indigo-600 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="w-full rounded-xl bg-brand-600 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50"
               >
                 Görevi Kaydet
               </button>
@@ -1261,7 +1261,7 @@ export function AcademyV2Client({
               </h2>
               <Link
                 href={`/students/${selectedStudent.id}`}
-                className="text-xs font-bold text-indigo-600 hover:underline"
+                className="text-xs font-bold text-brand-600 hover:underline"
               >
                 Belge Yükle / Onayla (Tam Profil) →
               </Link>
@@ -1275,7 +1275,7 @@ export function AcademyV2Client({
                 {selectedStudent.documents.map((doc) => (
                   <div key={doc.id} className="py-3 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      <FileText className="h-4 w-4 text-indigo-500" />
+                      <FileText className="h-4 w-4 text-brand-500" />
                       <div>
                         <p className="text-xs font-bold text-slate-900">
                           {DOCUMENT_TYPE_LABELS[doc.type as DocumentType] || doc.type}
@@ -1471,7 +1471,7 @@ export function AcademyV2Client({
               <button
                 type="submit"
                 disabled={isPending || selectedStudent.applications.length === 0}
-                className="w-full rounded-xl bg-indigo-600 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="w-full rounded-xl bg-brand-600 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50"
               >
                 Görüşmeyi Kaydet
               </button>
@@ -1611,7 +1611,7 @@ export function AcademyV2Client({
                 {selectedStudent.activityLogs.map((l) => (
                   <div
                     key={l.id}
-                    className="flex items-start gap-2.5 border-l-2 border-indigo-200 pl-3 py-0.5"
+                    className="flex items-start gap-2.5 border-l-2 border-brand-200 pl-3 py-0.5"
                   >
                     <div>
                       <p className="text-xs font-bold text-slate-900">{l.title}</p>
@@ -1651,7 +1651,7 @@ export function AcademyV2Client({
   return (
     <div className="space-y-5">
       {feedback && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-[#0f172a] px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
+        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-brand-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xl">
           {feedback}
         </div>
       )}
@@ -1681,7 +1681,7 @@ export function AcademyV2Client({
               onClick={() => setSection("list")}
               className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                 section === "list"
-                  ? "bg-indigo-600 text-white"
+                  ? "bg-brand-600 text-white"
                   : "text-slate-600 hover:bg-slate-50"
               }`}
             >
@@ -1692,7 +1692,7 @@ export function AcademyV2Client({
               onClick={() => setSection("providers")}
               className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                 section === "providers"
-                  ? "bg-indigo-600 text-white"
+                  ? "bg-brand-600 text-white"
                   : "text-slate-600 hover:bg-slate-50"
               }`}
             >
@@ -1713,7 +1713,7 @@ export function AcademyV2Client({
               <button
                 type="button"
                 onClick={() => setNewAppModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-700"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Yeni başvuru
@@ -1724,7 +1724,7 @@ export function AcademyV2Client({
               <button
                 type="button"
                 onClick={() => setNewRuleModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-700"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Komisyon Kuralı Ekle
@@ -1767,7 +1767,7 @@ export function AcademyV2Client({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Öğrenci, üniversite, bölüm veya sağlayıcı ara"
-                  className="w-full rounded-xl border border-slate-200 pl-8 pr-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 pl-8 pr-3 py-2 text-xs focus:border-brand-500 focus:outline-none"
                 />
               </div>
               <select
@@ -1911,11 +1911,11 @@ export function AcademyV2Client({
                           {/* 3. İSİM SOYİSİM */}
                           <td className="py-3 pr-3 align-middle">
                             <div className="flex items-center gap-2.5">
-                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[11px] font-extrabold text-indigo-700">
+                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-extrabold text-brand-700">
                                 {getInitials(row.student.fullName)}
                               </div>
                               <div>
-                                <p className="font-bold text-indigo-950 hover:underline">
+                                <p className="font-bold text-brand-950 hover:underline">
                                   {row.student.fullName}
                                 </p>
                                 <p className="text-[11px] text-slate-400">
@@ -1996,7 +1996,7 @@ export function AcademyV2Client({
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <div className="rounded-xl bg-indigo-50 p-2 text-indigo-600">
+                    <div className="rounded-xl bg-brand-50 p-2 text-brand-600">
                       <Building2 className="h-4 w-4" />
                     </div>
                     <div>
@@ -2021,7 +2021,7 @@ export function AcademyV2Client({
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <h2 className="text-sm font-extrabold text-slate-900 mb-3 flex items-center gap-2">
-              <Percent className="h-4 w-4 text-indigo-600" />
+              <Percent className="h-4 w-4 text-brand-600" />
               Komisyon Kuralları ({commissionRules.length})
             </h2>
             {!canSeeFinance ? (
@@ -2195,7 +2195,7 @@ export function AcademyV2Client({
               <button
                 type="submit"
                 disabled={isPending}
-                className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+                className="rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700"
               >
                 Kaydet
               </button>
@@ -2418,7 +2418,7 @@ function NewApplicationModal({
           <button
             type="submit"
             disabled={isPending}
-            className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50"
           >
             Başvuruyu Oluştur
           </button>

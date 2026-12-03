@@ -112,8 +112,8 @@ export default function JobOfferClient({
                 className="h-9 w-auto object-contain"
               />
               <div className="h-6 w-px bg-slate-200" />
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-xs font-bold text-[#1e3a8a]">
-                <FileCheck className="h-3.5 w-3.5 text-[#1e3a8a]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 border border-brand-100 px-3 py-1 text-xs font-bold text-brand-700">
+                <FileCheck className="h-3.5 w-3.5 text-brand-700" />
                 Work &amp; Travel Resmi İş Teklifi
               </span>
             </div>
@@ -169,7 +169,7 @@ export default function JobOfferClient({
                 <Building2 className="h-3.5 w-3.5 text-slate-500" />
                 {job.sponsor} Sponsorluğunda
               </span>
-              <span className="inline-flex items-center rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-[#1e3a8a] border border-blue-100">
+              <span className="inline-flex items-center rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 border border-brand-100">
                 {job.jobCategory}
               </span>
               <span className="inline-flex items-center rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600 border border-slate-200">
@@ -359,11 +359,11 @@ export default function JobOfferClient({
               </span>
             )}
             {currentStatus === "DECLINED" && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-200 px-3.5 py-1.5 text-xs font-bold text-red-700">
-                <XCircle className="h-4 w-4 text-red-600" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 border border-rose-200 px-3.5 py-1.5 text-xs font-bold text-rose-700">
+                <XCircle className="h-4 w-4 text-rose-600" />
                 İş Teklifini Reddettiniz
                 {lastRespondedAt && (
-                  <span className="font-normal text-red-600/80">
+                  <span className="font-normal text-rose-600/80">
                     ({formatDate(lastRespondedAt)})
                   </span>
                 )}
@@ -386,7 +386,7 @@ export default function JobOfferClient({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Varsa arkadaş grubunuzla birlikte yerleşim talebiniz, sormak istediğiniz sorular veya karar gerekçeniz…"
-              className="w-full rounded-xl border border-slate-200 p-3 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#1e3a8a] focus:ring-1 focus:ring-[#1e3a8a] outline-none"
+              className="w-full rounded-xl border border-slate-200 p-3 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-brand-700 focus:ring-1 focus:ring-brand-700 outline-none"
             />
           </div>
 
@@ -396,8 +396,8 @@ export default function JobOfferClient({
               disabled={isPending || isExpired}
               onClick={() => handleDecision("DECLINED")}
               className={cn(
-                "flex items-center gap-2 rounded-xl border border-red-200 bg-white px-5 py-2.5 text-xs sm:text-sm font-bold text-red-700 hover:bg-red-50 transition-colors disabled:opacity-50",
-                currentStatus === "DECLINED" && "bg-red-50 ring-2 ring-red-300",
+                "flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-5 py-2.5 text-xs sm:text-sm font-bold text-rose-700 hover:bg-rose-50 transition-colors disabled:opacity-50",
+                currentStatus === "DECLINED" && "bg-rose-50 ring-2 ring-rose-300",
               )}
             >
               <XCircle className="h-4 w-4" />

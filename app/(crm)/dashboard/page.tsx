@@ -248,7 +248,7 @@ export default async function DashboardPage() {
   function renderCurrencyStack(
     map: Record<string, number>,
     emptyText = "0.00",
-    colorClass = "text-gray-900",
+    colorClass = "text-slate-900",
   ) {
     const entries = Object.entries(map).filter(([_, val]) => val > 0);
     if (entries.length === 0) {
@@ -300,25 +300,25 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-7">
       {/* ── Header: Executive Welcome ────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200/80 pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 pb-5">
         <div>
           <div className="flex items-center gap-2">
             <span className={cn(
               "rounded-full px-3 py-1 text-xs font-bold border",
               isAdmin
                 ? "bg-slate-900 text-amber-400 border-slate-800"
-                : "bg-blue-50 text-blue-700 border-blue-200/60"
+                : "bg-brand-50 text-brand-700 border-brand-200/60"
             )}>
               {isAdmin ? "Firma Sahibi & Yönetici Kokpiti" : `${user.fullName} · Danışman Paneli`}
             </span>
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-slate-400">
               {isAdmin ? "· Canlı Şirket Performans Telemetrisi" : "· Kişisel Portföy & Operasyon Özeti"}
             </span>
           </div>
-          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-gray-900">
+          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">
             {isAdmin ? "Genel Bakış & Şirket Karnesi" : "Danışman Çalışma Masası"}
           </h1>
-          <p className="text-sm text-gray-500 mt-0.5">
+          <p className="text-sm text-slate-500 mt-0.5">
             {isAdmin
               ? "Satış hunisi, nakit akışı, program dağılımı ve danışman operasyon yükünün tek ekrandan özeti."
               : "Sorumlu olduğunuz programlar, aday havuzunuz, öğrenci takipleri ve yaklaşan vize randevuları."}
@@ -328,13 +328,13 @@ export default async function DashboardPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/leads?new=1"
-            className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 transition-colors"
+            className="flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-700 transition-colors"
           >
             + Yeni Aday Ekle
           </Link>
           <Link
             href="/leads"
-            className="flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-2xs"
+            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs"
           >
             Aday Listesi
           </Link>
@@ -343,7 +343,7 @@ export default async function DashboardPage() {
 
       {/* ── 1. Ciro & Nakit Akışı Finans Kartları (Financial Health) ──────── */}
       <section className="space-y-3">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
           <DollarSign className="h-4 w-4 text-emerald-600" />
           Finansal Sağlık & Tahsilat Hacmi
         </h2>
@@ -358,7 +358,7 @@ export default async function DashboardPage() {
                   <ShieldCheck className="h-5 w-5" />
                 </span>
               </div>
-              {renderCurrencyStack(paidTotals, "0.00", "text-gray-900")}
+              {renderCurrencyStack(paidTotals, "0.00", "text-slate-900")}
             </div>
             <div className="mt-3 flex items-center gap-1.5 text-xs text-emerald-700 font-medium pt-2 border-t border-emerald-50">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
@@ -367,18 +367,18 @@ export default async function DashboardPage() {
           </div>
 
           {/* Bekleyen Alacaklar (Gelecek Taksitler) */}
-          <div className="flex flex-col justify-between rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50/60 via-white to-white p-5 shadow-sm">
+          <div className="flex flex-col justify-between rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50/60 via-white to-white p-5 shadow-sm">
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-blue-800">Bekleyen Gelecek Alacaklar</span>
-                <span className="rounded-xl bg-blue-100 p-2 text-blue-700">
+                <span className="text-xs font-semibold text-brand-800">Bekleyen Gelecek Alacaklar</span>
+                <span className="rounded-xl bg-brand-100 p-2 text-brand-700">
                   <Clock className="h-5 w-5" />
                 </span>
               </div>
-              {renderCurrencyStack(upcomingTotals, "0.00", "text-gray-900")}
+              {renderCurrencyStack(upcomingTotals, "0.00", "text-slate-900")}
             </div>
-            <div className="mt-3 flex items-center gap-1.5 text-xs text-blue-700 font-medium pt-2 border-t border-blue-50">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-500 shrink-0" />
+            <div className="mt-3 flex items-center gap-1.5 text-xs text-brand-700 font-medium pt-2 border-t border-brand-50">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-500 shrink-0" />
               {upcomingInstallmentsRaw.length} adet planlı vadeli taksit
             </div>
           </div>
@@ -430,11 +430,11 @@ export default async function DashboardPage() {
         return (
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-                <PieChart className="h-4 w-4 text-blue-600" />
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <PieChart className="h-4 w-4 text-brand-600" />
                 Program Bazlı Portföy Dağılımı (Öğrenci &amp; Aday Hacmi)
               </h2>
-              <span className="text-xs text-gray-400 font-medium">
+              <span className="text-xs text-slate-400 font-medium">
                 {watOnly ? "Work & Travel Odak Modu" : "5 Aktif Program"}
               </span>
             </div>
@@ -462,26 +462,26 @@ export default async function DashboardPage() {
                   <Link
                     key={prog}
                     href={`/${slug}/students`}
-                    className="group rounded-2xl border border-gray-100 bg-white p-4 shadow-sm hover:border-blue-200 hover:shadow-md transition-all flex flex-col justify-between"
+                    className="group rounded-2xl border border-slate-100 bg-white p-4 shadow-sm hover:border-brand-200 hover:shadow-md transition-all flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-center justify-between">
                         <ProgramBadge program={prog} showIcon size="sm" />
-                        <ArrowUpRight className="h-4 w-4 text-gray-300 group-hover:text-blue-600 transition-colors" />
+                        <ArrowUpRight className="h-4 w-4 text-slate-300 group-hover:text-brand-600 transition-colors" />
                       </div>
                       <div className="mt-4 space-y-1">
                         <div className="flex items-baseline justify-between">
-                          <span className="text-2xl font-extrabold text-gray-900">{studentCount}</span>
-                          <span className="text-xs font-semibold text-gray-500">Öğrenci</span>
+                          <span className="text-2xl font-extrabold text-slate-900">{studentCount}</span>
+                          <span className="text-xs font-semibold text-slate-500">Öğrenci</span>
                         </div>
-                        <div className="flex items-center justify-between text-xs text-gray-400 pt-1 border-t border-gray-50">
+                        <div className="flex items-center justify-between text-xs text-slate-400 pt-1 border-t border-slate-50">
                           <span>Aktif Lead:</span>
-                          <span className="font-semibold text-gray-700">{leadCount} Aday</span>
+                          <span className="font-semibold text-slate-700">{leadCount} Aday</span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="mt-3 pt-2 text-[11px] font-medium text-blue-600 flex items-center gap-1 group-hover:underline">
+                    <div className="mt-3 pt-2 text-[11px] font-medium text-brand-600 flex items-center gap-1 group-hover:underline">
                       Detayları Gör <ChevronRight className="h-3 w-3" />
                     </div>
                   </Link>
@@ -495,18 +495,18 @@ export default async function DashboardPage() {
       {/* ── 3. Orta Izgara: Danışman Performansı & Kaynak Dönüşümü ───────── */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Danışman Performans Tablosu */}
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm lg:col-span-2 space-y-4">
-          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm lg:col-span-2 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
                 <Users className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-gray-900">Danışman İş Yükü & Portföy Dağılımı</h3>
-                <p className="text-xs text-gray-400">Hangi danışman kaç aktif dosya ve aday yönetiyor</p>
+                <h3 className="text-sm font-bold text-slate-900">Danışman İş Yükü & Portföy Dağılımı</h3>
+                <p className="text-xs text-slate-400">Hangi danışman kaç aktif dosya ve aday yönetiyor</p>
               </div>
             </div>
-            <Link href="/settings" className="text-xs font-semibold text-blue-600 hover:underline">
+            <Link href="/settings" className="text-xs font-semibold text-brand-600 hover:underline">
               Personel Yönetimi →
             </Link>
           </div>
@@ -514,7 +514,7 @@ export default async function DashboardPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-gray-100 text-gray-400">
+                <tr className="border-b border-slate-100 text-slate-400">
                   <th className="py-2.5 font-semibold uppercase">Danışman / Personel</th>
                   <th className="py-2.5 font-semibold uppercase">Yetki</th>
                   <th className="py-2.5 font-semibold uppercase">Departman</th>
@@ -522,28 +522,28 @@ export default async function DashboardPage() {
                   <th className="py-2.5 font-semibold uppercase text-center">İlgilendiği Lead</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50 text-gray-700">
+              <tbody className="divide-y divide-slate-50 text-slate-700">
                 {staffAdvisors.map((staff) => (
-                  <tr key={staff.id} className="hover:bg-gray-50/50">
-                    <td className="py-3 font-semibold text-gray-900 flex items-center gap-2">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-100 text-blue-700 font-bold text-[11px]">
+                  <tr key={staff.id} className="hover:bg-slate-50/50">
+                    <td className="py-3 font-semibold text-slate-900 flex items-center gap-2">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-100 text-brand-700 font-bold text-[11px]">
                         {staff.fullName.charAt(0)}
                       </div>
                       {staff.fullName}
                     </td>
                     <td className="py-3">
-                      <span className="rounded-md bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600">
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
                         {staff.role}
                       </span>
                     </td>
-                    <td className="py-3 text-gray-500">{staff.advisorProfile?.department || "Genel"}</td>
+                    <td className="py-3 text-slate-500">{staff.advisorProfile?.department || "Genel"}</td>
                     <td className="py-3 text-center">
                       <span className="inline-flex items-center justify-center rounded-lg bg-emerald-50 px-2 py-0.5 font-bold text-emerald-700">
                         {staff._count.studentsAsAdvisor}
                       </span>
                     </td>
                     <td className="py-3 text-center">
-                      <span className="inline-flex items-center justify-center rounded-lg bg-blue-50 px-2 py-0.5 font-bold text-blue-700">
+                      <span className="inline-flex items-center justify-center rounded-lg bg-brand-50 px-2 py-0.5 font-bold text-brand-700">
                         {staff._count.leadsAsAdvisor}
                       </span>
                     </td>
@@ -555,13 +555,13 @@ export default async function DashboardPage() {
         </div>
 
         {/* Lead Kaynak Dağılımı (Lead Sources) */}
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm space-y-4">
-          <div className="border-b border-gray-100 pb-3">
-            <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm space-y-4">
+          <div className="border-b border-slate-100 pb-3">
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-purple-600" />
               Aday Kaynak Dağılımı
             </h3>
-            <p className="text-xs text-gray-400">Adaylar firmanıza nereden ulaşıyor?</p>
+            <p className="text-xs text-slate-400">Adaylar firmanıza nereden ulaşıyor?</p>
           </div>
 
           <div className="space-y-3">
@@ -571,14 +571,14 @@ export default async function DashboardPage() {
               return (
                 <div key={s.source} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-gray-700">
+                    <span className="font-semibold text-slate-700">
                       {LEAD_SOURCE_LABELS[s.source] || s.source}
                     </span>
-                    <span className="font-mono text-gray-500">
+                    <span className="font-mono text-slate-500">
                       {count} Aday (%{pct})
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded-full bg-gray-100 overflow-hidden">
+                  <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
                     <div
                       className="h-full bg-purple-600 rounded-full transition-all"
                       style={{ width: `${Math.max(pct, 5)}%` }}
@@ -589,9 +589,9 @@ export default async function DashboardPage() {
             })}
           </div>
 
-          <div className="pt-2 border-t border-gray-50 flex items-center justify-between text-xs text-gray-500">
+          <div className="pt-2 border-t border-slate-50 flex items-center justify-between text-xs text-slate-500">
             <span>Toplam Dijital / Manuel Lead:</span>
-            <span className="font-bold text-gray-900">{totalLeads} Kayıt</span>
+            <span className="font-bold text-slate-900">{totalLeads} Kayıt</span>
           </div>
         </div>
       </div>
@@ -599,28 +599,28 @@ export default async function DashboardPage() {
       {/* ── 4. Canlı Operasyonel Akış & Son Kayıtlar ─────────────────────── */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Son Kesin Kayıtlı Öğrenciler */}
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm space-y-3">
-          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
-              <h3 className="text-sm font-bold text-gray-900">En Son Kayıt Yaptıran Öğrenciler</h3>
-              <p className="text-xs text-gray-400">Sözleşmesi onaylanan ve dosyası açılan öğrenciler</p>
+              <h3 className="text-sm font-bold text-slate-900">En Son Kayıt Yaptıran Öğrenciler</h3>
+              <p className="text-xs text-slate-400">Sözleşmesi onaylanan ve dosyası açılan öğrenciler</p>
             </div>
-            <Link href="/students" className="text-xs font-semibold text-blue-600 hover:underline">
+            <Link href="/students" className="text-xs font-semibold text-brand-600 hover:underline">
               Tümünü Gör ({registeredStudents}) →
             </Link>
           </div>
 
-          <div className="divide-y divide-gray-50">
+          <div className="divide-y divide-slate-50">
             {recentStudents.map((st) => (
               <div key={st.id} className="py-2.5 flex items-center justify-between">
                 <div>
                   <Link
                     href={`/students/${st.id}`}
-                    className="text-xs font-bold text-gray-900 hover:text-blue-600 transition-colors"
+                    className="text-xs font-bold text-slate-900 hover:text-brand-600 transition-colors"
                   >
                     {st.user.fullName}
                   </Link>
-                  <p className="text-[11px] text-gray-400">
+                  <p className="text-[11px] text-slate-400">
                     Danışman: {st.advisor?.fullName || "Atanmamış"} · {formatDate(st.createdAt)}
                   </p>
                 </div>
@@ -631,29 +631,29 @@ export default async function DashboardPage() {
         </div>
 
         {/* Son Eklenen Adaylar (Leads) */}
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm space-y-3">
-          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
-              <h3 className="text-sm font-bold text-gray-900">Son Başvuran Aday Dataları</h3>
-              <p className="text-xs text-gray-400">Reklamlardan ve ofisten sisteme yeni düşen adaylar</p>
+              <h3 className="text-sm font-bold text-slate-900">Son Başvuran Aday Dataları</h3>
+              <p className="text-xs text-slate-400">Reklamlardan ve ofisten sisteme yeni düşen adaylar</p>
             </div>
-            <Link href="/leads" className="text-xs font-semibold text-blue-600 hover:underline">
+            <Link href="/leads" className="text-xs font-semibold text-brand-600 hover:underline">
               Tüm Adaylar ({totalLeads}) →
             </Link>
           </div>
 
-          <div className="divide-y divide-gray-50">
+          <div className="divide-y divide-slate-50">
             {recentLeads.map((ld) => (
               <div key={ld.id} className="py-2.5 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-gray-900">{ld.fullName}</p>
-                  <p className="text-[11px] text-gray-400">
+                  <p className="text-xs font-bold text-slate-900">{ld.fullName}</p>
+                  <p className="text-[11px] text-slate-400">
                     {ld.phone} · Kaynak: {LEAD_SOURCE_LABELS[ld.source]}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <ProgramBadge program={ld.program} showIcon size="sm" />
-                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-600">
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
                     {LEAD_STATUS_LABELS[ld.status]}
                   </span>
                 </div>

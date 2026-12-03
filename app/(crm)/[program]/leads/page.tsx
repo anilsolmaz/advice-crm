@@ -107,7 +107,7 @@ export default async function ProgramLeadsPage({ params, searchParams }: Props) 
           <div className="flex items-center gap-2">
             <ProgramBadge program={programEnum} showIcon size="md" />
           </div>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0f172a]">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-brand-900">
             {title} — Aday Dataları &amp; Çağrı Takibi
           </h1>
           <p className="text-sm text-slate-500 mt-1">
@@ -122,7 +122,7 @@ export default async function ProgramLeadsPage({ params, searchParams }: Props) 
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Toplam Aday
             </span>
-            <span className="rounded-lg bg-blue-50 p-2 text-blue-600">
+            <span className="rounded-lg bg-brand-50 p-2 text-brand-600">
               <Users className="h-4 w-4" />
             </span>
           </div>

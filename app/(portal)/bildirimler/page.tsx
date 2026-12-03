@@ -22,7 +22,7 @@ export default async function StudentNotificationsPage() {
 
   if (!student) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center text-red-700">
+      <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-center text-rose-700">
         Öğrenci kaydınız bulunamadı.
       </div>
     );
@@ -33,8 +33,8 @@ export default async function StudentNotificationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-gray-900">Bildirimler & Onay Talepleri</h1>
-        <p className="text-xs text-gray-500 mt-1">
+        <h1 className="text-xl font-bold text-slate-900">Bildirimler & Onay Talepleri</h1>
+        <p className="text-xs text-slate-500 mt-1">
           Profilinizde talep ettiğiniz değişikliklerin durumunu ve danışmanınızın ilettiği revize notlarını buradan takip edebilirsiniz.
         </p>
       </div>

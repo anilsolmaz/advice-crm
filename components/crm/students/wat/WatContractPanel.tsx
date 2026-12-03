@@ -99,15 +99,15 @@ export function WatContractPanel({
   }
 
   return (
-    <div className="rounded-2xl border border-indigo-200 bg-indigo-50/30 p-5 space-y-4">
+    <div className="rounded-2xl border border-brand-200 bg-brand-50/30 p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <FileSignature className="h-5 w-5 text-indigo-700" />
+          <FileSignature className="h-5 w-5 text-brand-700" />
           <div>
-            <h4 className="text-sm font-bold text-indigo-950">
+            <h4 className="text-sm font-bold text-brand-950">
               Online Sözleşme &amp; E-İmza (PandaDoc)
             </h4>
-            <p className="text-[11px] text-indigo-800/80">
+            <p className="text-[11px] text-brand-800/80">
               PandaDoc sözleşme bağlantısını CRM üzerinden öğrenciye e-posta ile gönderin ve imza durumunu takip edin.
             </p>
           </div>
@@ -152,7 +152,7 @@ export function WatContractPanel({
       )}
 
       {latest && (
-        <div className="rounded-xl bg-white border border-indigo-100 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="rounded-xl bg-white border border-brand-100 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div>
             <p className="font-bold text-slate-900">{latest.title}</p>
             <p className="text-[11px] text-slate-500 mt-0.5">
@@ -204,7 +204,7 @@ export function WatContractPanel({
         <button
           type="submit"
           disabled={isPending}
-          className="sm:col-span-3 inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-700 px-3 py-2 font-bold text-white hover:bg-indigo-800 disabled:opacity-50"
+          className="sm:col-span-3 inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-3 py-2 font-bold text-white hover:bg-brand-800 disabled:opacity-50"
         >
           <Send className="h-3.5 w-3.5" />
           {isPending ? "Gönderiliyor…" : "Sözleşme Gönder"}

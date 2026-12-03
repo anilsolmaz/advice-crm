@@ -69,7 +69,7 @@ export function Ds160PrintableModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
       <div className="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
-        <div className="flex items-center justify-between border-b border-slate-200 bg-[#0f172a] px-5 py-3.5 text-white print:hidden">
+        <div className="flex items-center justify-between border-b border-slate-200 bg-brand-900 px-5 py-3.5 text-white print:hidden">
           <div>
             <h3 className="text-sm font-bold">
               DS-160 Taslak Form Görünümü — {studentName}
@@ -118,7 +118,7 @@ export function Ds160PrintableModal({
               <span className="text-[10px] font-bold uppercase text-slate-400 block">
                 CEAC Confirmation No
               </span>
-              <span className="font-mono font-bold text-blue-700">
+              <span className="font-mono font-bold text-brand-700">
                 {confirmationNo || "Henüz girilmedi"}
               </span>
             </div>
@@ -150,7 +150,7 @@ export function Ds160PrintableModal({
                       type="button"
                       onClick={() => copyVal(key, strVal)}
                       title="Kopyala"
-                      className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-blue-600 print:hidden"
+                      className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-brand-600 print:hidden"
                     >
                       {copiedKey === key ? (
                         <Check className="h-3.5 w-3.5 text-emerald-600" />

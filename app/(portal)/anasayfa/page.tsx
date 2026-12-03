@@ -78,7 +78,7 @@ export default async function StudentDashboardPage() {
 
   if (enrollments.length === 0) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-red-700">
+      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-rose-700">
         Öğrenci kaydınız bulunamadı. Lütfen danışmanınızla iletişime geçin.
       </div>
     );
@@ -219,11 +219,11 @@ export default async function StudentDashboardPage() {
   return (
     <div className="space-y-6">
       {/* 0. First-5-Seconds "Your Next Step" Hero Strip */}
-      <div className="rounded-2xl border border-slate-200 bg-gradient-to-r from-[#0f172a] via-[#132347] to-[#1e3a8a] p-5 text-white shadow-sm">
+      <div className="rounded-2xl border border-brand-800/20 bg-gradient-to-r from-brand-900 via-brand-800 to-brand-700 p-5 text-white shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-sky-200">
+              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-brand-100">
                 SIRADAKİ ADIMINIZ · {heroAction.badge}
               </span>
               {allInstallments.length > 0 && (
@@ -243,7 +243,7 @@ export default async function StudentDashboardPage() {
           </div>
           <Link
             href={heroAction.href}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#0f172a] shadow-xs hover:bg-sky-50 transition-colors"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-brand-900 shadow-xs hover:bg-brand-50 transition-colors"
           >
             <span>{heroAction.cta}</span>
             <ArrowRight className="h-4 w-4" />
@@ -256,13 +256,13 @@ export default async function StudentDashboardPage() {
         {/* Card 1: Enrolled Programs */}
         <Link
           href="/programim"
-          className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-blue-300 transition-all"
+          className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-brand-300 transition-all"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500">
               Kayıtlı Programlarım
             </span>
-            <BookOpen className="h-4 w-4 text-blue-600" />
+            <BookOpen className="h-4 w-4 text-brand-600" />
           </div>
           <p className="text-lg font-bold text-slate-900 mt-2">
             {enrollments.length === 1
@@ -270,7 +270,7 @@ export default async function StudentDashboardPage() {
                 `${PROGRAM_LABELS[primaryStudent.program]} ${primaryStudent.termYear}`
               : `${enrollments.length} Program Kaydı`}
           </p>
-          <p className="text-xs text-blue-600 font-semibold mt-1 inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+          <p className="text-xs text-brand-600 font-semibold mt-1 inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
             <span>Süreç & Aşamaları Gör</span>
             <ArrowRight className="h-3 w-3" />
           </p>
@@ -282,7 +282,7 @@ export default async function StudentDashboardPage() {
             <span className="text-xs font-semibold text-slate-500">
               Evrak Durumu ({PROGRAM_LABELS[primaryStudent.program]})
             </span>
-            <FileText className="h-4 w-4 text-indigo-600" />
+            <FileText className="h-4 w-4 text-brand-600" />
           </div>
           <div className="mt-2 flex items-center gap-2 text-xs font-bold">
             <span className="rounded-lg bg-emerald-50 px-2 py-1 text-emerald-700">
@@ -302,7 +302,7 @@ export default async function StudentDashboardPage() {
         {/* Card 3: Total Remaining Debt & Next Installment */}
         <Link
           href="/odemelerim"
-          className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-blue-300 transition-all"
+          className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-brand-300 transition-all"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500">
@@ -352,7 +352,7 @@ export default async function StudentDashboardPage() {
               <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
                 <a
                   href={`mailto:${primaryStudent.advisor.email}`}
-                  className="hover:text-blue-600 inline-flex items-center gap-1"
+                  className="hover:text-brand-600 inline-flex items-center gap-1"
                 >
                   <Mail className="h-3 w-3 text-slate-400" />
                   <span>E-posta</span>
@@ -360,7 +360,7 @@ export default async function StudentDashboardPage() {
                 {primaryStudent.advisor.phone && (
                   <a
                     href={`tel:${primaryStudent.advisor.phone}`}
-                    className="hover:text-blue-600 inline-flex items-center gap-1"
+                    className="hover:text-brand-600 inline-flex items-center gap-1"
                   >
                     <Phone className="h-3 w-3 text-slate-400" />
                     <span>{primaryStudent.advisor.phone}</span>
@@ -412,7 +412,7 @@ export default async function StudentDashboardPage() {
           {primaryStudent.advisor?.email && (
             <a
               href={`mailto:${primaryStudent.advisor.email}`}
-              className="shrink-0 rounded-xl bg-[#0f172a] px-4 py-2 text-xs font-bold text-white hover:bg-[#1e3a8a] transition-colors"
+              className="shrink-0 rounded-xl bg-brand-900 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800 transition-colors"
             >
               Danışmanla İletişime Geç
             </a>
@@ -422,9 +422,9 @@ export default async function StudentDashboardPage() {
 
       {/* 2. Pending Action Alert (Only shown when there is an active unresponded job offer) */}
       {pendingJobOffers.length > 0 && (
-        <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl border border-brand-200 bg-brand-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white">
               <Briefcase className="h-5 w-5" />
             </div>
             <div>
@@ -440,7 +440,7 @@ export default async function StudentDashboardPage() {
           </div>
           <Link
             href={`/job-offer/${pendingJobOffers[0].shareToken}`}
-            className="shrink-0 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition-colors"
+            className="shrink-0 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-brand-700 transition-colors"
           >
             Teklifi İncele & Yanıtla →
           </Link>
@@ -452,10 +452,10 @@ export default async function StudentDashboardPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Link
             href="/cv"
-            className="group rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 flex items-center justify-between gap-4 hover:border-indigo-400 hover:bg-indigo-50 transition-all"
+            className="group rounded-2xl border border-brand-200 bg-brand-50/50 p-4 flex items-center justify-between gap-4 hover:border-brand-400 hover:bg-brand-50 transition-all"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white">
                 <FileSpreadsheet className="h-5 w-5" />
               </div>
               <div>
@@ -467,7 +467,7 @@ export default async function StudentDashboardPage() {
                 </p>
               </div>
             </div>
-            <ArrowRight className="h-4 w-4 text-indigo-600 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+            <ArrowRight className="h-4 w-4 text-brand-600 shrink-0 group-hover:translate-x-0.5 transition-transform" />
           </Link>
 
           <Link
@@ -475,7 +475,7 @@ export default async function StudentDashboardPage() {
             className="group rounded-2xl border border-sky-200 bg-sky-50/50 p-4 flex items-center justify-between gap-4 hover:border-sky-400 hover:bg-sky-50 transition-all"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0f172a] text-white">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-900 text-white">
                 <FileCheck className="h-5 w-5 text-sky-400" />
               </div>
               <div>
@@ -487,7 +487,7 @@ export default async function StudentDashboardPage() {
                 </p>
               </div>
             </div>
-            <ArrowRight className="h-4 w-4 text-[#0f172a] shrink-0 group-hover:translate-x-0.5 transition-transform" />
+            <ArrowRight className="h-4 w-4 text-brand-900 shrink-0 group-hover:translate-x-0.5 transition-transform" />
           </Link>
         </div>
       )}
@@ -521,7 +521,7 @@ export default async function StudentDashboardPage() {
               </h3>
               <Link
                 href="/programim"
-                className="text-xs font-semibold text-blue-600 hover:text-blue-800"
+                className="text-xs font-semibold text-brand-600 hover:text-brand-800"
               >
                 Tüm Detaylar →
               </Link>
@@ -551,14 +551,14 @@ export default async function StudentDashboardPage() {
                   <Link
                     key={enrollment.id}
                     href="/programim"
-                    className="block rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 hover:border-blue-200 hover:bg-blue-50/30 transition-colors"
+                    className="block rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 hover:border-brand-200 hover:bg-brand-50/30 transition-colors"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-slate-900">
                         {enrollment.enrollmentLabel ||
                           `${PROGRAM_LABELS[enrollment.program]} (${enrollment.termYear})`}
                       </span>
-                      <span className="text-[11px] font-bold text-blue-700">
+                      <span className="text-[11px] font-bold text-brand-700">
                         %{progressPct}
                       </span>
                     </div>
@@ -575,7 +575,7 @@ export default async function StudentDashboardPage() {
                     )}
                     <div className="mt-2 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-blue-600 transition-all"
+                        className="h-full rounded-full bg-brand-600 transition-all"
                         style={{ width: `${progressPct}%` }}
                       />
                     </div>

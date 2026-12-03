@@ -73,10 +73,10 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
           {Object.entries(totalByCurrency).map(([currency, total]) => (
             <div
               key={currency}
-              className="rounded-xl border border-gray-100 bg-gradient-to-br from-blue-50 to-indigo-50 p-4"
+              className="rounded-xl border border-slate-100 bg-gradient-to-br from-brand-50 to-brand-50 p-4"
             >
-              <p className="text-xs font-medium text-gray-500">Toplam ({currency})</p>
-              <p className="mt-1 text-xl font-bold text-gray-900">
+              <p className="text-xs font-medium text-slate-500">Toplam ({currency})</p>
+              <p className="mt-1 text-xl font-bold text-slate-900">
                 {CURRENCY_SYMBOLS[currency as keyof typeof CURRENCY_SYMBOLS]}
                 {total.toLocaleString("tr-TR", { minimumFractionDigits: 2 })}
               </p>
@@ -88,23 +88,23 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
       {/* ── Payment plans ───────────────────────────────────────── */}
       {localPayments.length === 0 && (
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <Clock className="h-12 w-12 text-gray-200 mb-3" />
-          <p className="text-sm text-gray-400">Henüz ödeme planı oluşturulmamış.</p>
+          <Clock className="h-12 w-12 text-slate-200 mb-3" />
+          <p className="text-sm text-slate-400">Henüz ödeme planı oluşturulmamış.</p>
         </div>
       )}
 
       {localPayments.map((payment) => (
         <div
           key={payment.id}
-          className="rounded-xl border border-gray-100 bg-white overflow-hidden"
+          className="rounded-xl border border-slate-100 bg-white overflow-hidden"
         >
           {/* Payment header */}
-          <div className="flex items-center justify-between border-b border-gray-50 bg-gray-50 px-4 py-3">
+          <div className="flex items-center justify-between border-b border-slate-50 bg-slate-50 px-4 py-3">
             <div>
-              <p className="text-sm font-semibold text-gray-800">
+              <p className="text-sm font-semibold text-slate-800">
                 {payment.description}
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-slate-500">
                 Toplam: {formatCurrency(payment.totalAmount, payment.currency)}
               </p>
             </div>
@@ -114,7 +114,7 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
                 payment.status === "PAID"
                   ? "bg-emerald-100 text-emerald-700"
                   : payment.status === "OVERDUE"
-                  ? "bg-red-100 text-red-700"
+                  ? "bg-rose-100 text-rose-700"
                   : "bg-amber-100 text-amber-700",
               )}
             >
@@ -125,25 +125,25 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
           {/* Installments table */}
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-gray-50">
-                <th className="px-4 py-2 text-left text-xs font-medium text-gray-400">
+              <tr className="border-b border-slate-50">
+                <th className="px-4 py-2 text-left text-xs font-medium text-slate-400">
                   #
                 </th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-gray-400">
+                <th className="px-4 py-2 text-left text-xs font-medium text-slate-400">
                   Tutar
                 </th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-gray-400">
+                <th className="px-4 py-2 text-left text-xs font-medium text-slate-400">
                   Vade Tarihi
                 </th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-gray-400">
+                <th className="px-4 py-2 text-left text-xs font-medium text-slate-400">
                   Durum
                 </th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-gray-400">
+                <th className="px-4 py-2 text-left text-xs font-medium text-slate-400">
                   İşlem
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <tbody className="divide-y divide-slate-50">
               {payment.installments.map((inst) => {
                 const overdue = isOverdue(inst.dueDate, inst.isPaid);
                 const paidAmt = getInstallmentPaidAmount(inst);
@@ -155,13 +155,13 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
                 return (
                   <tr
                     key={inst.id}
-                    className={cn("transition-colors", overdue && "bg-red-50/50")}
+                    className={cn("transition-colors", overdue && "bg-rose-50/50")}
                   >
-                    <td className="px-4 py-2.5 text-gray-500">{inst.sequence}.</td>
-                    <td className="px-4 py-2.5 font-medium text-gray-900">
+                    <td className="px-4 py-2.5 text-slate-500">{inst.sequence}.</td>
+                    <td className="px-4 py-2.5 font-medium text-slate-900">
                       <p>{formatCurrency(inst.amount, inst.currency)}</p>
                       {isPartial && (
-                        <p className="text-[11px] font-semibold text-blue-700">
+                        <p className="text-[11px] font-semibold text-brand-700">
                           Ödenen: {paidAmt} · Kalan: {remAmt} {inst.currency}
                         </p>
                       )}
@@ -169,7 +169,7 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
                         <p className="text-[10px] text-slate-500">{chLabel}</p>
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-gray-600">
+                    <td className="px-4 py-2.5 text-slate-600">
                       {formatDateShort(inst.dueDate)}
                     </td>
                     <td className="px-4 py-2.5">
@@ -178,15 +178,15 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
                           <Check className="h-3.5 w-3.5" /> Ödendi
                         </span>
                       ) : isPartial ? (
-                        <span className="text-xs font-semibold text-blue-700">
+                        <span className="text-xs font-semibold text-brand-700">
                           Kısmi Ödendi
                         </span>
                       ) : overdue ? (
-                        <span className="flex items-center gap-1 text-red-600 text-xs font-medium">
+                        <span className="flex items-center gap-1 text-rose-600 text-xs font-medium">
                           <AlertCircle className="h-3.5 w-3.5" /> Gecikmiş
                         </span>
                       ) : (
-                        <span className="text-xs text-gray-400">Beklemede</span>
+                        <span className="text-xs text-slate-400">Beklemede</span>
                       )}
                     </td>
                     <td className="px-4 py-2.5">
@@ -206,7 +206,7 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
                             type="button"
                             onClick={() => handleRevert(inst.id)}
                             disabled={isPending}
-                            className="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-500 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                            className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-500 hover:bg-slate-50 transition-colors disabled:opacity-50"
                           >
                             Geri Al
                           </button>

@@ -305,7 +305,7 @@ export function StudentCvBuilder({
       {/* Top Toolbar (Hidden on Print) */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs print:hidden">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shrink-0">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white shrink-0">
             <FileSpreadsheet className="h-5 w-5" />
           </div>
           <div>
@@ -337,12 +337,12 @@ export function StudentCvBuilder({
           >
             {mode === "EDIT" ? (
               <>
-                <Eye className="h-4 w-4 text-blue-600" />
+                <Eye className="h-4 w-4 text-brand-600" />
                 CV Önizle
               </>
             ) : (
               <>
-                <Edit3 className="h-4 w-4 text-blue-600" />
+                <Edit3 className="h-4 w-4 text-brand-600" />
                 Formu Düzenle
               </>
             )}
@@ -352,7 +352,7 @@ export function StudentCvBuilder({
             type="button"
             disabled={downloadingPdf || isPending}
             onClick={handleDownloadPdf}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f172a] px-4 py-2 text-xs font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800 disabled:opacity-50"
           >
             {downloadingPdf ? (
               <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
@@ -378,7 +378,7 @@ export function StudentCvBuilder({
       {/* Completion Progress Bar */}
       <div className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden print:hidden">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-[#1e3a8a] to-emerald-500 transition-all duration-300"
+          className="h-full rounded-full bg-gradient-to-r from-brand-700 to-emerald-500 transition-all duration-300"
           style={{ width: `${completionPct}%` }}
         />
       </div>
@@ -405,8 +405,8 @@ export function StudentCvBuilder({
       ) : (
         /* EDITABLE FORM MATCHING ALL SECTIONS OF SWT APPLICATION FORM */
         <form onSubmit={handleSubmit} className="space-y-6 text-xs">
-          <div className="flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs text-blue-900">
-            <Info className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2.5 rounded-xl border border-brand-200 bg-brand-50/70 px-4 py-3 text-xs text-brand-900">
+            <Info className="h-4 w-4 text-brand-600 shrink-0 mt-0.5" />
             <p>
               <strong>İngilizce Karakter Formatı:</strong> Tüm alanlar ABD işveren ve sponsor standartları gereği otomatik olarak İngilizce karakterlere dönüştürülür. Lütfen cevaplarınızı İngilizce yazınız.
             </p>
@@ -428,7 +428,7 @@ export function StudentCvBuilder({
                     <User className="h-8 w-8 text-slate-300" />
                   )}
                 </div>
-                <label className="cursor-pointer inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#1e3a8a]">
+                <label className="cursor-pointer inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-brand-800">
                   <Upload className="h-3 w-3 text-sky-400" />
                   <span>{uploadingPhoto ? "Yükleniyor…" : "Fotoğraf Yükle"}</span>
                   <input
@@ -687,7 +687,7 @@ export function StudentCvBuilder({
                   key={idx}
                   className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
                 >
-                  <h4 className="text-xs font-extrabold uppercase text-[#1e3a8a]">
+                  <h4 className="text-xs font-extrabold uppercase text-brand-700">
                     Experience {idx + 1}
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -937,13 +937,13 @@ export function StudentCvBuilder({
               onClick={() => setMode("PREVIEW")}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
-              <Eye className="h-4 w-4 text-blue-600" />
+              <Eye className="h-4 w-4 text-brand-600" />
               CV Önizle
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#0f172a] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-900 px-6 py-2.5 text-xs font-bold text-white hover:bg-brand-800 disabled:opacity-50"
             >
               <Save className="h-4 w-4 text-sky-400" />
               {isPending ? "Kaydediliyor…" : "CV Formunu Kaydet & Danışmana Gönder"}
@@ -964,7 +964,7 @@ function FormSection({
 }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-      <h2 className="bg-[#0f172a] text-white px-3.5 py-2 rounded-lg text-xs font-bold tracking-wider uppercase">
+      <h2 className="bg-brand-900 text-white px-3.5 py-2 rounded-lg text-xs font-bold tracking-wider uppercase">
         {title}
       </h2>
       {children}

@@ -90,10 +90,10 @@ export function StudentModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
       <div className="flex h-full max-h-[95vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
         {/* ── Header ──────────────────────────────────────────────── */}
-        <div className="relative border-b border-gray-100">
+        <div className="relative border-b border-slate-100">
           <button
             onClick={onClose}
-            className="absolute right-4 top-4 z-10 rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+            className="absolute right-4 top-4 z-10 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
           >
             <X className="h-5 w-5" />
           </button>
@@ -112,7 +112,7 @@ export function StudentModal({
               className={cn(
                 "border-b-2 px-4 py-3 text-xs font-bold transition-colors",
                 activeTab === tab.key
-                  ? "border-[#0f172a] bg-white text-[#0f172a]"
+                  ? "border-brand-900 bg-white text-brand-900"
                   : "border-transparent text-slate-500 hover:text-slate-900",
               )}
             >

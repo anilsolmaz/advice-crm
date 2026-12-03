@@ -45,7 +45,7 @@ export default async function StudentResumePage({ params }: Props) {
       <div className="max-w-[840px] mx-auto mb-5 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
           href={`/students/${student.id}`}
-          className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-sm"
+          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors shadow-sm"
         >
           <ArrowLeft className="h-4 w-4" />
           Öğrenci Profiline Dön
@@ -55,7 +55,7 @@ export default async function StudentResumePage({ params }: Props) {
           <a
             href={`/api/students/${student.id}/cv-pdf`}
             download
-            className="inline-flex items-center gap-2 rounded-xl bg-[#0f172a] px-4 py-2 text-xs font-bold text-white hover:bg-[#1e3a8a] transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-900 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800 transition-colors shadow-sm"
           >
             <FileDown className="h-4 w-4 text-sky-400" />
             PDF İndir (A4)

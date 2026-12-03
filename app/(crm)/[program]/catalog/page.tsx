@@ -200,7 +200,7 @@ export default async function ProgramCatalogPage({ params }: Props) {
           <div className="flex items-center gap-2">
             <ProgramBadge program={programEnum} showIcon size="md" />
           </div>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0f172a]">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-brand-900">
             {isWat
               ? `${title} — Job List`
               : params.program === "language"

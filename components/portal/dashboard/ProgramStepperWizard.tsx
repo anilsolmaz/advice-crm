@@ -27,9 +27,9 @@ interface Props {
 
 export function ProgramStepperWizard({ program, steps, termYear, paymentSummary }: Props) {
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 pb-4 border-b border-gray-100 gap-2">
-        <h2 className="text-lg font-bold text-gray-900">Program İlerleme Durumu</h2>
+    <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 pb-4 border-b border-slate-100 gap-2">
+        <h2 className="text-lg font-bold text-slate-900">Program İlerleme Durumu</h2>
         <div className="flex flex-wrap items-center gap-2">
           {paymentSummary && paymentSummary.totalCount > 0 && (
             <span
@@ -49,7 +49,7 @@ export function ProgramStepperWizard({ program, steps, termYear, paymentSummary 
                   }`}
             </span>
           )}
-          <span className="inline-flex items-center self-start sm:self-auto rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+          <span className="inline-flex items-center self-start sm:self-auto rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
             {program === "WORK_AND_TRAVEL"
               ? termYear
                 ? `Work & Travel ${termYear}`
@@ -69,7 +69,7 @@ export function ProgramStepperWizard({ program, steps, termYear, paymentSummary 
       <div className="relative">
         <div className="hidden lg:flex items-center justify-between relative">
           {/* Background progress line */}
-          <div className="absolute top-5 left-0 right-0 h-0.5 bg-gray-100 -z-0" />
+          <div className="absolute top-5 left-0 right-0 h-0.5 bg-slate-100 -z-0" />
 
           {steps.map((step, idx) => {
             return (
@@ -80,14 +80,14 @@ export function ProgramStepperWizard({ program, steps, termYear, paymentSummary 
                     step.isCompleted
                       ? "border-emerald-600 bg-emerald-600 text-white"
                       : step.isCurrent
-                      ? "border-blue-600 bg-blue-50 text-blue-700 ring-4 ring-blue-100"
-                      : "border-gray-200 bg-white text-gray-400"
+                      ? "border-brand-600 bg-brand-50 text-brand-700 ring-4 ring-brand-100"
+                      : "border-slate-200 bg-white text-slate-400"
                   )}
                 >
                   {step.isCompleted ? (
                     <Check className="h-5 w-5 stroke-[2.5]" />
                   ) : step.isCurrent ? (
-                    <Clock className="h-5 w-5 text-blue-600" />
+                    <Clock className="h-5 w-5 text-brand-600" />
                   ) : (
                     <span>{step.id}</span>
                   )}
@@ -96,15 +96,15 @@ export function ProgramStepperWizard({ program, steps, termYear, paymentSummary 
                   className={cn(
                     "mt-3 text-xs font-semibold",
                     step.isCompleted
-                      ? "text-gray-900"
+                      ? "text-slate-900"
                       : step.isCurrent
-                      ? "text-blue-600"
-                      : "text-gray-400"
+                      ? "text-brand-600"
+                      : "text-slate-400"
                   )}
                 >
                   {step.label}
                 </p>
-                <p className="mt-1 text-[11px] text-gray-400 leading-tight">
+                <p className="mt-1 text-[11px] text-slate-400 leading-tight">
                   {step.description}
                 </p>
               </div>
@@ -120,7 +120,7 @@ export function ProgramStepperWizard({ program, steps, termYear, paymentSummary 
                 <div
                   className={cn(
                     "absolute left-4 top-8 -bottom-4 w-0.5",
-                    step.isCompleted ? "bg-emerald-500" : "bg-gray-200"
+                    step.isCompleted ? "bg-emerald-500" : "bg-slate-200"
                   )}
                 />
               )}
@@ -130,8 +130,8 @@ export function ProgramStepperWizard({ program, steps, termYear, paymentSummary 
                   step.isCompleted
                     ? "border-emerald-600 bg-emerald-600 text-white"
                     : step.isCurrent
-                    ? "border-blue-600 bg-blue-50 text-blue-700 ring-2 ring-blue-100"
-                    : "border-gray-200 bg-white text-gray-400"
+                    ? "border-brand-600 bg-brand-50 text-brand-700 ring-2 ring-brand-100"
+                    : "border-slate-200 bg-white text-slate-400"
                 )}
               >
                 {step.isCompleted ? (
@@ -145,15 +145,15 @@ export function ProgramStepperWizard({ program, steps, termYear, paymentSummary 
                   className={cn(
                     "text-xs font-semibold",
                     step.isCompleted
-                      ? "text-gray-900"
+                      ? "text-slate-900"
                       : step.isCurrent
-                      ? "text-blue-600"
-                      : "text-gray-400"
+                      ? "text-brand-600"
+                      : "text-slate-400"
                   )}
                 >
                   {step.label}
                 </p>
-                <p className="text-[11px] text-gray-500">{step.description}</p>
+                <p className="text-[11px] text-slate-500">{step.description}</p>
               </div>
             </div>
           ))}

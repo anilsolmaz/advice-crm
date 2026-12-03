@@ -60,7 +60,7 @@ export function ParentOtpGate({
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700 shrink-0">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 shrink-0">
             <ShieldCheck className="h-6 w-6" />
           </div>
           <div>
@@ -94,7 +94,7 @@ export function ParentOtpGate({
               type="button"
               disabled={isPending}
               onClick={handleRequestCode}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#0f172a] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-brand-800 disabled:opacity-50"
             >
               <MessageSquare className="h-4 w-4 text-sky-400" />
               {isPending ? "Gönderiliyor..." : "SMS Doğrulama Kodu Gönder"}
@@ -121,7 +121,7 @@ export function ParentOtpGate({
             <button
               type="submit"
               disabled={isPending || code.length !== 6}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50"
             >
               <span>{isPending ? "Doğrulanıyor..." : "Doğrula ve Giriş Yap"}</span>
               <ArrowRight className="h-4 w-4" />

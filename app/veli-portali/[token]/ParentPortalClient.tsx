@@ -117,7 +117,7 @@ export function ParentPortalClient(props: Props) {
     <div className="min-h-screen bg-slate-100 py-6 px-3 font-sans">
       <div className="mx-auto max-w-md rounded-3xl bg-white shadow-xl border border-slate-200 overflow-hidden">
         {/* Header */}
-        <div className="bg-[#0f172a] px-6 py-6 text-white">
+        <div className="bg-brand-900 px-6 py-6 text-white">
           <p className="text-[11px] font-bold uppercase tracking-widest text-sky-400">
             Advice Yaz Okulları · Veli Portalı
           </p>
@@ -142,7 +142,7 @@ export function ParentPortalClient(props: Props) {
               <span className="text-[10px] font-bold uppercase text-slate-400">
                 Kalkışa Kalan
               </span>
-              <p className="text-2xl font-black text-[#0f172a]">
+              <p className="text-2xl font-black text-brand-900">
                 {daysLeft} gün
               </p>
             </div>
@@ -192,7 +192,7 @@ export function ParentPortalClient(props: Props) {
           {/* Application & Visa Form */}
           <div className="rounded-2xl border border-slate-200 p-4 space-y-2.5 text-xs">
             <div className="flex items-center gap-2 font-bold text-slate-900">
-              <ClipboardList className="h-4 w-4 text-blue-600" />
+              <ClipboardList className="h-4 w-4 text-brand-600" />
               Başvuru &amp; Vize Formu
             </div>
             <p className="text-[11px] text-slate-500">
@@ -201,7 +201,7 @@ export function ParentPortalClient(props: Props) {
             <button
               type="button"
               onClick={() => setShowForm(true)}
-              className="w-full rounded-xl bg-[#0f172a] py-2.5 font-bold text-white hover:bg-[#1e3a8a]"
+              className="w-full rounded-xl bg-brand-900 py-2.5 font-bold text-white hover:bg-brand-800"
             >
               {props.formSubmittedAt ? "Bilgileri Güncelle" : "Formu Doldur"}
             </button>
@@ -228,10 +228,10 @@ export function ParentPortalClient(props: Props) {
                   }
                 });
               }}
-              className="rounded-2xl border border-indigo-200 bg-indigo-50/30 p-4 space-y-3 text-xs"
+              className="rounded-2xl border border-brand-200 bg-brand-50/30 p-4 space-y-3 text-xs"
             >
-              <div className="flex items-center gap-2 font-bold text-indigo-950">
-                <FileSignature className="h-4 w-4 text-indigo-600" />
+              <div className="flex items-center gap-2 font-bold text-brand-950">
+                <FileSignature className="h-4 w-4 text-brand-600" />
                 Katılım Sözleşmesini İmzala
               </div>
               <input
@@ -273,7 +273,7 @@ export function ParentPortalClient(props: Props) {
               <button
                 type="submit"
                 disabled={isPending}
-                className="w-full rounded-xl bg-indigo-700 py-2.5 font-bold text-white hover:bg-indigo-800"
+                className="w-full rounded-xl bg-brand-700 py-2.5 font-bold text-white hover:bg-brand-800"
               >
                 {isPending ? "İmzalanıyor…" : "Sözleşmeyi İmzala"}
               </button>
@@ -399,7 +399,7 @@ export function ParentPortalClient(props: Props) {
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3">
           <div className="w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between bg-[#0f172a] px-4 py-3 text-white">
+            <div className="flex items-center justify-between bg-brand-900 px-4 py-3 text-white">
               <h3 className="text-xs font-bold">Başvuru &amp; Vize Formu</h3>
               <button type="button" onClick={() => setShowForm(false)}>
                 <X className="h-4 w-4" />
@@ -424,7 +424,7 @@ export function ParentPortalClient(props: Props) {
             >
               {SUMMER_FORM_SECTIONS.map((sec) => (
                 <div key={sec.title} className="space-y-2">
-                  <h4 className="font-bold text-[#1e3a8a] uppercase text-[10px] border-b pb-1">
+                  <h4 className="font-bold text-brand-700 uppercase text-[10px] border-b pb-1">
                     {sec.title}
                   </h4>
                   {sec.fields.map((f) => (
@@ -473,7 +473,7 @@ export function ParentPortalClient(props: Props) {
               <button
                 type="submit"
                 disabled={isPending}
-                className="w-full rounded-xl bg-[#0f172a] py-2.5 font-bold text-white"
+                className="w-full rounded-xl bg-brand-900 py-2.5 font-bold text-white"
               >
                 {isPending ? "Kaydediliyor…" : "Formu Kaydet & Gönder"}
               </button>

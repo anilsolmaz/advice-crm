@@ -59,7 +59,7 @@ export function InstallmentProofButton({
             href={receiptUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline"
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-600 hover:underline"
           >
             <span>Dekont</span>
             <ExternalLink className="h-3 w-3" />
@@ -148,7 +148,7 @@ export function InstallmentProofButton({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f172a] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#1e3a8a] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-brand-800 transition-colors"
           >
             <UploadCloud className="h-3.5 w-3.5 text-sky-400" />
             <span>Dekont Yükle / Ödeme Bildir</span>
@@ -161,7 +161,7 @@ export function InstallmentProofButton({
           <div className="w-full max-w-md rounded-2xl bg-white shadow-xl border border-slate-200 overflow-hidden text-left">
             <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-6 py-4">
               <div>
-                <h3 className="text-sm font-bold text-[#0f172a]">
+                <h3 className="text-sm font-bold text-brand-900">
                   {sequence}. Taksit Ödeme Bildirimi ({amount} {currency})
                 </h3>
                 <p className="text-[11px] text-slate-500">
@@ -188,7 +188,7 @@ export function InstallmentProofButton({
                     onClick={() => setMethod("BANK_TRANSFER")}
                     className={`flex items-center gap-2 rounded-xl border p-3 font-bold transition-all ${
                       method === "BANK_TRANSFER"
-                        ? "border-[#0f172a] bg-[#0f172a] text-white"
+                        ? "border-brand-900 bg-brand-900 text-white"
                         : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                     }`}
                   >
@@ -200,7 +200,7 @@ export function InstallmentProofButton({
                     onClick={() => setMethod("CASH_ELDEN")}
                     className={`flex items-center gap-2 rounded-xl border p-3 font-bold transition-all ${
                       method === "CASH_ELDEN"
-                        ? "border-[#0f172a] bg-[#0f172a] text-white"
+                        ? "border-brand-900 bg-brand-900 text-white"
                         : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                     }`}
                   >
@@ -220,7 +220,7 @@ export function InstallmentProofButton({
                   type="file"
                   accept=".pdf,.jpg,.jpeg,.png"
                   onChange={(e) => setFile(e.target.files?.[0] || null)}
-                  className="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 p-2.5 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#0f172a] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+                  className="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 p-2.5 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-brand-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
                 />
               </div>
 
@@ -237,7 +237,7 @@ export function InstallmentProofButton({
                       ? "Örn: İstanbul ofiste muhasebeye elden teslim edildi"
                       : "Örn: Garanti BBVA hesabına Mehmet Yılmaz adına gönderildi"
                   }
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-[#0f172a] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-brand-700 focus:outline-none"
                 />
               </div>
 
@@ -269,7 +269,7 @@ export function InstallmentProofButton({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex items-center gap-1.5 rounded-xl bg-[#0f172a] px-4 py-2 font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-50"
+                  className="flex items-center gap-1.5 rounded-xl bg-brand-900 px-4 py-2 font-bold text-white hover:bg-brand-800 disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <>

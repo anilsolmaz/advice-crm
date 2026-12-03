@@ -60,8 +60,8 @@ export function JobPlacementTab({
         <Section title="Sponsor & DS-2019 Bilgileri">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label htmlFor="sponsorName" className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-gray-400">Sponsor Kuruluş</label>
-              <select id="sponsorName" name="sponsorName" defaultValue={watDetail?.sponsorName ?? ""} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm bg-white">
+              <label htmlFor="sponsorName" className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Sponsor Kuruluş</label>
+              <select id="sponsorName" name="sponsorName" defaultValue={watDetail?.sponsorName ?? ""} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white">
                 <option value="">Seçiniz</option>
                 {WAT_SPONSORS.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
@@ -76,8 +76,8 @@ export function JobPlacementTab({
           <div className="grid grid-cols-2 gap-4">
             <FormField label="İşveren / Tesis Adı" name="employerName" defaultValue={watDetail?.employerName ?? ""} placeholder="Örn: Wilderness Resort" />
             <div>
-              <label htmlFor="employerState" className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-gray-400">ABD Eyaleti</label>
-              <select id="employerState" name="employerState" defaultValue={watDetail?.employerState ?? ""} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm bg-white">
+              <label htmlFor="employerState" className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-400">ABD Eyaleti</label>
+              <select id="employerState" name="employerState" defaultValue={watDetail?.employerState ?? ""} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white">
                 <option value="">Seçiniz</option>
                 {US_STATES.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
@@ -121,8 +121,8 @@ export function JobPlacementTab({
             <FormField label="Hedef Üniversite" name="targetUniversity" defaultValue={academyDetail?.targetUniversity ?? ""} placeholder="Örn: TU Munich / King's College" />
             <FormField label="Hedef Bölüm / Program" name="targetProgram" defaultValue={academyDetail?.targetProgram ?? ""} placeholder="Örn: Computer Science MSc" />
             <div>
-              <label htmlFor="applicationStatus" className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-gray-400">Başvuru Durumu</label>
-              <select id="applicationStatus" name="applicationStatus" defaultValue={academyDetail?.applicationStatus ?? "Hazırlanıyor"} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm bg-white">
+              <label htmlFor="applicationStatus" className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Başvuru Durumu</label>
+              <select id="applicationStatus" name="applicationStatus" defaultValue={academyDetail?.applicationStatus ?? "Hazırlanıyor"} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white">
                 <option value="Hazırlanıyor">Hazırlanıyor</option>
                 <option value="Gönderildi">Gönderildi</option>
                 <option value="Şartlı Kabul">Şartlı Kabul</option>
@@ -136,8 +136,8 @@ export function JobPlacementTab({
         <Section title="Akademik Notlar & Takip">
           <div className="space-y-3">
             <div>
-              <label htmlFor="notes" className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-gray-400">Başvuru & Mülakat Notları</label>
-              <textarea id="notes" name="notes" rows={3} defaultValue={academyDetail?.notes ?? ""} placeholder="Uni-Assist başvuru numarası, niyet mektubu revizyonları vb." className="w-full rounded-lg border border-gray-200 p-2.5 text-sm focus:border-blue-400 focus:outline-none" />
+              <label htmlFor="notes" className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Başvuru & Mülakat Notları</label>
+              <textarea id="notes" name="notes" rows={3} defaultValue={academyDetail?.notes ?? ""} placeholder="Uni-Assist başvuru numarası, niyet mektubu revizyonları vb." className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-brand-400 focus:outline-none" />
             </div>
           </div>
         </Section>
@@ -172,8 +172,8 @@ export function JobPlacementTab({
             <FormField label="Şehir / Kampüs" name="targetCity" defaultValue={languageDetail?.targetCity ?? ""} placeholder="Örn: Dublin, Londra, St. Julians" />
             <FormField label="Okul Adı" name="schoolName" defaultValue={languageDetail?.schoolName ?? ""} placeholder="Örn: EC English / Kaplan" />
             <div>
-              <label htmlFor="courseType" className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-gray-400">Kurs Türü</label>
-              <select id="courseType" name="courseType" defaultValue={languageDetail?.courseType ?? "Genel İngilizce (20 Ders)"} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm bg-white">
+              <label htmlFor="courseType" className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Kurs Türü</label>
+              <select id="courseType" name="courseType" defaultValue={languageDetail?.courseType ?? "Genel İngilizce (20 Ders)"} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white">
                 <option value="Genel İngilizce (20 Ders)">Genel İngilizce (20 Ders)</option>
                 <option value="Yoğun İngilizce (30 Ders)">Yoğun İngilizce (30 Ders)</option>
                 <option value="İş İngilizcesi">İş İngilizcesi</option>
@@ -186,8 +186,8 @@ export function JobPlacementTab({
         <Section title="Konaklama & Seviye">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label htmlFor="accommodationType" className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-gray-400">Konaklama Tipi</label>
-              <select id="accommodationType" name="accommodationType" defaultValue={languageDetail?.accommodationType ?? "Aile Yanı (Homestay)"} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm bg-white">
+              <label htmlFor="accommodationType" className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Konaklama Tipi</label>
+              <select id="accommodationType" name="accommodationType" defaultValue={languageDetail?.accommodationType ?? "Aile Yanı (Homestay)"} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white">
                 <option value="Aile Yanı (Homestay)">Aile Yanı (Homestay)</option>
                 <option value="Öğrenci Yurdu (Residence)">Öğrenci Yurdu (Residence)</option>
                 <option value="Paylaşımlı Daire">Paylaşımlı Daire</option>
@@ -241,7 +241,7 @@ export function JobPlacementTab({
 
         <Section title="Sağlık, Alerji & Özel İstekler">
           <div>
-            <textarea name="notes" rows={3} defaultValue={summerCampDetail?.notes ?? ""} placeholder="Kronik rahatsızlık, gıda alerjisi, oda arkadaşı tercihi vb." className="w-full rounded-lg border border-gray-200 p-2.5 text-sm focus:border-blue-400 focus:outline-none" />
+            <textarea name="notes" rows={3} defaultValue={summerCampDetail?.notes ?? ""} placeholder="Kronik rahatsızlık, gıda alerjisi, oda arkadaşı tercihi vb." className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-brand-400 focus:outline-none" />
           </div>
         </Section>
 
@@ -271,8 +271,8 @@ export function JobPlacementTab({
           <div className="grid grid-cols-2 gap-4">
             <FormField label="Hedef Ülke" name="destinationCountry" defaultValue={visaDetail?.destinationCountry ?? ""} placeholder="Örn: Almanya, İtalya, İngiltere, ABD" />
             <div>
-              <label htmlFor="visaType" className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-gray-400">Vize Kategorisi</label>
-              <select id="visaType" name="visaType" defaultValue={visaDetail?.visaType ?? "TOURIST"} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm bg-white">
+              <label htmlFor="visaType" className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Vize Kategorisi</label>
+              <select id="visaType" name="visaType" defaultValue={visaDetail?.visaType ?? "TOURIST"} className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white">
                 <option value="TOURIST">Turistik Vize</option>
                 <option value="STUDENT">Öğrenci Vizesi</option>
                 <option value="WORK">Ticari / Çalışma Vizesi</option>
@@ -285,7 +285,7 @@ export function JobPlacementTab({
 
         <Section title="Vize Danışmanı Notları & Randevu Takibi">
           <div>
-            <textarea name="notes" rows={3} defaultValue={visaDetail?.notes ?? ""} placeholder="Randevu slotu takibi, sponsor mektubu incelemesi vb." className="w-full rounded-lg border border-gray-200 p-2.5 text-sm focus:border-blue-400 focus:outline-none" />
+            <textarea name="notes" rows={3} defaultValue={visaDetail?.notes ?? ""} placeholder="Randevu slotu takibi, sponsor mektubu incelemesi vb." className="w-full rounded-lg border border-slate-200 p-2.5 text-sm focus:border-brand-400 focus:outline-none" />
           </div>
         </Section>
 
@@ -300,7 +300,7 @@ export function JobPlacementTab({
 function SubmitButton({ isPending }: { isPending: boolean }) {
   return (
     <div className="flex justify-end pt-2">
-      <button type="submit" disabled={isPending} className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-sm">
+      <button type="submit" disabled={isPending} className="flex items-center gap-1.5 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50 transition-colors shadow-sm">
         <Save className="h-4 w-4" />
         {isPending ? "Kaydediliyor…" : "Kaydet & Güncelle"}
       </button>
@@ -311,7 +311,7 @@ function SubmitButton({ isPending }: { isPending: boolean }) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="mb-3 text-sm font-semibold text-gray-700">{title}</h3>
+      <h3 className="mb-3 text-sm font-semibold text-slate-700">{title}</h3>
       <div className="space-y-3">{children}</div>
     </div>
   );
@@ -321,7 +321,7 @@ function FormField({ label, name, defaultValue, type = "text", step, placeholder
   const isPhone = type === "tel" || name.toLowerCase().includes("phone");
   return (
     <div>
-      <label htmlFor={name} className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-gray-400">{label}</label>
+      <label htmlFor={name} className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-400">{label}</label>
       <input
         id={name}
         name={name}
@@ -330,7 +330,7 @@ function FormField({ label, name, defaultValue, type = "text", step, placeholder
         step={step}
         placeholder={isPhone ? (placeholder || "(5XX) XXX XX XX") : placeholder}
         onChange={isPhone ? (e) => { e.target.value = formatTurkishPhone(e.target.value); } : undefined}
-        className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-200"
+        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-brand-400 focus:outline-none focus:ring-1 focus:ring-brand-200"
       />
     </div>
   );

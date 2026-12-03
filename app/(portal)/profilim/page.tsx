@@ -20,7 +20,7 @@ export default async function StudentProfilePage() {
 
   if (!student) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center text-red-700">
+      <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-center text-rose-700">
         Öğrenci kaydınız bulunamadı.
       </div>
     );
