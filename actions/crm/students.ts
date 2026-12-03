@@ -10,7 +10,11 @@ import {
   canStaffAccessStudent,
 } from "@/lib/auth/session";
 import { syncInstallmentToLedger } from "@/lib/accounting/ledgerSync";
-import type { Prisma } from "@prisma/client";
+import {
+  getInstallmentPaidAmount,
+  PAYMENT_METHOD_LABELS,
+} from "@/lib/utils/currency";
+import type { Currency, Prisma } from "@prisma/client";
 
 export type StudentActionState =
   | { success: true }
@@ -207,6 +211,221 @@ export async function advanceWatStep(
   return { success: true };
 }
 
+// ── recordInstallmentCollection (Channel + Manual FX Partial Collection) ──────
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+export async function recordInstallmentCollection(input: {
+  installmentId: string;
+  paymentMethod: "BANK_TRANSFER" | "CASH" | "CREDIT_CARD";
+  accountId?: string | null;
+  collectedCurrency: Currency;
+  collectedAmount: number;
+  exchangeRate?: number | null;
+  notes?: string | null;
+}): Promise<StudentActionState> {
+  const staff = await requireStaff();
+  if (!hasAccountingAccess(staff)) {
+    return {
+      success: false,
+      error: "Taksit tahsilatı ve muhasebe işlemleri için muhasebe yetkisi gereklidir.",
+    };
+  }
+
+  const collectedAmount = Number(input.collectedAmount);
+  if (!Number.isFinite(collectedAmount) || collectedAmount <= 0) {
+    return { success: false, error: "Tahsil edilen tutar 0'dan büyük olmalıdır." };
+  }
+
+  if (!["BANK_TRANSFER", "CASH", "CREDIT_CARD"].includes(input.paymentMethod)) {
+    return { success: false, error: "Geçersiz ödeme kanalı (Banka / Nakit / Kart)." };
+  }
+
+  const inst = await prisma.installment.findUnique({
+    where: { id: input.installmentId },
+    include: {
+      payment: {
+        include: {
+          installments: true,
+          student: { include: { user: true } },
+        },
+      },
+    },
+  });
+
+  if (!inst) {
+    return { success: false, error: "Taksit kaydı bulunamadı." };
+  }
+
+  const planCurrency = inst.currency;
+  const isCrossCurrency = input.collectedCurrency !== planCurrency;
+  let rateUsed = 1;
+  let equivalentAmount = round2(collectedAmount);
+
+  if (isCrossCurrency) {
+    const rawRate = Number(input.exchangeRate);
+    if (!Number.isFinite(rawRate) || rawRate <= 0) {
+      return {
+        success: false,
+        error: "Farklı para birimiyle tahsilatta manuel döviz kuru zorunludur.",
+      };
+    }
+    rateUsed = rawRate;
+    if (planCurrency === "TRY" && input.collectedCurrency !== "TRY") {
+      equivalentAmount = round2(collectedAmount * rawRate);
+    } else {
+      equivalentAmount = round2(collectedAmount / rawRate);
+    }
+  }
+
+  if (equivalentAmount <= 0) {
+    return { success: false, error: "Hesaplanan karşılık tutar 0'dan büyük olmalıdır." };
+  }
+
+  const prevPaid = getInstallmentPaidAmount(inst);
+  const targetTotal = Number(inst.amount);
+  const newPaidTotal = round2(prevPaid + equivalentAmount);
+  const isNowFullyPaid = newPaidTotal >= targetTotal - 0.01;
+  const channelLabel = PAYMENT_METHOD_LABELS[input.paymentMethod] || input.paymentMethod;
+  const fxSummary = isCrossCurrency
+    ? ` (${collectedAmount.toLocaleString("tr-TR")} ${input.collectedCurrency} · Kur: ${rateUsed} → ${equivalentAmount.toLocaleString("tr-TR")} ${planCurrency})`
+    : "";
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const nextNotes =
+      input.notes && input.notes.trim()
+        ? inst.notes === "Ön Kayıt Ücreti"
+          ? `Ön Kayıt Ücreti · ${input.notes.trim()}`
+          : input.notes.trim()
+        : inst.notes;
+
+    const updatedInst = await tx.installment.update({
+      where: { id: inst.id },
+      data: {
+        paidAmount: newPaidTotal,
+        isPaid: isNowFullyPaid,
+        status: isNowFullyPaid ? "PAID" : "PARTIALLY_PAID",
+        paidAt: new Date(),
+        paymentMethod: input.paymentMethod,
+        paidCurrency: input.collectedCurrency,
+        paidOriginalAmt: collectedAmount,
+        exchangeRate: rateUsed,
+        paidAccountId: input.accountId || null,
+        notes: nextNotes,
+      },
+      include: {
+        payment: {
+          include: {
+            installments: true,
+            student: { include: { user: true } },
+          },
+        },
+      },
+    });
+
+    const allPaid = updatedInst.payment.installments.every((i) => i.isPaid);
+    const totalPlanPaid = updatedInst.payment.installments.reduce(
+      (sum, i) => sum + getInstallmentPaidAmount(i),
+      0,
+    );
+    const anyPaid = totalPlanPaid > 0;
+    const planCompleted =
+      allPaid || totalPlanPaid >= Number(updatedInst.payment.totalAmount) - 0.01;
+
+    await tx.payment.update({
+      where: { id: updatedInst.paymentId },
+      data: {
+        status: planCompleted ? "PAID" : anyPaid ? "PARTIALLY_PAID" : "PENDING",
+      },
+    });
+
+    const entry = await tx.accountingEntry.create({
+      data: {
+        studentId: updatedInst.payment.studentId,
+        installmentId: updatedInst.id,
+        advisorId: staff.id,
+        type: "INCOME",
+        category: "TUITION",
+        amount: equivalentAmount,
+        currency: planCurrency,
+        originalAmount: collectedAmount,
+        originalCurrency: input.collectedCurrency,
+        exchangeRate: rateUsed,
+        paymentMethod: input.paymentMethod,
+        accountId: input.accountId || null,
+        description: `${updatedInst.payment.description} - ${updatedInst.sequence}. Taksit Tahsilatı [${channelLabel}]${fxSummary}`,
+        notes: input.notes?.trim() || null,
+      },
+    });
+
+    await syncInstallmentToLedger(tx, {
+      installmentId: updatedInst.id,
+      referenceId: entry.id,
+      studentId: updatedInst.payment.studentId,
+      program: updatedInst.payment.student.program,
+      amount: collectedAmount,
+      currency: input.collectedCurrency,
+      exchangeRate: rateUsed,
+      accountId: input.accountId || null,
+      paymentMethod: input.paymentMethod,
+      description: `${updatedInst.payment.description} - ${updatedInst.sequence}. Taksit (${updatedInst.payment.student.user.fullName})${fxSummary}`,
+      isPaid: true,
+      actorId: staff.id,
+    });
+
+    await tx.activityLog.create({
+      data: {
+        studentId: updatedInst.payment.studentId,
+        actorId: staff.id,
+        actorName: staff.fullName,
+        actorRole: staff.role,
+        actionType: "INSTALLMENT_PAID",
+        title: `${updatedInst.sequence}. Taksit Tahsilatı: ${collectedAmount.toLocaleString("tr-TR")} ${input.collectedCurrency} (${channelLabel})`,
+        description: isCrossCurrency
+          ? `Manuel Kur: ${rateUsed} · Düşülen Karşılık: ${equivalentAmount} ${planCurrency} (Taksit Toplam Ödenen: ${newPaidTotal}/${targetTotal} ${planCurrency})`
+          : `Taksit Tutarı: ${equivalentAmount} ${planCurrency}`,
+      },
+    });
+
+    return updatedInst;
+  });
+
+  if (updated.payment?.student?.user) {
+    const studentUser = updated.payment.student.user;
+    const { sendNotification } = await import(
+      "@/lib/notifications/notificationEngine"
+    );
+    await sendNotification({
+      studentId: updated.payment.studentId,
+      to: {
+        name: studentUser.fullName,
+        email: studentUser.email,
+        phone: studentUser.phone || undefined,
+      },
+      subject: "Ödemeniz Onaylandı - Advice Yurtdışı Eğitim",
+      content: `Sayın ${studentUser.fullName}, ${collectedAmount.toLocaleString("tr-TR")} ${input.collectedCurrency} (${channelLabel})${fxSummary} ödemeniz muhasebe tarafından onaylanmıştır.`,
+      channel: "BOTH",
+    });
+  }
+
+  revalidatePath("/students");
+  revalidatePath("/wat/students");
+  revalidatePath("/academy/students");
+  revalidatePath("/language/students");
+  revalidatePath("/summer-camp/students");
+  revalidatePath("/visa/students");
+  revalidatePath(`/students/${updated.payment.studentId}`);
+  revalidatePath(`/students/${updated.payment.studentId}/makbuz`);
+  revalidatePath("/odemelerim");
+  revalidatePath("/anasayfa");
+  revalidatePath("/programim");
+  revalidatePath("/accounting");
+  revalidatePath("/accounting/ledger");
+  return { success: true };
+}
+
 // ── toggleInstallmentPaid ─────────────────────────────────────────────────────
 
 export async function toggleInstallmentPaid(
@@ -222,12 +441,35 @@ export async function toggleInstallmentPaid(
   }
 
   const updated = await prisma.$transaction(async (tx) => {
+    const currentInst = await tx.installment.findUnique({
+      where: { id: installmentId },
+    });
+    if (!currentInst) {
+      throw new Error("Taksit kaydı bulunamadı.");
+    }
+
     const inst = await tx.installment.update({
       where: { id: installmentId },
-      data: {
-        isPaid,
-        paidAt: isPaid ? new Date() : null,
-      },
+      data: isPaid
+        ? {
+            isPaid: true,
+            status: "PAID",
+            paidAt: new Date(),
+            paidAmount: currentInst.amount,
+            paidCurrency: currentInst.currency,
+            paidOriginalAmt: currentInst.amount,
+            exchangeRate: 1,
+          }
+        : {
+            isPaid: false,
+            status: "PENDING",
+            paidAt: null,
+            paidAmount: null,
+            paidCurrency: null,
+            paidOriginalAmt: null,
+            exchangeRate: null,
+            paidAccountId: null,
+          },
       include: {
         payment: {
           include: {
@@ -240,11 +482,10 @@ export async function toggleInstallmentPaid(
       },
     });
 
-    const allInsts = inst.payment.installments.map((i) =>
-      i.id === inst.id ? { ...i, isPaid } : i,
+    const allPaid = inst.payment.installments.every((i) => i.isPaid);
+    const anyPaid = inst.payment.installments.some(
+      (i) => getInstallmentPaidAmount(i) > 0,
     );
-    const allPaid = allInsts.every((i) => i.isPaid);
-    const anyPaid = allInsts.some((i) => i.isPaid);
 
     await tx.payment.update({
       where: { id: inst.paymentId },
@@ -252,6 +493,8 @@ export async function toggleInstallmentPaid(
         status: allPaid ? "PAID" : anyPaid ? "PARTIALLY_PAID" : "PENDING",
       },
     });
+
+    let revertEntryIds: string[] = [];
 
     if (isPaid) {
       const existingEntry = await tx.accountingEntry.findFirst({
@@ -267,6 +510,9 @@ export async function toggleInstallmentPaid(
             category: "TUITION",
             amount: inst.amount,
             currency: inst.currency,
+            originalAmount: inst.amount,
+            originalCurrency: inst.currency,
+            exchangeRate: 1,
             paymentMethod: inst.paymentMethod || "BANK_TRANSFER",
             description: `${inst.payment.description} - ${inst.sequence}. Taksit Tahsilatı`,
           },
@@ -285,7 +531,12 @@ export async function toggleInstallmentPaid(
         },
       });
     } else {
-      // Revert associated income entry so paid->unpaid->paid never creates duplicate accounting records
+      const existingEntries = await tx.accountingEntry.findMany({
+        where: { installmentId: inst.id },
+        select: { id: true },
+      });
+      revertEntryIds = existingEntries.map((e) => e.id);
+
       await tx.accountingEntry.deleteMany({
         where: { installmentId: inst.id },
       });
@@ -305,6 +556,7 @@ export async function toggleInstallmentPaid(
 
     await syncInstallmentToLedger(tx, {
       installmentId: inst.id,
+      revertReferenceIds: revertEntryIds,
       studentId: inst.payment.studentId,
       program: inst.payment.student.program,
       amount: Number(inst.amount),
@@ -324,6 +576,7 @@ export async function toggleInstallmentPaid(
       "@/lib/notifications/notificationEngine"
     );
     await sendNotification({
+      studentId: updated.payment.studentId,
       to: {
         name: studentUser.fullName,
         email: studentUser.email,
@@ -342,6 +595,7 @@ export async function toggleInstallmentPaid(
   revalidatePath("/summer-camp/students");
   revalidatePath("/visa/students");
   revalidatePath(`/students/${updated.payment.studentId}`);
+  revalidatePath(`/students/${updated.payment.studentId}/makbuz`);
   revalidatePath("/odemelerim");
   revalidatePath("/anasayfa");
   revalidatePath("/programim");

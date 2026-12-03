@@ -18,6 +18,7 @@ import {
   type AccountingEntryInput,
 } from "@/actions/crm/accounting";
 import { formatDate } from "@/lib/utils/date";
+import { PAYMENT_METHOD_LABELS } from "@/lib/utils/currency";
 import type { Currency } from "@/types/crm";
 import { CURRENCY_SYMBOLS } from "@/types/crm";
 
@@ -36,6 +37,9 @@ export interface AccountingEntryRow {
   amount: number;
   currency: Currency;
   paymentMethod: string | null;
+  originalCurrency?: string | null;
+  originalAmount?: number | null;
+  exchangeRate?: number | null;
   weeksSold: number | null;
   grossAmount: number | null;
   netAmount: number | null;
@@ -61,6 +65,7 @@ export default function AccountingClient({
     "LEDGER",
   );
   const [typeFilter, setTypeFilter] = useState("ALL");
+  const [channelFilter, setChannelFilter] = useState("ALL");
   const [schoolFilter, setSchoolFilter] = useState("ALL");
   const [countryFilter, setCountryFilter] = useState("ALL");
   const [advisorFilter, setAdvisorFilter] = useState("ALL");
@@ -96,8 +101,26 @@ export default function AccountingClient({
 
   const filteredLedger = entries.filter((e) => {
     if (typeFilter !== "ALL" && e.type !== typeFilter) return false;
+    if (channelFilter !== "ALL") {
+      const pm = e.paymentMethod || "BANK_TRANSFER";
+      if (channelFilter === "CASH") {
+        if (pm !== "CASH" && pm !== "CASH_ELDEN") return false;
+      } else if (pm !== channelFilter) {
+        return false;
+      }
+    }
     return true;
   });
+
+  const bankCount = entries.filter(
+    (e) => (e.paymentMethod || "BANK_TRANSFER") === "BANK_TRANSFER",
+  ).length;
+  const cashCount = entries.filter(
+    (e) => e.paymentMethod === "CASH" || e.paymentMethod === "CASH_ELDEN",
+  ).length;
+  const cardCount = entries.filter(
+    (e) => e.paymentMethod === "CREDIT_CARD",
+  ).length;
 
   // School-Week Sales Report Filtering (§8)
   const schoolReportRows = entries.filter((e) => {
@@ -271,26 +294,50 @@ export default function AccountingClient({
       {/* TAB 1: LEDGER */}
       {activeTab === "LEDGER" && (
         <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-          <div className="flex items-center gap-2 border-b border-slate-100 p-4">
-            {[
-              { k: "ALL", label: "Tüm Hareketler" },
-              { k: "INCOME", label: "Alınan (Gelir)" },
-              { k: "EXPENSE", label: "Verilen (Gider)" },
-              { k: "COMMISSION", label: "Komisyonlar (WAT Konaklama & Okul)" },
-            ].map((t) => (
-              <button
-                key={t.k}
-                type="button"
-                onClick={() => setTypeFilter(t.k)}
-                className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                  typeFilter === t.k
-                    ? "bg-[#0f172a] text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { k: "ALL", label: "Tüm Hareketler" },
+                { k: "INCOME", label: "Alınan (Gelir)" },
+                { k: "EXPENSE", label: "Verilen (Gider)" },
+                { k: "COMMISSION", label: "Komisyonlar (WAT Konaklama & Okul)" },
+              ].map((t) => (
+                <button
+                  key={t.k}
+                  type="button"
+                  onClick={() => setTypeFilter(t.k)}
+                  className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                    typeFilter === t.k
+                      ? "bg-[#0f172a] text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-50 border border-slate-200 p-1">
+              {[
+                { k: "ALL", label: `Tüm Kanallar (${entries.length})` },
+                { k: "BANK_TRANSFER", label: `Banka (${bankCount})` },
+                { k: "CASH", label: `Nakit (${cashCount})` },
+                { k: "CREDIT_CARD", label: `Kart (${cardCount})` },
+              ].map((ch) => (
+                <button
+                  key={ch.k}
+                  type="button"
+                  onClick={() => setChannelFilter(ch.k)}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    channelFilter === ch.k
+                      ? "bg-emerald-600 text-white shadow-2xs"
+                      : "text-slate-600 hover:bg-white"
+                  }`}
+                >
+                  {ch.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -300,6 +347,7 @@ export default function AccountingClient({
                   {[
                     "Tarih",
                     "Tür & Kategori",
+                    "Ödeme Kanalı",
                     "Açıklama",
                     "Öğrenci / Okul",
                     "Danışman",
@@ -316,7 +364,10 @@ export default function AccountingClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredLedger.map((e) => (
+                {filteredLedger.map((e) => {
+                  const pm = e.paymentMethod || "BANK_TRANSFER";
+                  const pmLabel = PAYMENT_METHOD_LABELS[pm] || pm;
+                  return (
                   <tr key={e.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 text-slate-500 whitespace-nowrap">
                       {formatDate(e.transactionDate)}
@@ -341,6 +392,19 @@ export default function AccountingClient({
                         {e.category}
                       </span>
                     </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`rounded-lg px-2 py-0.5 text-[10px] font-bold ${
+                          pm === "CASH" || pm === "CASH_ELDEN"
+                            ? "bg-amber-50 text-amber-800 border border-amber-200"
+                            : pm === "CREDIT_CARD"
+                            ? "bg-purple-50 text-purple-800 border border-purple-200"
+                            : "bg-sky-50 text-sky-800 border border-sky-200"
+                        }`}
+                      >
+                        {pmLabel}
+                      </span>
+                    </td>
                     <td className="px-4 py-3 font-bold text-slate-900">
                       {e.description}
                     </td>
@@ -362,6 +426,14 @@ export default function AccountingClient({
                         {CURRENCY_SYMBOLS[e.currency]}
                         {e.amount.toLocaleString()}
                       </span>
+                      {e.originalAmount &&
+                        e.originalCurrency &&
+                        e.originalCurrency !== e.currency && (
+                          <p className="font-sans text-[10px] font-semibold text-slate-500 mt-0.5">
+                            {e.originalAmount.toLocaleString("tr-TR")} {e.originalCurrency} · Kur:{" "}
+                            {e.exchangeRate || 1}
+                          </p>
+                        )}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button
@@ -373,7 +445,8 @@ export default function AccountingClient({
                       </button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -610,6 +683,23 @@ export default function AccountingClient({
                     <option value="EUR">EUR (€)</option>
                     <option value="GBP">GBP (£)</option>
                     <option value="TRY">TRY (₺)</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block font-bold text-slate-700">
+                    Ödeme Kanalı (Banka / Nakit)
+                  </label>
+                  <select
+                    value={form.paymentMethod || "BANK_TRANSFER"}
+                    onChange={(e) =>
+                      setForm({ ...form, paymentMethod: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2"
+                  >
+                    <option value="BANK_TRANSFER">Banka (Havale / EFT)</option>
+                    <option value="CASH">Nakit (Kasa)</option>
+                    <option value="CREDIT_CARD">Kredi Kartı / POS</option>
                   </select>
                 </div>
 

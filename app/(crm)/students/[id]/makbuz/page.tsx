@@ -5,6 +5,10 @@ import Link from "next/link";
 import { requireStaff, canStaffAccessStudent } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { formatDate } from "@/lib/utils/date";
+import {
+  getInstallmentPaidAmount,
+  PAYMENT_METHOD_LABELS,
+} from "@/lib/utils/currency";
 import { PROGRAM_LABELS } from "@/types/crm";
 import { ProgramBadge } from "@/components/crm/common/ProgramBadge";
 import { ArrowLeft, FileDown } from "lucide-react";
@@ -65,9 +69,10 @@ export default async function StudentReceiptPage({ params }: Props) {
   const totalsMap = new Map<string, { total: number; paid: number }>();
   for (const p of student.payments) {
     const total = Number(p.totalAmount);
-    const paid = p.installments
-      .filter((inst) => inst.isPaid)
-      .reduce((sum, inst) => sum + Number(inst.amount), 0);
+    const paid = p.installments.reduce(
+      (sum, inst) => sum + getInstallmentPaidAmount(inst),
+      0,
+    );
     const cur = String(p.currency);
     const prev = totalsMap.get(cur) || { total: 0, paid: 0 };
     totalsMap.set(cur, { total: prev.total + total, paid: prev.paid + paid });
@@ -75,9 +80,9 @@ export default async function StudentReceiptPage({ params }: Props) {
   const currencySummaries = Array.from(totalsMap.entries()).map(
     ([currency, { total, paid }]) => ({
       currency,
-      total,
-      paid,
-      remaining: Math.max(0, total - paid),
+      total: Number(total.toFixed(2)),
+      paid: Number(paid.toFixed(2)),
+      remaining: Math.max(0, Number((total - paid).toFixed(2))),
     }),
   );
 
@@ -159,10 +164,12 @@ export default async function StudentReceiptPage({ params }: Props) {
         <div className="space-y-6">
           {student.payments.map((payment) => {
             const pTotal = Number(payment.totalAmount);
-            const pPaid = payment.installments
-              .filter((i) => i.isPaid)
-              .reduce((sum, i) => sum + Number(i.amount), 0);
-            const pRem = Math.max(0, pTotal - pPaid);
+            const pPaid = Number(
+              payment.installments
+                .reduce((sum, i) => sum + getInstallmentPaidAmount(i), 0)
+                .toFixed(2),
+            );
+            const pRem = Math.max(0, Number((pTotal - pPaid).toFixed(2)));
 
             return (
               <div key={payment.id} className="space-y-2.5">
@@ -182,17 +189,45 @@ export default async function StudentReceiptPage({ params }: Props) {
                         <th className="px-4 py-2.5 font-bold">Taksit</th>
                         <th className="px-4 py-2.5 font-bold">Vade Tarihi</th>
                         <th className="px-4 py-2.5 font-bold">Tutar</th>
+                        <th className="px-4 py-2.5 font-bold">Kanal / Ödeme Detayı</th>
                         <th className="px-4 py-2.5 font-bold">Ödeme Tarihi</th>
                         <th className="px-4 py-2.5 text-right font-bold">Tahsilat Durumu</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {payment.installments.map((inst) => (
+                      {payment.installments.map((inst) => {
+                        const instPaid = getInstallmentPaidAmount(inst);
+                        const isPartial = !inst.isPaid && instPaid > 0;
+                        const chLabel = inst.paymentMethod
+                          ? PAYMENT_METHOD_LABELS[inst.paymentMethod] || inst.paymentMethod
+                          : "Banka";
+                        return (
                         <tr key={inst.id}>
                           <td className="px-4 py-2.5 font-semibold text-slate-800">#{inst.sequence} Taksit</td>
                           <td className="px-4 py-2.5 text-slate-600">{formatDate(inst.dueDate)}</td>
                           <td className="px-4 py-2.5 font-bold text-slate-900">
                             {inst.amount.toString()} {inst.currency}
+                            {isPartial && (
+                              <span className="block text-[10px] font-semibold text-blue-700">
+                                Ödenen: {instPaid} {inst.currency}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-2.5 text-[11px] text-slate-600">
+                            {instPaid > 0 ? (
+                              <>
+                                <span className="font-semibold text-slate-800">{chLabel}</span>
+                                {inst.paidOriginalAmt &&
+                                  inst.paidCurrency &&
+                                  inst.paidCurrency !== inst.currency && (
+                                    <span className="block text-[10px] text-slate-500">
+                                      {Number(inst.paidOriginalAmt).toLocaleString("tr-TR")} {inst.paidCurrency} · Kur: {Number(inst.exchangeRate || 1)}
+                                    </span>
+                                  )}
+                              </>
+                            ) : (
+                              "—"
+                            )}
                           </td>
                           <td className="px-4 py-2.5 text-slate-500">
                             {inst.paidAt ? formatDate(inst.paidAt) : "-"}
@@ -200,12 +235,15 @@ export default async function StudentReceiptPage({ params }: Props) {
                           <td className="px-4 py-2.5 text-right font-semibold">
                             {inst.isPaid ? (
                               <span className="text-emerald-700">✓ Tahsil Edildi</span>
+                            ) : isPartial ? (
+                              <span className="text-blue-700">Kısmi Ödendi</span>
                             ) : (
                               <span className="text-amber-600">Beklemede</span>
                             )}
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

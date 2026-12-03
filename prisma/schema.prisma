@@ -806,6 +806,10 @@ model AccountingEntry {
   amount          Decimal   @db.Decimal(12, 2)
   currency        Currency  @default(USD)
   paymentMethod   String?   @default("BANK_TRANSFER") // BANK_TRANSFER, CREDIT_CARD, CASH, OTHER
+  originalCurrency Currency?
+  originalAmount  Decimal?  @db.Decimal(14, 2)
+  exchangeRate    Decimal?  @db.Decimal(12, 6)
+  accountId       String?   @db.Uuid
   weeksSold       Int?      // Okul-hafta satış raporu için
   grossAmount     Decimal?  @db.Decimal(12, 2)
   netAmount       Decimal?  @db.Decimal(12, 2)
@@ -920,9 +924,13 @@ model Installment {
   dueDate       DateTime
   status        String    @default("PENDING") // PENDING, OVERDUE, NOTIFIED, PAID
   isPaid        Boolean   @default(false)
-  paidAt        DateTime?
-  paidAmount    Decimal?  @db.Decimal(12, 2)
-  notifiedAt    DateTime?
+  paidAt          DateTime?
+  paidAmount      Decimal?  @db.Decimal(12, 2)
+  paidCurrency    Currency?
+  paidOriginalAmt Decimal?  @db.Decimal(14, 2)
+  exchangeRate    Decimal?  @db.Decimal(12, 6)
+  paidAccountId   String?   @db.Uuid
+  notifiedAt      DateTime?
   notifiedBy    String?
   paymentMethod String?   @default("BANK_TRANSFER")
   receiptUrl    String?

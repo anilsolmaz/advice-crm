@@ -41,7 +41,17 @@ import {
 import { ProgramBadge } from "@/components/crm/common/ProgramBadge";
 import { EmailComposeModal } from "@/components/crm/common/EmailComposeModal";
 import { GenderAvatar } from "@/components/crm/common/GenderAvatar";
+import {
+  InstallmentCollectModal,
+  type FinancialAccountOption,
+  type CollectInstallmentTarget,
+} from "@/components/crm/students/InstallmentCollectModal";
 import { formatDate, formatDateTime } from "@/lib/utils/date";
+import {
+  getInstallmentPaidAmount,
+  getInstallmentRemainingAmount,
+  PAYMENT_METHOD_LABELS,
+} from "@/lib/utils/currency";
 import { cn } from "@/lib/utils/cn";
 import {
   toggleInstallmentPaid,
@@ -105,6 +115,7 @@ interface Props {
     location: string;
     hourlyWage: string;
   }[];
+  financialAccounts?: FinancialAccountOption[];
 }
 
 export function StudentDetailView({
@@ -112,9 +123,12 @@ export function StudentDetailView({
   siblingEnrollments = [],
   staffList = [],
   availableWatJobs = [],
+  financialAccounts = [],
 }: Props) {
   const router = useRouter();
   const isWatStudent = student.program === "WORK_AND_TRAVEL";
+  const [collectTargetInst, setCollectTargetInst] =
+    useState<CollectInstallmentTarget | null>(null);
   const [activeTab, setActiveTab] = useState<
     | "personal"
     | "visa"
@@ -307,20 +321,21 @@ export function StudentDetailView({
       0,
     );
     const paid = sameCurrencyPayments.reduce((pSum: number, p: any) => {
-      const instPaid = (p.installments || [])
-        .filter((inst: any) => inst.isPaid)
-        .reduce((iSum: number, inst: any) => iSum + Number(inst.amount || 0), 0);
+      const instPaid = (p.installments || []).reduce(
+        (iSum: number, inst: any) => iSum + getInstallmentPaidAmount(inst),
+        0,
+      );
       return pSum + instPaid;
     }, 0);
 
     const isFullyPaid =
-      (sameCurrencyPayments.every((p: any) => p.status === "PAID") || (total > 0 && paid >= total));
-    const remaining = Math.max(0, total - paid);
+      (sameCurrencyPayments.every((p: any) => p.status === "PAID") || (total > 0 && paid >= total - 0.01));
+    const remaining = Math.max(0, Number((total - paid).toFixed(2)));
     const percent = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
 
     return {
       total,
-      paid,
+      paid: Number(paid.toFixed(2)),
       remaining,
       percent,
       currency: primaryCurrency,
@@ -328,9 +343,16 @@ export function StudentDetailView({
     };
   }, [payments]);
 
-  function handleToggleInstallment(installmentId: string, currentPaid: boolean) {
-    startTransition(() => {
-      toggleInstallmentPaid(installmentId, !currentPaid);
+  function handleRevertInstallment(installmentId: string) {
+    startTransition(async () => {
+      const res = await toggleInstallmentPaid(installmentId, false);
+      if (!res.success && res.error) {
+        alert(res.error);
+      } else {
+        setPaymentToast("Taksit ödemesi geri alındı.");
+        setTimeout(() => setPaymentToast(null), 3000);
+        router.refresh();
+      }
     });
   }
 
@@ -2664,10 +2686,18 @@ export function StudentDetailView({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {payment.installments.map((inst: any) => (
+                      {payment.installments.map((inst: any) => {
+                        const instPaidAmt = getInstallmentPaidAmount(inst);
+                        const instRemAmt = getInstallmentRemainingAmount(inst);
+                        const isPartiallyPaid = !inst.isPaid && instPaidAmt > 0;
+                        const channelLabel = inst.paymentMethod
+                          ? PAYMENT_METHOD_LABELS[inst.paymentMethod] || inst.paymentMethod
+                          : null;
+
+                        return (
                         <tr key={inst.id} className="hover:bg-slate-50/60">
                           <td className="px-4 py-3 font-bold text-slate-700">
-                            {inst.notes === "Ön Kayıt Ücreti" ? (
+                            {inst.notes?.startsWith("Ön Kayıt Ücreti") ? (
                               <span className="rounded bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
                                 Ön Kayıt
                               </span>
@@ -2678,36 +2708,66 @@ export function StudentDetailView({
                           <td className="px-4 py-3 text-slate-600">
                             {formatDate(inst.dueDate)}
                           </td>
-                          <td className="px-4 py-3 font-bold text-slate-900">
-                            {String(inst.amount)} {inst.currency}
+                          <td className="px-4 py-3">
+                            <p className="font-bold text-slate-900">
+                              {String(inst.amount)} {inst.currency}
+                            </p>
+                            {isPartiallyPaid && (
+                              <p className="text-[11px] font-semibold text-blue-700 mt-0.5">
+                                Ödenen: {instPaidAmt} · Kalan: {instRemAmt} {inst.currency}
+                              </p>
+                            )}
                           </td>
                           <td className="px-4 py-3">
-                            {inst.receiptUrl ? (
-                              <div className="flex items-center gap-2">
-                                <span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#1e3a8a]">
-                                  {inst.paymentMethod === "CASH_ELDEN"
-                                    ? "Elden Ödeme Bildirimi"
-                                    : "Havale Dekontu"}
+                            <div className="space-y-1">
+                              {(instPaidAmt > 0 || inst.receiptUrl) && channelLabel && (
+                                <span
+                                  className={cn(
+                                    "inline-block rounded px-2 py-0.5 text-[10px] font-bold",
+                                    inst.paymentMethod === "CASH" || inst.paymentMethod === "CASH_ELDEN"
+                                      ? "bg-amber-50 text-amber-800 border border-amber-200"
+                                      : inst.paymentMethod === "CREDIT_CARD"
+                                      ? "bg-purple-50 text-purple-800 border border-purple-200"
+                                      : "bg-blue-50 text-[#1e3a8a] border border-blue-200",
+                                  )}
+                                >
+                                  {channelLabel}
                                 </span>
-                                {inst.receiptUrl !== "ELDEN_BILDIRIM" && (
+                              )}
+                              {inst.paidOriginalAmt &&
+                                inst.paidCurrency &&
+                                inst.paidCurrency !== inst.currency && (
+                                  <p className="text-[10px] font-semibold text-slate-600">
+                                    {Number(inst.paidOriginalAmt).toLocaleString("tr-TR")}{" "}
+                                    {inst.paidCurrency} · Kur:{" "}
+                                    {Number(inst.exchangeRate || 1)}
+                                  </p>
+                                )}
+                              {inst.receiptUrl && inst.receiptUrl !== "ELDEN_BILDIRIM" && (
+                                <div>
                                   <a
                                     href={inst.receiptUrl}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="font-bold text-blue-600 hover:underline"
+                                    className="font-bold text-blue-600 hover:underline text-[11px]"
                                   >
                                     Dekontu Aç →
                                   </a>
-                                )}
-                              </div>
-                            ) : (
-                              <span className="text-slate-400">—</span>
-                            )}
+                                </div>
+                              )}
+                              {!instPaidAmt && !inst.receiptUrl && (
+                                <span className="text-slate-400">—</span>
+                              )}
+                            </div>
                           </td>
                           <td className="px-4 py-3">
                             {inst.isPaid ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                                 <CheckCircle2 className="h-3 w-3" /> Ödendi
+                              </span>
+                            ) : isPartiallyPaid ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[11px] font-bold text-blue-800">
+                                <Clock className="h-3 w-3" /> Kısmi Ödendi
                               </span>
                             ) : inst.receiptUrl ? (
                               <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
@@ -2721,7 +2781,7 @@ export function StudentDetailView({
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-1.5">
-                              {inst.isPaid && (
+                              {instPaidAmt > 0 && (
                                 <button
                                   type="button"
                                   disabled={isPending}
@@ -2745,26 +2805,30 @@ export function StudentDetailView({
                                   Makbuzu Mail Gönder
                                 </button>
                               )}
-                              <button
-                                onClick={() =>
-                                  handleToggleInstallment(inst.id, inst.isPaid)
-                                }
-                                disabled={isPending}
-                                className={cn(
-                                  "rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
-                                  inst.isPaid
-                                    ? "border border-slate-200 text-slate-600 hover:bg-slate-100"
-                                    : "bg-emerald-600 text-white hover:bg-emerald-700",
-                                )}
-                              >
-                                {inst.isPaid
-                                  ? "Ödenmedi Yap"
-                                  : "Tahsilatı Onayla (Ödendi)"}
-                              </button>
+                              {!inst.isPaid && (
+                                <button
+                                  type="button"
+                                  onClick={() => setCollectTargetInst(inst)}
+                                  disabled={isPending}
+                                  className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors"
+                                >
+                                  {isPartiallyPaid ? "Kalanı Tahsil Et" : "Tahsilat Gir"}
+                                </button>
+                              )}
+                              {instPaidAmt > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRevertInstallment(inst.id)}
+                                  disabled={isPending}
+                                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
+                                >
+                                  Geri Al
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
-                      ))}
+                      );})}
                     </tbody>
                   </table>
                 </div>
@@ -2774,6 +2838,20 @@ export function StudentDetailView({
             <p className="text-xs text-slate-400 text-center py-6">
               Kayıtlı ödeme planı bulunamadı. Sağ üstteki butondan yeni taksit planı ekleyebilirsiniz.
             </p>
+          )}
+
+          {collectTargetInst && (
+            <InstallmentCollectModal
+              installment={collectTargetInst}
+              financialAccounts={financialAccounts}
+              onClose={() => setCollectTargetInst(null)}
+              onSuccess={() => {
+                setCollectTargetInst(null);
+                setPaymentToast("Tahsilat (ödeme kanalı ve kur ile) kaydedildi.");
+                setTimeout(() => setPaymentToast(null), 3500);
+                router.refresh();
+              }}
+            />
           )}
         </div>
       )}

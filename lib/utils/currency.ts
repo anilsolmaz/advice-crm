@@ -44,3 +44,38 @@ export function isOverdue(dueDate: Date, isPaid: boolean): boolean {
   if (isPaid) return false;
   return dueDate < new Date();
 }
+
+export const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  BANK_TRANSFER: "Banka (Havale/EFT)",
+  CASH: "Nakit (Kasa)",
+  CASH_ELDEN: "Nakit (Elden)",
+  CREDIT_CARD: "Kredi Kartı / POS",
+  OTHER: "Diğer",
+};
+
+export function getInstallmentPaidAmount(inst: {
+  isPaid: boolean;
+  amount: unknown;
+  paidAmount?: unknown;
+}): number {
+  if (inst.paidAmount !== null && inst.paidAmount !== undefined && inst.paidAmount !== "") {
+    const parsed = Number(inst.paidAmount);
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      return Number(parsed.toFixed(2));
+    }
+  }
+  if (inst.isPaid) {
+    return Number(Number(inst.amount || 0).toFixed(2));
+  }
+  return 0;
+}
+
+export function getInstallmentRemainingAmount(inst: {
+  isPaid: boolean;
+  amount: unknown;
+  paidAmount?: unknown;
+}): number {
+  const total = Number(inst.amount || 0);
+  const paid = getInstallmentPaidAmount(inst);
+  return Math.max(0, Number((total - paid).toFixed(2)));
+}

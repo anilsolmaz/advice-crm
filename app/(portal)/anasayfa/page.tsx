@@ -3,7 +3,10 @@ import { requireStudent } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { PROGRAM_LABELS } from "@/types/crm";
 import { formatDateShort } from "@/lib/utils/date";
-import { formatCurrency } from "@/lib/utils/currency";
+import {
+  formatCurrency,
+  getInstallmentRemainingAmount,
+} from "@/lib/utils/currency";
 import { PROGRAM_REQUIRED_DOCS, buildProgramSteps } from "@/lib/portal/programConfig";
 import { InteractiveDocumentGrid } from "@/components/portal/documents/InteractiveDocumentGrid";
 import Link from "next/link";
@@ -129,7 +132,8 @@ export default async function StudentDashboardPage() {
   const remainingByCurrency: Record<string, number> = {};
   for (const inst of unpaidInstallments) {
     const cur = String(inst.currency || "USD");
-    remainingByCurrency[cur] = (remainingByCurrency[cur] || 0) + Number(inst.amount);
+    const rem = getInstallmentRemainingAmount(inst);
+    remainingByCurrency[cur] = (remainingByCurrency[cur] || 0) + rem;
   }
   const totalRemainingDisplay =
     unpaidInstallments.length === 0

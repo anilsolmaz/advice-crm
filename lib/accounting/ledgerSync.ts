@@ -49,10 +49,14 @@ export async function syncInstallmentToLedger(
   tx: Prisma.TransactionClient,
   params: {
     installmentId: string;
+    referenceId?: string;
+    revertReferenceIds?: string[];
     studentId: string;
     program?: Program | null;
     amount: number;
     currency: Currency;
+    exchangeRate?: number | null;
+    accountId?: string | null;
     paymentMethod?: string | null;
     description: string;
     isPaid: boolean;
@@ -60,10 +64,13 @@ export async function syncInstallmentToLedger(
   },
 ) {
   if (!params.isPaid) {
+    const refIds = Array.from(
+      new Set([params.installmentId, ...(params.revertReferenceIds || [])]),
+    );
     await tx.ledgerTransaction.updateMany({
       where: {
         referenceType: "INSTALLMENT",
-        referenceId: params.installmentId,
+        referenceId: { in: refIds },
         status: "POSTED",
       },
       data: {
@@ -74,23 +81,33 @@ export async function syncInstallmentToLedger(
     return;
   }
 
+  const targetRefId = params.referenceId || params.installmentId;
   const existing = await tx.ledgerTransaction.findFirst({
     where: {
       referenceType: "INSTALLMENT",
-      referenceId: params.installmentId,
+      referenceId: targetRefId,
       status: "POSTED",
     },
     select: { id: true },
   });
   if (existing) return;
 
-  const [account, departmentId] = await Promise.all([
+  const [explicitAccount, fallbackAccount, departmentId] = await Promise.all([
+    params.accountId
+      ? tx.financialAccount.findUnique({ where: { id: params.accountId } })
+      : Promise.resolve(null),
     findTargetAccount(tx, params.currency, params.paymentMethod),
     findDepartmentIdForProgram(tx, params.program),
   ]);
 
-  const assetCode = account?.type === "CASH" ? "CASH" : "BANK";
+  const account = explicitAccount || fallbackAccount;
+  const assetCode =
+    params.paymentMethod === "CASH" || account?.type === "CASH" ? "CASH" : "BANK";
   const amount = Number(params.amount);
+  const rate =
+    params.exchangeRate && Number(params.exchangeRate) > 0
+      ? Number(params.exchangeRate)
+      : 1;
 
   await tx.ledgerTransaction.create({
     data: {
@@ -99,9 +116,9 @@ export async function syncInstallmentToLedger(
       departmentId,
       studentId: params.studentId,
       referenceType: "INSTALLMENT",
-      referenceId: params.installmentId,
+      referenceId: targetRefId,
       currency: params.currency,
-      exchangeRate: 1,
+      exchangeRate: rate,
       status: "POSTED",
       createdById: params.actorId,
       lines: {

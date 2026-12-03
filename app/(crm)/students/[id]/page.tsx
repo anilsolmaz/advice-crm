@@ -15,7 +15,7 @@ interface Props {
 export default async function StudentDetailPage({ params }: Props) {
   const user = await requireStaff();
 
-  const [student, staffList, availableWatJobs] = await Promise.all([
+  const [student, staffList, availableWatJobs, financialAccounts] = await Promise.all([
     prisma.student.findUnique({
       where: { id: params.id },
       include: {
@@ -94,6 +94,17 @@ export default async function StudentDetailPage({ params }: Props) {
       },
       orderBy: { createdAt: "desc" },
     }),
+    prisma.financialAccount.findMany({
+      where: { isActive: true },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        currency: true,
+        bankName: true,
+      },
+      orderBy: [{ type: "asc" }, { name: "asc" }],
+    }),
   ]);
 
   if (!student) {
@@ -125,6 +136,7 @@ export default async function StudentDetailPage({ params }: Props) {
         ...j,
         hourlyWage: String(j.hourlyWage),
       }))}
+      financialAccounts={financialAccounts}
     />
   );
 }

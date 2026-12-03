@@ -285,9 +285,15 @@ export type CRMInstallment = {
   amount: string;     // Decimal as string
   currency: Currency;
   dueDate: Date;
+  status?: string;
   isPaid: boolean;
   paidAt: Date | null;
   paidAmount: string | null;
+  paidCurrency?: Currency | null;
+  paidOriginalAmt?: string | null;
+  exchangeRate?: string | null;
+  paidAccountId?: string | null;
+  paymentMethod?: string | null;
   receiptUrl: string | null;
   notes: string | null;
 };

@@ -9,6 +9,10 @@ import { isStaff, isStudent } from "@/lib/auth/roles";
 import { PROGRAM_LABELS } from "@/types/crm";
 import { formatDate } from "@/lib/utils/date";
 import { toEnglishUpper } from "@/lib/utils/text";
+import {
+  getInstallmentPaidAmount,
+  PAYMENT_METHOD_LABELS,
+} from "@/lib/utils/currency";
 import { ReceiptPdf, type ReceiptPdfData } from "@/lib/receipt/ReceiptPdf";
 
 export const runtime = "nodejs";
@@ -64,10 +68,12 @@ export async function GET(
 
   const paymentPlans = selectedPayments.map((p) => {
     const total = Number(p.totalAmount);
-    const paid = p.installments
-      .filter((i) => i.isPaid)
-      .reduce((sum, i) => sum + Number(i.amount), 0);
-    const remaining = Math.max(0, total - paid);
+    const paid = Number(
+      p.installments
+        .reduce((sum, i) => sum + getInstallmentPaidAmount(i), 0)
+        .toFixed(2),
+    );
+    const remaining = Math.max(0, Number((total - paid).toFixed(2)));
 
     const cur = String(p.currency);
     const prev = totalsMap.get(cur) || { total: 0, paid: 0 };
@@ -80,14 +86,32 @@ export async function GET(
       totalAmount: total.toLocaleString("en-US", { maximumFractionDigits: 2 }),
       paidAmount: paid.toLocaleString("en-US", { maximumFractionDigits: 2 }),
       remainingAmount: remaining.toLocaleString("en-US", { maximumFractionDigits: 2 }),
-      installments: p.installments.map((inst) => ({
-        sequence: inst.sequence,
-        dueDate: formatDate(inst.dueDate),
-        amount: Number(inst.amount).toLocaleString("en-US", { maximumFractionDigits: 2 }),
-        currency: String(inst.currency),
-        paidAt: inst.paidAt ? formatDate(inst.paidAt) : null,
-        isPaid: inst.isPaid,
-      })),
+      installments: p.installments.map((inst) => {
+        const instPaid = getInstallmentPaidAmount(inst);
+        const ch = inst.paymentMethod
+          ? PAYMENT_METHOD_LABELS[inst.paymentMethod] || inst.paymentMethod
+          : "";
+        const fxInfo =
+          inst.paidOriginalAmt &&
+          inst.paidCurrency &&
+          inst.paidCurrency !== inst.currency
+            ? ` (${Number(inst.paidOriginalAmt)} ${inst.paidCurrency} @ ${Number(inst.exchangeRate || 1)})`
+            : "";
+        return {
+          sequence: inst.sequence,
+          dueDate: formatDate(inst.dueDate),
+          amount: Number(inst.amount).toLocaleString("en-US", { maximumFractionDigits: 2 }),
+          currency: String(inst.currency),
+          paidAt: inst.paidAt ? formatDate(inst.paidAt) : null,
+          isPaid: inst.isPaid,
+          statusLabel: inst.isPaid
+            ? "Tahsil Edildi"
+            : instPaid > 0
+            ? `Kismi (${instPaid} ${inst.currency})`
+            : "Beklemede",
+          channelNote: instPaid > 0 ? `${ch}${fxInfo}` : "-",
+        };
+      }),
     };
   });
 

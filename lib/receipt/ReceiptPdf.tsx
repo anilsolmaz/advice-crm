@@ -10,6 +10,8 @@ export interface ReceiptInstallmentPdf {
   currency: string;
   paidAt: string | null;
   isPaid: boolean;
+  statusLabel?: string;
+  channelNote?: string;
 }
 
 export interface ReceiptPaymentPlanPdf {
@@ -175,11 +177,12 @@ const s = StyleSheet.create({
     fontSize: 8.5,
     color: "#1e293b",
   },
-  colSeq: { width: "16%" },
-  colDue: { width: "22%" },
-  colAmt: { width: "22%" },
-  colPaidAt: { width: "20%" },
-  colStatus: { width: "20%", textAlign: "right" },
+  colSeq: { width: "12%" },
+  colDue: { width: "18%" },
+  colAmt: { width: "16%" },
+  colChannel: { width: "24%" },
+  colPaidAt: { width: "14%" },
+  colStatus: { width: "16%", textAlign: "right" },
   paidText: { color: "#047857", fontFamily: "Helvetica-Bold" },
   pendingText: { color: "#b45309", fontFamily: "Helvetica-Bold" },
   summaryWrap: {
@@ -302,17 +305,21 @@ export function ReceiptPdf({ data }: { data: ReceiptPdfData }) {
             <View style={s.table}>
               <View style={s.thead}>
                 <Text style={[s.th, s.colSeq]}>Taksit</Text>
-                <Text style={[s.th, s.colDue]}>Vade Tarihi</Text>
+                <Text style={[s.th, s.colDue]}>Vade</Text>
                 <Text style={[s.th, s.colAmt]}>Tutar</Text>
-                <Text style={[s.th, s.colPaidAt]}>Odeme Tarihi</Text>
+                <Text style={[s.th, s.colChannel]}>Kanal / Kur</Text>
+                <Text style={[s.th, s.colPaidAt]}>Odeme</Text>
                 <Text style={[s.th, s.colStatus]}>Durum</Text>
               </View>
               {plan.installments.map((inst) => (
                 <View key={`${plan.id}-${inst.sequence}`} style={s.tr}>
-                  <Text style={[s.td, s.colSeq]}>#{inst.sequence} Taksit</Text>
+                  <Text style={[s.td, s.colSeq]}>#{inst.sequence}</Text>
                   <Text style={[s.td, s.colDue]}>{txt(inst.dueDate)}</Text>
                   <Text style={[s.td, s.colAmt]}>
                     {inst.amount} {inst.currency}
+                  </Text>
+                  <Text style={[s.td, s.colChannel]}>
+                    {txt(inst.channelNote || "-")}
                   </Text>
                   <Text style={[s.td, s.colPaidAt]}>
                     {inst.paidAt ? txt(inst.paidAt) : "-"}
@@ -324,7 +331,10 @@ export function ReceiptPdf({ data }: { data: ReceiptPdfData }) {
                       inst.isPaid ? s.paidText : s.pendingText,
                     ]}
                   >
-                    {inst.isPaid ? "Tahsil Edildi" : "Beklemede"}
+                    {txt(
+                      inst.statusLabel ||
+                        (inst.isPaid ? "Tahsil Edildi" : "Beklemede"),
+                    )}
                   </Text>
                 </View>
               ))}

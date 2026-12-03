@@ -23,6 +23,10 @@ export interface AccountingEntryInput {
   amount: number | string;
   currency?: Currency;
   paymentMethod?: string;
+  originalCurrency?: Currency | null;
+  originalAmount?: number | string | null;
+  exchangeRate?: number | string | null;
+  accountId?: string | null;
   weeksSold?: number | string | null;
   grossAmount?: number | string | null;
   netAmount?: number | string | null;
@@ -52,6 +56,10 @@ export async function createAccountingEntry(
       amount: Number(input.amount),
       currency: input.currency || "USD",
       paymentMethod: input.paymentMethod || "BANK_TRANSFER",
+      originalCurrency: input.originalCurrency || null,
+      originalAmount: input.originalAmount ? Number(input.originalAmount) : null,
+      exchangeRate: input.exchangeRate ? Number(input.exchangeRate) : null,
+      accountId: input.accountId || null,
       weeksSold: input.weeksSold ? Number(input.weeksSold) : null,
       grossAmount: input.grossAmount ? Number(input.grossAmount) : null,
       netAmount: input.netAmount ? Number(input.netAmount) : null,

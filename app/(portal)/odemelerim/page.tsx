@@ -1,7 +1,13 @@
 // app/(portal)/odemelerim/page.tsx
 import { requireStudent } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { formatCurrency, isOverdue } from "@/lib/utils/currency";
+import {
+  formatCurrency,
+  isOverdue,
+  getInstallmentPaidAmount,
+  getInstallmentRemainingAmount,
+  PAYMENT_METHOD_LABELS,
+} from "@/lib/utils/currency";
 import { formatDateShort } from "@/lib/utils/date";
 import { CheckCircle2, AlertCircle, Clock, Building2 } from "lucide-react";
 import { PAYMENT_STATUS_LABELS, PROGRAM_LABELS } from "@/types/crm";
@@ -71,15 +77,11 @@ export default async function StudentPaymentsPage() {
     const tot = parseFloat(payment.totalAmount.toString());
     currencyTotals[cur].total += tot;
     payment.installments.forEach((inst) => {
-      if (inst.isPaid) {
-        currencyTotals[cur].paid += parseFloat(
-          (inst.paidAmount ?? inst.amount).toString(),
-        );
-      }
+      currencyTotals[cur].paid += getInstallmentPaidAmount(inst);
     });
     currencyTotals[cur].remaining = Math.max(
       0,
-      currencyTotals[cur].total - currencyTotals[cur].paid,
+      Number((currencyTotals[cur].total - currencyTotals[cur].paid).toFixed(2)),
     );
   });
 
@@ -233,6 +235,12 @@ export default async function StudentPaymentsPage() {
                     <tbody className="divide-y divide-gray-50 text-gray-700">
                       {payment.installments.map((inst) => {
                         const overdue = isOverdue(inst.dueDate, inst.isPaid);
+                        const instPaid = getInstallmentPaidAmount(inst);
+                        const instRem = getInstallmentRemainingAmount(inst);
+                        const isPartial = !inst.isPaid && instPaid > 0;
+                        const chLabel = inst.paymentMethod
+                          ? PAYMENT_METHOD_LABELS[inst.paymentMethod] || inst.paymentMethod
+                          : null;
 
                         return (
                           <tr key={inst.id} className="hover:bg-gray-50/50">
@@ -240,9 +248,26 @@ export default async function StudentPaymentsPage() {
                               {inst.sequence}. Taksit
                             </td>
                             <td className="py-3 px-4 font-bold text-gray-900">
-                              {formatCurrency(
-                                inst.amount.toString(),
-                                inst.currency,
+                              <p>
+                                {formatCurrency(
+                                  inst.amount.toString(),
+                                  inst.currency,
+                                )}
+                              </p>
+                              {isPartial && (
+                                <p className="text-[11px] font-semibold text-blue-700 mt-0.5">
+                                  Ödenen: {formatCurrency(instPaid, inst.currency)} · Kalan: {formatCurrency(instRem, inst.currency)}
+                                </p>
+                              )}
+                              {instPaid > 0 && chLabel && (
+                                <p className="text-[10px] font-medium text-slate-500 mt-0.5">
+                                  {chLabel}
+                                  {inst.paidOriginalAmt &&
+                                  inst.paidCurrency &&
+                                  inst.paidCurrency !== inst.currency
+                                    ? ` · ${Number(inst.paidOriginalAmt).toLocaleString("tr-TR")} ${inst.paidCurrency} (Kur: ${Number(inst.exchangeRate || 1)})`
+                                    : ""}
+                                </p>
                               )}
                             </td>
                             <td className="py-3 px-4">
@@ -252,6 +277,10 @@ export default async function StudentPaymentsPage() {
                               {inst.isPaid ? (
                                 <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-semibold">
                                   <CheckCircle2 className="h-3 w-3" /> Ödendi
+                                </span>
+                              ) : isPartial ? (
+                                <span className="inline-flex items-center gap-1 text-blue-800 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full font-semibold">
+                                  <Clock className="h-3 w-3" /> Kısmi Ödendi
                                 </span>
                               ) : inst.receiptUrl ? (
                                 <span className="inline-flex items-center gap-1 text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full font-semibold">
