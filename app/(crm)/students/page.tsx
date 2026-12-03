@@ -112,6 +112,9 @@ export default async function StudentsMasterPage() {
         },
         watDetail: s.watDetail as any,
         academyDetail: s.academyDetail as any,
+        languageDetail: s.languageDetail as any,
+        summerCampDetail: s.summerCampDetail as any,
+        visaDetail: s.visaDetail as any,
         documents: s.documents as any,
         payments: s.payments as any,
         notes: s.advisorNotes.map((n) => ({

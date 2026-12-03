@@ -16,6 +16,7 @@ import {
   ArrowRightCircle,
   Plus,
   BarChart3,
+  Trash2,
 } from "lucide-react";
 import type { Program } from "@prisma/client";
 import { PROGRAM_LABELS } from "@/types/crm";
@@ -23,8 +24,8 @@ import { ProgramBadge } from "@/components/crm/common/ProgramBadge";
 import { formatDate } from "@/lib/utils/date";
 import { cn } from "@/lib/utils/cn";
 import { StudentModal } from "./modal/StudentModal";
-import type { StudentModalProps } from "./modal/StudentModal";
 import { createWatSeason, deferStudentToSeason } from "@/actions/crm/seasons";
+import { deleteStudent } from "@/actions/crm/students";
 
 export interface StudentTableRowData {
   id: string;
@@ -69,15 +70,25 @@ export function StudentTable({
     seasons[0]?.year ??
     null;
 
+  const studentYears = Array.from(
+    new Set(
+      students.map((s) => s.termYear).filter((y): y is number => typeof y === "number"),
+    ),
+  ).sort((a, b) => b - a);
+  const resolvedDefaultYear =
+    defaultSeasonYear && students.some((s) => s.termYear === defaultSeasonYear)
+      ? defaultSeasonYear
+      : studentYears[0] ?? defaultSeasonYear;
+
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
   const [seasonFilter, setSeasonFilter] = useState<string>(
-    isWat && defaultSeasonYear ? String(defaultSeasonYear) : "ALL",
+    isWat && resolvedDefaultYear ? String(resolvedDefaultYear) : "ALL",
   );
   const [advisorFilter, setAdvisorFilter] = useState<string>("ALL");
   const [sponsorFilter, setSponsorFilter] = useState<string>("ALL");
   const [placementFilter, setPlacementFilter] = useState<string>("ALL");
-  const [selectedStudentForModal, setSelectedStudentForModal] = useState<StudentModalProps | null>(null);
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [toast, setToast] = useState<string | null>(null);
 
@@ -136,6 +147,33 @@ export function StudentTable({
       }
     });
   }
+
+  function handleDeleteStudent(student: StudentTableRowData) {
+    if (
+      !window.confirm(
+        `"${student.fullName}" adlı kayıtlı öğrenciyi ve bu programa ait tüm belgelerini/ödemelerini silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`,
+      )
+    ) {
+      return;
+    }
+    startTransition(async () => {
+      const res = await deleteStudent(student.id);
+      if (res.success) {
+        if (selectedStudentId === student.id) {
+          setSelectedStudentId(null);
+        }
+        setToast(`${student.fullName} kayıtlı öğrencilerden silindi.`);
+        setTimeout(() => setToast(null), 3500);
+        router.refresh();
+      } else {
+        alert(res.error);
+      }
+    });
+  }
+
+  const selectedStudentDetail = selectedStudentId
+    ? students.find((s) => s.id === selectedStudentId)?.fullDetail ?? null
+    : null;
 
   const filtered = students
     .filter((s) => {
@@ -514,7 +552,7 @@ export function StudentTable({
                           {student.fullDetail && (
                             <button
                               type="button"
-                              onClick={() => setSelectedStudentForModal(student.fullDetail)}
+                              onClick={() => setSelectedStudentId(student.id)}
                               className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 hover:text-blue-600 transition-colors flex items-center gap-1"
                             >
                               <Eye className="h-3.5 w-3.5" />
@@ -528,6 +566,15 @@ export function StudentTable({
                             Detay
                             <ChevronRight className="h-3.5 w-3.5" />
                           </Link>
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => handleDeleteStudent(student)}
+                            title="Öğrenciyi Sil"
+                            className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-rose-600 hover:bg-rose-100 disabled:opacity-50 transition-colors"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -540,10 +587,10 @@ export function StudentTable({
       </div>
 
       {/* Quick Look Modal */}
-      {selectedStudentForModal && (
+      {selectedStudentDetail && (
         <StudentModal
-          {...selectedStudentForModal}
-          onClose={() => setSelectedStudentForModal(null)}
+          {...selectedStudentDetail}
+          onClose={() => setSelectedStudentId(null)}
         />
       )}
     </div>

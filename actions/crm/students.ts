@@ -240,6 +240,11 @@ export async function toggleInstallmentPaid(
   }
 
   revalidatePath("/students");
+  revalidatePath("/wat/students");
+  revalidatePath("/academy/students");
+  revalidatePath("/language/students");
+  revalidatePath("/summer-camp/students");
+  revalidatePath("/visa/students");
   revalidatePath(`/students/${updated.payment.studentId}`);
   revalidatePath("/odemelerim");
   revalidatePath("/anasayfa");
@@ -529,6 +534,12 @@ export async function reviewStudentDocument(
     });
   });
 
+  revalidatePath("/students");
+  revalidatePath("/wat/students");
+  revalidatePath("/academy/students");
+  revalidatePath("/language/students");
+  revalidatePath("/summer-camp/students");
+  revalidatePath("/visa/students");
   revalidatePath(`/students/${doc.studentId}`);
   revalidatePath("/approvals");
   revalidatePath("/anasayfa");
@@ -590,6 +601,12 @@ export async function uploadDocumentByAdvisor(params: {
     },
   });
 
+  revalidatePath("/students");
+  revalidatePath("/wat/students");
+  revalidatePath("/academy/students");
+  revalidatePath("/language/students");
+  revalidatePath("/summer-camp/students");
+  revalidatePath("/visa/students");
   revalidatePath(`/students/${params.studentId}`);
   revalidatePath("/anasayfa");
   revalidatePath("/programim");
@@ -1040,9 +1057,65 @@ export async function enrollExistingStudentInNewProgram(params: {
   });
 
   revalidatePath("/students");
+  revalidatePath("/wat/students");
+  revalidatePath("/academy/students");
+  revalidatePath("/language/students");
+  revalidatePath("/summer-camp/students");
+  revalidatePath("/visa/students");
   revalidatePath(`/students/${params.sourceStudentId}`);
   revalidatePath(`/students/${newEnrollment.id}`);
   revalidatePath("/anasayfa");
   revalidatePath("/programim");
   return { success: true, newStudentId: newEnrollment.id };
+}
+
+// ── deleteStudent ─────────────────────────────────────────────────────────────
+
+export async function deleteStudent(
+  studentId: string,
+): Promise<StudentActionState> {
+  await requireStaff();
+
+  const student = await prisma.student.findUnique({
+    where: { id: studentId },
+    include: {
+      user: { select: { id: true, role: true } },
+    },
+  });
+
+  if (!student) {
+    return { success: false, error: "Öğrenci kaydı bulunamadı." };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.student.delete({ where: { id: studentId } });
+
+    if (student.leadId) {
+      await tx.lead.updateMany({
+        where: { id: student.leadId, status: "REGISTERED" },
+        data: { status: "INTERESTED", convertedAt: null },
+      });
+    }
+
+    if (student.user.role === "STUDENT") {
+      const remaining = await tx.student.count({
+        where: { userId: student.userId },
+      });
+      if (remaining === 0) {
+        await tx.user.delete({ where: { id: student.userId } });
+      }
+    }
+  });
+
+  revalidatePath("/students");
+  revalidatePath("/wat/students");
+  revalidatePath("/academy/students");
+  revalidatePath("/language/students");
+  revalidatePath("/summer-camp/students");
+  revalidatePath("/visa/students");
+  revalidatePath("/leads");
+  revalidatePath("/groups");
+  revalidatePath("/accounting");
+  revalidatePath("/dashboard");
+  return { success: true };
 }

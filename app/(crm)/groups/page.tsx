@@ -1,7 +1,10 @@
 // app/(crm)/groups/page.tsx
 import { requireStaff } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import GroupsClient, { type GroupStudentRow } from "./GroupsClient";
+import GroupsClient, {
+  type GroupStudentRow,
+  type GroupViewMode,
+} from "./GroupsClient";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +20,14 @@ export default async function GroupsPage({
       user: true,
       profile: true,
       watDetail: true,
+      academyDetail: true,
+      languageDetail: true,
       summerCampDetail: true,
       visaDetail: true,
+      academicApplications: {
+        orderBy: { priority: "asc" },
+        take: 3,
+      },
       documents: true,
       lead: true,
     },
@@ -26,10 +35,12 @@ export default async function GroupsPage({
   });
 
   const rows: GroupStudentRow[] = rawStudents.map((s) => {
+    const primaryApp = s.academicApplications[0] ?? null;
     const appointmentDate =
       s.summerCampDetail?.visaAppointmentDate ||
       s.visaDetail?.appointmentDate ||
       s.watDetail?.visaInterviewDate ||
+      primaryApp?.visaDeadline ||
       null;
 
     const ukviLink =
@@ -39,6 +50,15 @@ export default async function GroupsPage({
       s.program === "WORK_AND_TRAVEL"
         ? s.watDetail?.visaStatus ||
           (s.watDetail?.visaApproved ? "VISA_APPROVED" : "WAITING_APPOINTMENT")
+        : s.program === "LANGUAGE_SCHOOL"
+        ? s.languageDetail?.visaStatus ||
+          s.visaDetail?.decisionStatus ||
+          "NOT_STARTED"
+        : s.program === "ACADEMY"
+        ? s.visaDetail?.decisionStatus ||
+          primaryApp?.status ||
+          s.academyDetail?.applicationStatus ||
+          "PREPARING"
         : s.summerCampDetail?.visaStatus ||
           s.visaDetail?.decisionStatus ||
           "PENDING";
@@ -46,6 +66,51 @@ export default async function GroupsPage({
     const approvedDocs = s.documents.filter(
       (d) => d.verificationStatus === "APPROVED",
     ).length;
+
+    const targetCountry =
+      s.academyDetail?.targetCountry ||
+      primaryApp?.country ||
+      s.languageDetail?.targetCountry ||
+      s.summerCampDetail?.targetCountry ||
+      s.visaDetail?.destinationCountry ||
+      (s.program === "WORK_AND_TRAVEL" ? "ABD" : "—");
+
+    const schoolName =
+      s.academyDetail?.targetUniversity ||
+      primaryApp?.institutionName ||
+      s.languageDetail?.schoolName ||
+      s.summerCampDetail?.campName ||
+      "—";
+
+    const stage =
+      s.academyDetail?.leadStage ||
+      s.languageDetail?.stage ||
+      s.watDetail?.currentStage ||
+      null;
+
+    const inVisaProcess =
+      s.program === "ACADEMY"
+        ? Boolean(
+            s.visaDetail ||
+              s.academicApplications.some(
+                (a) =>
+                  a.visaDeadline ||
+                  a.status === "VISA_PROCESS" ||
+                  a.status === "ACCEPTED",
+              ) ||
+              s.academyDetail?.leadStage === "VISA" ||
+              (s.academyDetail?.applicationStatus || "")
+                .toUpperCase()
+                .includes("VISA"),
+          )
+        : s.program === "LANGUAGE_SCHOOL"
+        ? Boolean(
+            s.languageDetail?.stage === "VISA" ||
+              (s.languageDetail?.visaStatus &&
+                s.languageDetail.visaStatus !== "NOT_STARTED") ||
+              s.visaDetail,
+          )
+        : true;
 
     return {
       id: s.id,
@@ -61,6 +126,10 @@ export default async function GroupsPage({
         s.watDetail?.sponsorName ||
         s.summerCampDetail?.campProvider ||
         "—",
+      targetCountry,
+      schoolName,
+      stage,
+      inVisaProcess,
       dateOfBirth: s.profile?.dateOfBirth
         ? s.profile.dateOfBirth.toISOString()
         : null,
@@ -71,6 +140,8 @@ export default async function GroupsPage({
         s.summerCampDetail?.notes ||
         s.visaDetail?.notes ||
         s.watDetail?.notes ||
+        s.academyDetail?.notes ||
+        s.languageDetail?.notes ||
         null,
       city: s.watDetail?.visaCity || s.profile?.city || s.lead?.city || "İstanbul",
       isGroupInterview: Boolean(s.watDetail?.isGroupInterview),
@@ -85,7 +156,15 @@ export default async function GroupsPage({
     };
   });
 
-  const initialMode = searchParams?.program === "summer" ? "SUMMER" : "WAT";
+  const progParam = searchParams?.program?.toLowerCase();
+  const initialMode: GroupViewMode =
+    progParam === "summer"
+      ? "SUMMER"
+      : progParam === "academy"
+      ? "ACADEMY"
+      : progParam === "language"
+      ? "LANGUAGE"
+      : "WAT";
 
   return <GroupsClient rows={rows} initialMode={initialMode} />;
 }

@@ -26,10 +26,16 @@ export default async function ProgramStudentsPage({ params }: Props) {
     notFound();
   }
 
-  const isAdvisor = user.role === "ADVISOR";
+  const allowed = user.advisorProfile?.allowedPrograms ?? [];
+  const canViewAll = user.advisorProfile?.canViewAllLeads ?? true;
+  const canViewProgramAll =
+    user.role === "ADMIN" ||
+    user.role === "ACCOUNTING" ||
+    (canViewAll && (allowed.length === 0 || allowed.includes(programEnum)));
+
   const whereClause = {
     program: programEnum,
-    ...(isAdvisor ? { advisorId: user.id } : {}),
+    ...(canViewProgramAll ? {} : { advisorId: user.id }),
   };
 
   const [students, seasons] = await Promise.all([
@@ -129,6 +135,9 @@ export default async function ProgramStudentsPage({ params }: Props) {
         },
         watDetail: s.watDetail as any,
         academyDetail: s.academyDetail as any,
+        languageDetail: s.languageDetail as any,
+        summerCampDetail: s.summerCampDetail as any,
+        visaDetail: s.visaDetail as any,
         documents: s.documents as any,
         payments: s.payments as any,
         notes: s.advisorNotes.map((n) => ({

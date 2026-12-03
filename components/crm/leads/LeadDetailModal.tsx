@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useTransition, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { useFormState, useFormStatus } from "react-dom";
 import {
   X,
@@ -34,6 +35,7 @@ import {
   Calendar,
   GraduationCap,
   Globe,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import type { CRMLeadRow, CRMAdvisorNote, Program } from "@/types/crm";
@@ -52,6 +54,7 @@ import {
   logLeadCommunicationEvent,
   postponeLeadFollowUp,
   convertLeadToStudent,
+  deleteLead,
 } from "@/actions/crm/leads";
 
 interface ParsedNoteItem {
@@ -361,6 +364,7 @@ export function LeadDetailModal({
   advisors = [],
   onClose,
 }: Props) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<"communication" | "profile">(
     "communication",
   );
@@ -445,6 +449,7 @@ export function LeadDetailModal({
         }
         setUnifiedNoteText("");
         setSaveToast(true);
+        router.refresh();
         setTimeout(() => setSaveToast(false), 2500);
       }
     });
@@ -459,6 +464,7 @@ export function LeadDetailModal({
       const res = await postponeLeadFollowUp(lead.id, days);
       if (res.success && res.newFollowUpAt) {
         setNextFollowUpDate(new Date(res.newFollowUpAt).toISOString().slice(0, 10));
+        router.refresh();
       }
     });
   }
@@ -468,6 +474,7 @@ export function LeadDetailModal({
       const res = await logLeadCommunicationEvent(lead.id, eventLabel);
       if (res.success && res.updatedNotes !== undefined) {
         setLocalNotes(res.updatedNotes ?? "");
+        router.refresh();
       }
     });
   }
@@ -479,8 +486,32 @@ export function LeadDetailModal({
       )
     )
       return;
-    startTransition(() => {
-      convertLeadToStudent(lead.id);
+    startTransition(async () => {
+      const res = await convertLeadToStudent(lead.id);
+      if (res.success) {
+        onClose();
+        router.refresh();
+      } else {
+        alert(res.error);
+      }
+    });
+  }
+
+  function handleDeleteLeadModal() {
+    if (
+      !confirm(
+        `"${lead.fullName}" adlı adayı kalıcı olarak silmek istediğinize emin misiniz?`,
+      )
+    )
+      return;
+    startTransition(async () => {
+      const res = await deleteLead(lead.id);
+      if (res.success) {
+        onClose();
+        router.refresh();
+      } else {
+        alert(res.error);
+      }
     });
   }
 
@@ -570,6 +601,15 @@ export function LeadDetailModal({
                     Kesin Kayıt
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={handleDeleteLeadModal}
+                  disabled={isPending}
+                  title="Adayı Sil"
+                  className="rounded-xl border border-rose-200 bg-rose-50 p-2 text-rose-600 hover:bg-rose-100 disabled:opacity-50 transition-colors"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
                 <button
                   type="button"
                   onClick={onClose}

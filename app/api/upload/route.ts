@@ -3,7 +3,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
 import { join } from "path";
-import { requireStudent } from "@/lib/auth/session";
+import { getCurrentUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 
 const ALLOWED_EXTENSIONS = new Set([
@@ -21,11 +21,21 @@ const UUID_REGEX =
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await requireStudent();
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { success: false, error: "Oturum açmanız gerekiyor." },
+        { status: 401 }
+      );
+    }
+
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
     const studentId = formData.get("studentId") as string | null;
-    const rawType = (formData.get("type") as string | null) || "OTHER";
+    const rawType =
+      (formData.get("type") as string | null) ||
+      (formData.get("docType") as string | null) ||
+      "OTHER";
 
     if (!file || !studentId) {
       return NextResponse.json(
@@ -42,16 +52,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Prevent IDOR: verify student owns the target studentId
-    const ownedStudent = await prisma.student.findFirst({
-      where: { id: studentId, userId: user.id },
-      select: { id: true },
-    });
-    if (!ownedStudent) {
-      return NextResponse.json(
-        { success: false, error: "Bu öğrenci dosyasına yükleme yetkiniz yok." },
-        { status: 403 }
-      );
+    if (user.role === "STUDENT") {
+      // Prevent IDOR: verify student owns the target studentId
+      const ownedStudent = await prisma.student.findFirst({
+        where: { id: studentId, userId: user.id },
+        select: { id: true },
+      });
+      if (!ownedStudent) {
+        return NextResponse.json(
+          { success: false, error: "Bu öğrenci dosyasına yükleme yetkiniz yok." },
+          { status: 403 }
+        );
+      }
+    } else {
+      const targetStudent = await prisma.student.findUnique({
+        where: { id: studentId },
+        select: { id: true },
+      });
+      if (!targetStudent) {
+        return NextResponse.json(
+          { success: false, error: "Öğrenci bulunamadı." },
+          { status: 404 }
+        );
+      }
     }
 
     // Restrict uploaded file extensions (blocks HTML/JS/SVG stored XSS)

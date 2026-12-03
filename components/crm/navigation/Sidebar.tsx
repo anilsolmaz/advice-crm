@@ -78,7 +78,6 @@ const PROGRAMS: ProgramConfig[] = [
     basePath: "/academy",
     subItems: [
       { label: "Başvuru Listesi (v2)", icon: FileCheck, href: "/academy/v2" },
-      { label: "Sağlayıcılar & Komisyon", icon: Building2, href: "/academy/v2?tab=providers" },
       { label: "Kayıtlı Öğrenciler", icon: UsersRound, href: "/academy/students" },
       { label: "Leadler (Datalar)", icon: Users, href: "/academy/leads" },
       { label: "Partner Okullar", icon: BookOpen, href: "/academy/catalog" },
@@ -94,7 +93,6 @@ const PROGRAMS: ProgramConfig[] = [
     basePath: "/language",
     subItems: [
       { label: "Dil Okulu Merkezi", icon: LayoutDashboard, href: "/language/workspace" },
-      { label: "Partner Okullarımız", icon: Building2, href: "/language/workspace?tab=schools" },
       { label: "Kayıtlı Öğrenciler", icon: FileCheck, href: "/language/students" },
       { label: "Leadler (Datalar)", icon: Users, href: "/language/leads" },
       { label: "Toplu Bildirim", icon: Bell, href: "/language/notifications" },
@@ -109,10 +107,6 @@ const PROGRAMS: ProgramConfig[] = [
     basePath: "/summer-camp",
     subItems: [
       { label: "Yaz Okulu Merkezi", icon: LayoutDashboard, href: "/summer-camp" },
-      { label: "Okul Grupları", icon: UsersRound, href: "/summer-camp?tab=gruplar" },
-      { label: "Bireysel & UKVI", icon: FileCheck, href: "/summer-camp?tab=bireysel" },
-      { label: "Taksit & Tahsilat", icon: Wallet, href: "/summer-camp?tab=tahsilat" },
-      { label: "Veli Portalı & Rapor", icon: BookOpen, href: "/summer-camp?tab=portal" },
       { label: "Leadler (Datalar)", icon: Users, href: "/summer-camp/leads" },
       { label: "Toplu Bildirim", icon: Bell, href: "/summer-camp/notifications" },
     ],
@@ -421,6 +415,7 @@ export default function Sidebar({
                         const isActive =
                           pathname === cleanHref ||
                           (cleanHref !== "/groups" &&
+                            cleanHref !== "/summer-camp" &&
                             pathname.startsWith(cleanHref + "/"));
                         return (
                           <Link

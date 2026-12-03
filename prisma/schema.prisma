@@ -668,8 +668,10 @@ model PartnerSchool {
   name            String
   country         String
   city            String?
-  programType     Program  @default(ACADEMY)
-  programsOffered String[] @default([])
+  programType         Program  @default(ACADEMY)
+  institutionCategory String?  // UNIVERSITY, COLLEGE, LANGUAGE_SCHOOL, SUMMER_CAMP
+  ownershipType       String?  // STATE (Devlet), PRIVATE (Özel)
+  programsOffered     String[] @default([])
   quota           Int?
   weeklyPrice     Decimal? @db.Decimal(10, 2)
   invoiceInfo     String?

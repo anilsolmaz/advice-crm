@@ -141,6 +141,27 @@ export async function createLead(
   return { success: true };
 }
 
+function revalidateLeadPaths() {
+  revalidatePath("/leads");
+  revalidatePath("/wat/leads");
+  revalidatePath("/academy/leads");
+  revalidatePath("/language/leads");
+  revalidatePath("/summer-camp/leads");
+  revalidatePath("/visa/leads");
+  revalidatePath("/dashboard");
+}
+
+function revalidateStudentDirectoryPaths() {
+  revalidatePath("/students");
+  revalidatePath("/wat/students");
+  revalidatePath("/academy/students");
+  revalidatePath("/language/students");
+  revalidatePath("/summer-camp/students");
+  revalidatePath("/visa/students");
+  revalidatePath("/groups");
+  revalidatePath("/accounting");
+}
+
 // ── updateLeadStatus ──────────────────────────────────────────────────────────
 
 export async function updateLeadStatus(
@@ -149,13 +170,152 @@ export async function updateLeadStatus(
 ): Promise<LeadFormState> {
   await requireStaff();
 
+  const existing = await prisma.lead.findUnique({
+    where: { id: leadId },
+    select: { callCount: true, status: true },
+  });
+  if (!existing) {
+    return { success: false, error: "Aday bulunamadı." };
+  }
+
+  const now = new Date();
   await prisma.lead.update({
     where: { id: leadId },
-    data: { status },
+    data: {
+      status,
+      ...(existing.callCount === 0
+        ? {
+            callCount: 1,
+            lastContactedAt: now,
+            lastCallOutcome: status,
+          }
+        : {}),
+      ...(existing.status === "REGISTERED" && status !== "REGISTERED"
+        ? { convertedAt: null }
+        : {}),
+    },
   });
 
-  revalidatePath("/leads");
-  revalidatePath("/dashboard");
+  revalidateLeadPaths();
+  return { success: true };
+}
+
+// ── markLeadCalled (1-Click "Arandı" shortcut) ────────────────────────────────
+
+export async function markLeadCalled(
+  leadId: string,
+  outcome = "REACHED",
+): Promise<LeadFormState> {
+  const advisor = await requireStaff();
+
+  const lead = await prisma.lead.findUnique({ where: { id: leadId } });
+  if (!lead) return { success: false, error: "Aday bulunamadı." };
+
+  const now = new Date();
+  const dateStr = formatTrDateTime(now);
+  const logLine = `[${dateStr} · ${advisor.fullName} · Ulaşıldı / Görüşüldü]: Arandı olarak işaretlendi.`;
+  const updatedNotes = lead.notes ? `${lead.notes}\n\n${logLine}` : logLine;
+
+  await prisma.$transaction([
+    prisma.leadCallLog.create({
+      data: {
+        leadId,
+        advisorId: advisor.id,
+        outcome,
+        notes: "Arandı olarak işaretlendi.",
+      },
+    }),
+    prisma.lead.update({
+      where: { id: leadId },
+      data: {
+        lastContactedAt: now,
+        lastCallOutcome: outcome,
+        callCount: { increment: 1 },
+        notes: updatedNotes,
+      },
+    }),
+  ]);
+
+  revalidateLeadPaths();
+  return { success: true, updatedNotes };
+}
+
+// ── bulkUpdateLeadStatus ──────────────────────────────────────────────────────
+
+export async function bulkUpdateLeadStatus(
+  leadIds: string[],
+  status: LeadStatus,
+): Promise<LeadFormState> {
+  await requireStaff();
+
+  if (!leadIds || leadIds.length === 0) {
+    return { success: false, error: "Lütfen en az bir aday seçin." };
+  }
+  if (status === "REGISTERED") {
+    return {
+      success: false,
+      error: "Toplu kesin kayıt yapılamaz. Lütfen her adayı tek tek onaylayarak kaydedin.",
+    };
+  }
+
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.lead.updateMany({
+      where: { id: { in: leadIds }, callCount: 0 },
+      data: {
+        status,
+        callCount: 1,
+        lastContactedAt: now,
+        lastCallOutcome: status,
+        convertedAt: null,
+      },
+    }),
+    prisma.lead.updateMany({
+      where: { id: { in: leadIds }, callCount: { gt: 0 } },
+      data: {
+        status,
+        lastContactedAt: now,
+        convertedAt: null,
+      },
+    }),
+  ]);
+
+  revalidateLeadPaths();
+  return { success: true };
+}
+
+// ── bulkMarkLeadsCalled ───────────────────────────────────────────────────────
+
+export async function bulkMarkLeadsCalled(
+  leadIds: string[],
+): Promise<LeadFormState> {
+  await requireStaff();
+
+  if (!leadIds || leadIds.length === 0) {
+    return { success: false, error: "Lütfen en az bir aday seçin." };
+  }
+
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.lead.updateMany({
+      where: { id: { in: leadIds }, callCount: 0 },
+      data: {
+        callCount: 1,
+        lastContactedAt: now,
+        lastCallOutcome: "REACHED",
+      },
+    }),
+    prisma.lead.updateMany({
+      where: { id: { in: leadIds }, callCount: { gt: 0 } },
+      data: {
+        callCount: { increment: 1 },
+        lastContactedAt: now,
+        lastCallOutcome: "REACHED",
+      },
+    }),
+  ]);
+
+  revalidateLeadPaths();
   return { success: true };
 }
 
@@ -390,16 +550,77 @@ export async function addLeadNote(
   return { success: true, updatedNotes };
 }
 
-// ── deleteLead ────────────────────────────────────────────────────────────────
+// ── deleteLead & bulkDeleteLeads ──────────────────────────────────────────────
 
-export async function deleteLead(leadId: string): Promise<LeadFormState> {
-  const user = await requireStaff();
-  if (user.role !== "ADMIN") {
-    return { success: false, error: "Bu işlem için yönetici yetkisi gereklidir." };
+export async function bulkDeleteLeads(leadIds: string[]): Promise<LeadFormState> {
+  await requireStaff();
+
+  if (!leadIds || leadIds.length === 0) {
+    return { success: false, error: "Silinecek aday seçilmedi." };
   }
 
-  await prisma.lead.delete({ where: { id: leadId } });
-  revalidatePath("/leads");
+  await prisma.$transaction(async (tx) => {
+    await tx.student.updateMany({
+      where: { leadId: { in: leadIds } },
+      data: { leadId: null },
+    });
+    await tx.lead.deleteMany({
+      where: { id: { in: leadIds } },
+    });
+  });
+
+  revalidateLeadPaths();
+  return { success: true };
+}
+
+export async function deleteLead(leadId: string): Promise<LeadFormState> {
+  return bulkDeleteLeads([leadId]);
+}
+
+// ── revertRegisteredLead ──────────────────────────────────────────────────────
+
+export async function revertRegisteredLead(
+  leadId: string,
+  newStatus: LeadStatus,
+  deleteLinkedStudent = false,
+): Promise<LeadFormState> {
+  await requireStaff();
+
+  if (newStatus === "REGISTERED") {
+    return { success: false, error: "Zaten kayıtlı durumda." };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.lead.update({
+      where: { id: leadId },
+      data: {
+        status: newStatus,
+        convertedAt: null,
+      },
+    });
+
+    if (deleteLinkedStudent) {
+      const linkedStudent = await tx.student.findUnique({
+        where: { leadId },
+        include: { user: { select: { id: true, role: true } } },
+      });
+
+      if (linkedStudent) {
+        await tx.student.delete({ where: { id: linkedStudent.id } });
+        if (linkedStudent.user.role === "STUDENT") {
+          const remaining = await tx.student.count({
+            where: { userId: linkedStudent.userId },
+          });
+          if (remaining === 0) {
+            await tx.user.delete({ where: { id: linkedStudent.userId } });
+          }
+        }
+      }
+    }
+  });
+
+  revalidateLeadPaths();
+  revalidateStudentDirectoryPaths();
   return { success: true };
 }
 
@@ -621,9 +842,8 @@ export async function convertLeadToStudent(
     }
   }
 
-  revalidatePath("/leads");
-  revalidatePath("/students");
-  revalidatePath("/wat/students");
+  revalidateLeadPaths();
+  revalidateStudentDirectoryPaths();
   revalidatePath("/anasayfa");
   revalidatePath("/programim");
   return { success: true };

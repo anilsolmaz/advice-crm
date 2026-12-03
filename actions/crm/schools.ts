@@ -17,6 +17,8 @@ export interface PartnerSchoolInput {
   country: string;
   city?: string;
   programType?: Program;
+  institutionCategory?: string | null;
+  ownershipType?: string | null;
   programsOffered?: string[];
   quota?: number | string | null;
   commissionRate?: number | string | null;
@@ -25,6 +27,15 @@ export interface PartnerSchoolInput {
   contactEmail?: string;
   website?: string;
   notes?: string;
+}
+
+function revalidateSchoolPaths() {
+  revalidatePath("/academy/catalog");
+  revalidatePath("/academy/v2");
+  revalidatePath("/language/catalog");
+  revalidatePath("/language/workspace");
+  revalidatePath("/summer-camp/catalog");
+  revalidatePath("/schools");
 }
 
 export async function createPartnerSchool(
@@ -42,6 +53,8 @@ export async function createPartnerSchool(
       country: input.country.trim(),
       city: input.city?.trim() || null,
       programType: input.programType || "ACADEMY",
+      institutionCategory: input.institutionCategory || null,
+      ownershipType: input.ownershipType || null,
       programsOffered: input.programsOffered || [],
       quota: input.quota ? Number(input.quota) : null,
       commissionRate: input.commissionRate ? Number(input.commissionRate) : null,
@@ -54,9 +67,7 @@ export async function createPartnerSchool(
     },
   });
 
-  revalidatePath("/academy/catalog");
-  revalidatePath("/language/catalog");
-  revalidatePath("/schools");
+  revalidateSchoolPaths();
   return { success: true, id: school.id };
 }
 
@@ -66,13 +77,26 @@ export async function updatePartnerSchool(
 ): Promise<SchoolActionResult> {
   await requireStaff();
 
+  if (input.name !== undefined && !input.name.trim()) {
+    return { success: false, error: "Okul adı boş olamaz." };
+  }
+  if (input.country !== undefined && !input.country.trim()) {
+    return { success: false, error: "Ülke boş olamaz." };
+  }
+
   await prisma.partnerSchool.update({
     where: { id: schoolId },
     data: {
-      ...(input.name !== undefined ? { name: input.name } : {}),
-      ...(input.country !== undefined ? { country: input.country } : {}),
-      ...(input.city !== undefined ? { city: input.city || null } : {}),
+      ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+      ...(input.country !== undefined ? { country: input.country.trim() } : {}),
+      ...(input.city !== undefined ? { city: input.city?.trim() || null } : {}),
       ...(input.programType !== undefined ? { programType: input.programType } : {}),
+      ...(input.institutionCategory !== undefined
+        ? { institutionCategory: input.institutionCategory || null }
+        : {}),
+      ...(input.ownershipType !== undefined
+        ? { ownershipType: input.ownershipType || null }
+        : {}),
       ...(input.programsOffered !== undefined ? { programsOffered: input.programsOffered } : {}),
       ...(input.quota !== undefined ? { quota: input.quota ? Number(input.quota) : null } : {}),
       ...(input.commissionRate !== undefined
@@ -89,18 +113,14 @@ export async function updatePartnerSchool(
     },
   });
 
-  revalidatePath("/academy/catalog");
-  revalidatePath("/language/catalog");
-  revalidatePath("/schools");
+  revalidateSchoolPaths();
   return { success: true, id: schoolId };
 }
 
 export async function deletePartnerSchool(schoolId: string): Promise<SchoolActionResult> {
   await requireStaff();
   await prisma.partnerSchool.delete({ where: { id: schoolId } });
-  revalidatePath("/academy/catalog");
-  revalidatePath("/language/catalog");
-  revalidatePath("/schools");
+  revalidateSchoolPaths();
   return { success: true };
 }
 

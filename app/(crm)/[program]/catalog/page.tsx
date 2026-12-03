@@ -149,6 +149,8 @@ export default async function ProgramCatalogPage({ params }: Props) {
     country: s.country,
     city: s.city,
     programType: s.programType,
+    institutionCategory: s.institutionCategory,
+    ownershipType: s.ownershipType,
     programsOffered: s.programsOffered,
     quota: s.quota,
     commissionRate: s.commissionRate ? String(s.commissionRate) : null,
