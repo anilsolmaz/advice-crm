@@ -1,6 +1,6 @@
 // lib/cv/buildCvData.ts
 import type { ExecutiveCvData } from "@/lib/cv/types";
-import { toEnglishAscii, toEnglishUpper } from "@/lib/utils/text";
+import { formatYearOfStudy, toEnglishAscii, toEnglishUpper } from "@/lib/utils/text";
 
 function toDateInput(d?: Date | string | null): string {
   if (!d) return "";
@@ -134,7 +134,7 @@ export function buildCvDataFromStudent(student: {
     workExperiences,
     universityName: toEnglishUpper(p?.universityName || ""),
     fieldOfStudy: toEnglishUpper(p?.fieldOfStudy || ""),
-    yearOfStudy: toEnglishUpper(prefs.yearOfStudy || ""),
+    yearOfStudy: formatYearOfStudy(prefs.yearOfStudy || ""),
     universityGpa: p?.universityGpa ? p.universityGpa.toString() : "",
     expectedGraduation: toEnglishUpper(prefs.expectedGraduation || ""),
     holidayStart: String(prefs.holidayStart || ""),

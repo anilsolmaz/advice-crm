@@ -1,17 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import {
   CheckCircle2,
   XCircle,
   AlertCircle,
   Clock,
-  User,
   ArrowRight,
   Send,
-  FileText,
-  ShieldCheck,
-  CheckCheck,
+  ExternalLink,
 } from "lucide-react";
 import { commitApprovedChange, rejectStudentChange } from "@/actions/crm/approvals";
 import { formatDate, formatDateTime } from "@/lib/utils/date";
@@ -33,7 +31,12 @@ export interface ApprovalItem {
   createdAt: Date;
 }
 
-import { APPROVAL_FIELD_LABELS, formatApprovalValue } from "@/lib/utils/approval";
+import {
+  APPROVAL_FIELD_LABELS,
+  APPROVAL_ENTITY_LABELS,
+  filterApprovalKeys,
+  formatApprovalValue,
+} from "@/lib/utils/approval";
 
 export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: ApprovalItem[] }) {
   const [approvals, setApprovals] = useState<ApprovalItem[]>(initialApprovals);
@@ -90,11 +93,13 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
   }
 
   const allKeys = current
-    ? Array.from(
-        new Set([
-          ...Object.keys(current.oldData || {}),
-          ...Object.keys(current.newData || {}),
-        ])
+    ? filterApprovalKeys(
+        Array.from(
+          new Set([
+            ...Object.keys(current.oldData || {}),
+            ...Object.keys(current.newData || {}),
+          ]),
+        ),
       )
     : [];
 
@@ -221,11 +226,9 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
 
                   <div className="mt-3 flex items-center justify-between text-[11px]">
                     <span className="rounded-lg bg-white px-2 py-0.5 font-semibold text-gray-700 border border-gray-100">
-                      {item.entityType === "STUDENT_PROFILE"
-                        ? "Profil Değişikliği"
-                        : item.entityType === "WAT_DETAIL"
-                        ? "WAT Operasyon Bilgisi"
-                        : "Evrak Yükleme"}
+                      {item.newData?.fileUrl === "SYSTEM_CV"
+                        ? "İngilizce CV"
+                        : APPROVAL_ENTITY_LABELS[item.entityType] || item.entityType}
                     </span>
                     <span className="font-semibold text-blue-600 flex items-center gap-0.5">
                       İncele <ArrowRight className="h-3 w-3" />
@@ -252,10 +255,19 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
                   </div>
                   <h2 className="text-lg font-bold text-gray-900 mt-1">
                     {current.studentName} —{" "}
-                    {current.entityType === "STUDENT_PROFILE"
-                      ? "Profil Bilgileri Güncellemesi"
-                      : "Operasyon Formu Değişikliği"}
+                    {current.newData?.fileUrl === "SYSTEM_CV"
+                      ? "İngilizce CV İncelemesi"
+                      : APPROVAL_ENTITY_LABELS[current.entityType] || "Bilgi Değişikliği"}
                   </h2>
+                  {current.newData?.fileUrl === "SYSTEM_CV" && (
+                    <Link
+                      href={`/students/${current.studentId}/cv`}
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-blue-50 border border-blue-200 px-3 py-1 text-xs font-bold text-blue-700 hover:bg-blue-100 transition-colors"
+                    >
+                      <span>CV&apos;yi İncele &amp; PDF İndir</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
                 </div>
 
                 {/* Actions */}

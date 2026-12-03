@@ -1,5 +1,6 @@
 // components/portal/approvals/ApprovalDiffViewer.tsx
-import { CheckCircle2, Clock, AlertCircle, Calendar, ArrowRight, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, Clock, AlertCircle, Calendar, ShieldCheck, ExternalLink } from "lucide-react";
 import type { PendingApproval } from "@prisma/client";
 import { formatDate } from "@/lib/utils/date";
 
@@ -7,7 +8,12 @@ interface Props {
   approvals: PendingApproval[];
 }
 
-import { APPROVAL_FIELD_LABELS, formatApprovalValue } from "@/lib/utils/approval";
+import {
+  APPROVAL_FIELD_LABELS,
+  APPROVAL_ENTITY_LABELS,
+  filterApprovalKeys,
+  formatApprovalValue,
+} from "@/lib/utils/approval";
 
 export function ApprovalDiffViewer({ approvals }: Props) {
   if (approvals.length === 0) {
@@ -32,10 +38,13 @@ export function ApprovalDiffViewer({ approvals }: Props) {
         const oldData = (approval.oldData as Record<string, unknown>) || {};
         const newData = (approval.newData as Record<string, unknown>) || {};
 
-        // Find keys that changed
-        const changedKeys = Object.keys(newData).filter((key) => {
-          return JSON.stringify(oldData[key]) !== JSON.stringify(newData[key]);
-        });
+        // Find keys that changed, excluding raw internal IDs
+        const changedKeys = filterApprovalKeys(
+          Object.keys(newData).filter((key) => {
+            return JSON.stringify(oldData[key]) !== JSON.stringify(newData[key]);
+          }),
+        );
+        const isSystemCv = newData.fileUrl === "SYSTEM_CV";
 
         return (
           <div
@@ -45,17 +54,21 @@ export function ApprovalDiffViewer({ approvals }: Props) {
             {/* Header info */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <h3 className="text-sm font-bold text-gray-900">
-                    {approval.entityType === "STUDENT_PROFILE"
-                      ? "Profil Bilgisi Güncelleme Talebi"
-                      : approval.entityType === "DOCUMENT"
-                      ? "Yeni Belge Yükleme Talebi"
-                      : `${approval.entityType} Talebi`}
+                    {isSystemCv
+                      ? "İngilizce CV Gönderimi"
+                      : APPROVAL_ENTITY_LABELS[approval.entityType] || "Bilgi Güncelleme Talebi"}
                   </h3>
-                  <span className="text-[11px] text-gray-400 font-mono">
-                    #{approval.id.slice(0, 8)}
-                  </span>
+                  {isSystemCv && (
+                    <Link
+                      href="/cv?preview=1"
+                      className="inline-flex items-center gap-1 rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 hover:bg-blue-100 transition-colors"
+                    >
+                      <span>CV Önizle / PDF İndir</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </Link>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 text-xs text-gray-400 mt-0.5">
                   <Calendar className="h-3.5 w-3.5" />

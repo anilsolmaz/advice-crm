@@ -203,7 +203,9 @@ export function StudentCvBuilder({
     setDownloadingPdf(true);
     setStatusMsg(null);
     try {
-      const saveRes = await saveStudentCvForm(studentId, form);
+      const saveRes = await saveStudentCvForm(studentId, form, {
+        submitForApproval: false,
+      });
       if (!saveRes.success) {
         throw new Error(saveRes.error || "CV kaydedilemedi.");
       }

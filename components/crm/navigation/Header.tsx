@@ -29,7 +29,7 @@ import { GlobalSearchTrigger } from "@/components/crm/navigation/GlobalSearchMod
 const PATH_LABELS: Record<string, string> = {
   dashboard: "Genel Bakış",
   leads: "Leadler & Çağrı Takibi",
-  students: "Kayıtlı Öğrenciler",
+  students: "Tüm Kayıtlı Öğrenciler",
   groups: "Grup & Vize Takibi",
   schools: "Partner Okul Havuzu",
   accounting: "Muhasebe & Finans",
@@ -47,6 +47,9 @@ const PATH_LABELS: Record<string, string> = {
   hr: "Ekip Performans & İK",
   users: "Kullanıcılar",
   profile: "Profil",
+  cv: "İngilizce CV",
+  makbuz: "Tahsilat Makbuzu",
+  new: "Yeni Kayıt",
   wat: "Work & Travel",
   academy: "Akademi",
   language: "Dil Okulları",
@@ -54,13 +57,28 @@ const PATH_LABELS: Record<string, string> = {
   visa: "Vize Başvuruları",
 };
 
+const UUID_SEGMENT_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function buildBreadcrumbs(pathname: string) {
   const segments = pathname.split("/").filter(Boolean);
-  return segments.map((seg, i) => ({
-    label: PATH_LABELS[seg] ?? seg,
-    href: "/" + segments.slice(0, i + 1).join("/"),
-    isLast: i === segments.length - 1,
-  }));
+  return segments.map((seg, i) => {
+    let label = PATH_LABELS[seg] ?? seg;
+    if (UUID_SEGMENT_RE.test(seg)) {
+      const prev = segments[i - 1];
+      label =
+        prev === "students"
+          ? "Öğrenci Detayı"
+          : prev === "leads"
+          ? "Aday Detayı"
+          : "Detay";
+    }
+    return {
+      label,
+      href: "/" + segments.slice(0, i + 1).join("/"),
+      isLast: i === segments.length - 1,
+    };
+  });
 }
 
 export interface HeaderNotificationItem {
@@ -106,7 +124,7 @@ export default function Header({
 
   return (
     <>
-      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">
+      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3 print:hidden">
         {/* Breadcrumbs */}
         <nav aria-label="Sayfa konumu">
           <ol className="flex items-center gap-1.5 text-sm">

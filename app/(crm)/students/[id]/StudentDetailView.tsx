@@ -638,7 +638,7 @@ export function StudentDetailView({
 
       {/* ── Summary Hero Card ────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex items-center gap-4 lg:border-r border-slate-100 lg:pr-6">
+        <div className="flex min-w-0 items-center gap-4 lg:border-r border-slate-100 lg:pr-6">
           <GenderAvatar
             avatarUrl={student.user.avatarUrl}
             gender={profile?.gender}
@@ -665,7 +665,7 @@ export function StudentDetailView({
           </div>
         </div>
 
-        <div className="space-y-2 lg:border-r border-slate-100 lg:px-6">
+        <div className="min-w-0 space-y-2 lg:border-r border-slate-100 lg:px-6">
           <div className="flex items-center gap-2 text-xs text-slate-600">
             <Mail className="h-4 w-4 text-slate-400 shrink-0" />
             <span className="truncate">{student.user.email}</span>
@@ -684,7 +684,7 @@ export function StudentDetailView({
           </div>
         </div>
 
-        <div className="space-y-1 lg:border-r border-slate-100 lg:px-6">
+        <div className="min-w-0 space-y-1 lg:border-r border-slate-100 lg:px-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Eğitim &amp; İngilizce Profili
           </p>
@@ -698,11 +698,11 @@ export function StudentDetailView({
             GPA: {profile?.universityGpa ? String(profile.universityGpa) : "-"}
           </p>
           <p className="text-[11px] font-semibold text-blue-700">
-            İngilizce: {profile?.englishProficiency || "B2 Upper-Intermediate"}
+            İngilizce: {student.watDetail?.englishLevel || profile?.englishProficiency || "Belirtilmedi"}
           </p>
         </div>
 
-        <div className="space-y-1 lg:pl-6">
+        <div className="min-w-0 space-y-1 lg:pl-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Mali Bakiye Özeti
           </p>

@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import type { ExecutiveCvData } from "@/lib/cv/types";
+import { formatYearOfStudy } from "@/lib/utils/text";
 
 function getLanguagePercent(level: string): number {
   const l = (level || "").toUpperCase();
@@ -298,7 +299,9 @@ export function ExecutiveCvPreview({ data }: { data: ExecutiveCvData }) {
                   </h4>
                   {(data.fieldOfStudy || data.yearOfStudy) && (
                     <p className="text-[11px] font-semibold text-[#1e3a8a] mt-0.5">
-                      {[data.fieldOfStudy, data.yearOfStudy].filter(Boolean).join(" · ")}
+                      {[data.fieldOfStudy, formatYearOfStudy(data.yearOfStudy)]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </p>
                   )}
                 </div>

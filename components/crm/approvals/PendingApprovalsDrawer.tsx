@@ -1,8 +1,9 @@
 // components/crm/approvals/PendingApprovalsDrawer.tsx
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
-import { X, Check, AlertCircle, FileText, UserCheck, Clock, MessageSquare, ChevronRight } from "lucide-react";
+import { X, Check, AlertCircle, UserCheck, Clock, ExternalLink } from "lucide-react";
 import { commitApprovedChange, rejectStudentChange } from "@/actions/crm/approvals";
 import { formatDate } from "@/lib/utils/date";
 
@@ -25,7 +26,12 @@ interface Props {
   approvals: StagedApprovalItem[];
 }
 
-import { APPROVAL_FIELD_LABELS, formatApprovalValue } from "@/lib/utils/approval";
+import {
+  APPROVAL_FIELD_LABELS,
+  APPROVAL_ENTITY_LABELS,
+  filterApprovalKeys,
+  formatApprovalValue,
+} from "@/lib/utils/approval";
 
 export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
   const [selectedApproval, setSelectedApproval] = useState<StagedApprovalItem | null>(
@@ -135,11 +141,9 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
                   >
                     <p className="text-xs font-bold text-gray-900 truncate">{item.studentName}</p>
                     <p className="text-[11px] text-blue-700 mt-0.5">
-                      {item.entityType === "STUDENT_PROFILE"
-                        ? "Profil Değişikliği"
-                        : item.entityType === "DOCUMENT"
-                        ? "Yeni Belge"
-                        : item.entityType}
+                      {item.newData?.fileUrl === "SYSTEM_CV"
+                        ? "İngilizce CV"
+                        : APPROVAL_ENTITY_LABELS[item.entityType] || item.entityType}
                     </p>
                     <p className="text-[10px] text-gray-400 mt-1">{formatDate(item.createdAt)}</p>
                   </button>
@@ -151,16 +155,31 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
             {selectedApproval && (
               <div className="flex-1 flex flex-col justify-between overflow-y-auto p-6 space-y-6">
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
                     <div>
                       <h3 className="text-sm font-bold text-gray-900">
-                        {selectedApproval.studentName} — Talep Detayı
+                        {selectedApproval.studentName} —{" "}
+                        {selectedApproval.newData?.fileUrl === "SYSTEM_CV"
+                          ? "İngilizce CV İncelemesi"
+                          : APPROVAL_ENTITY_LABELS[selectedApproval.entityType] || "Talep Detayı"}
                       </h3>
                       <p className="text-xs text-gray-500">{selectedApproval.studentEmail}</p>
                     </div>
-                    <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
-                      Onay Bekliyor
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {selectedApproval.newData?.fileUrl === "SYSTEM_CV" && (
+                        <Link
+                          href={`/students/${selectedApproval.studentId}/cv`}
+                          onClick={onClose}
+                          className="inline-flex items-center gap-1 rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-100"
+                        >
+                          <span>CV&apos;yi İncele &amp; PDF İndir</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </Link>
+                      )}
+                      <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+                        Onay Bekliyor
+                      </span>
+                    </div>
                   </div>
 
                   {/* Diff Table */}
@@ -174,7 +193,7 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-50">
-                        {Object.keys(selectedApproval.newData).map((key) => {
+                        {filterApprovalKeys(Object.keys(selectedApproval.newData)).map((key) => {
                           const oldVal = selectedApproval.oldData ? selectedApproval.oldData[key] : null;
                           const newVal = selectedApproval.newData[key];
                           const hasChanged = JSON.stringify(oldVal) !== JSON.stringify(newVal);

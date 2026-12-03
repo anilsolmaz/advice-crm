@@ -190,7 +190,7 @@ export default function Sidebar({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className={cn(
-        "relative z-30 flex h-screen flex-shrink-0 flex-col border-r border-slate-800 bg-[#0f172a] text-slate-200 transition-all duration-200 ease-out",
+        "relative z-30 flex h-screen flex-shrink-0 flex-col border-r border-slate-800 bg-[#0f172a] text-slate-200 transition-all duration-200 ease-out print:hidden",
         expanded ? "w-64 shadow-2xl" : "w-16",
       )}
     >

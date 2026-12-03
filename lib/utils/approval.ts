@@ -2,6 +2,56 @@
 // Centralized labels and human-friendly Turkish formatting for approval diff views.
 import { formatDate, formatDateTime } from "./date";
 
+export const HIDDEN_APPROVAL_KEYS = new Set([
+  "documentId",
+  "studentId",
+  "entityId",
+  "id",
+  "userId",
+  "applicationId",
+]);
+
+export function filterApprovalKeys(keys: string[]): string[] {
+  return keys.filter((k) => !HIDDEN_APPROVAL_KEYS.has(k));
+}
+
+export const APPROVAL_ENTITY_LABELS: Record<string, string> = {
+  STUDENT_PROFILE: "Profil Bilgisi Güncellemesi",
+  PASSPORT_DETAILS: "Pasaport Bilgileri Güncellemesi",
+  EMERGENCY_CONTACT: "Acil İletişim Bilgisi Güncellemesi",
+  DOCUMENT: "Belge Yükleme Talebi",
+  WAT_DETAIL: "Work & Travel Bilgisi Güncellemesi",
+  ACADEMY_DETAIL: "Akademi Bilgisi Güncellemesi",
+  LANGUAGE_DETAIL: "Dil Okulu Bilgisi Güncellemesi",
+  SUMMER_CAMP_DETAIL: "Yaz Okulu Bilgisi Güncellemesi",
+  VISA_DETAIL: "Vize Bilgisi Güncellemesi",
+  EXAM_SCORE: "Sınav Skoru Güncellemesi",
+};
+
+const DOCUMENT_TYPE_LABELS: Record<string, string> = {
+  CV: "İngilizce CV",
+  PASSPORT: "Pasaport",
+  NATIONAL_ID: "Kimlik Kartı",
+  TRANSCRIPT: "Transkript",
+  DIPLOMA: "Diploma",
+  PHOTO: "Biyometrik Fotoğraf",
+  STUDENT_CERTIFICATE: "Öğrenci Belgesi",
+  CRIMINAL_RECORD: "Adli Sicil Kaydı",
+  CONTRACT: "Sözleşme",
+  JOB_OFFER: "İş Teklifi",
+  DS_2019: "DS-2019 Formu",
+  SEVIS_RECEIPT: "SEVIS Makbuzu",
+  HEALTH_INSURANCE: "Sağlık Sigortası",
+  BANK_STATEMENT: "Banka Dökümü",
+  VISA_APPLICATION_FORM: "Vize Başvuru Formu",
+  SPONSOR_LETTER: "Sponsor Mektubu",
+  REFERENCE_LETTER: "Referans Mektubu",
+  LANGUAGE_SCORE_REPORT: "Dil Sınav Sonucu",
+  DS_160_CONFIRMATION: "DS-160 Onayı",
+  PAYMENT_RECEIPT: "Ödeme Dekontu",
+  OTHER: "Diğer Belge",
+};
+
 export const APPROVAL_FIELD_LABELS: Record<string, string> = {
   // Kimlik & Kişisel Bilgiler
   nationalId: "T.C. Kimlik Numarası",
@@ -138,6 +188,16 @@ export function formatApprovalValue(key: string, value: unknown): string {
   if (key === "maritalStatus") {
     if (str.toUpperCase() === "SINGLE" || str.toUpperCase() === "BEKAR") return "Bekar";
     if (str.toUpperCase() === "MARRIED" || str.toUpperCase() === "EVLI") return "Evli";
+  }
+
+  if (key === "type" || key === "documentType") {
+    const mapped = DOCUMENT_TYPE_LABELS[str.toUpperCase()];
+    if (mapped) return mapped;
+  }
+
+  if (key === "fileUrl") {
+    if (str === "SYSTEM_CV") return "Portal CV Formundan Oluşturuldu";
+    if (str.startsWith("/uploads/")) return "Sisteme Yüklenen Dosya";
   }
 
   return str;

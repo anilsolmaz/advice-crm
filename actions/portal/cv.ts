@@ -73,7 +73,9 @@ export interface StudentCvPayload {
 export async function saveStudentCvForm(
   studentId: string,
   payload: StudentCvPayload,
+  options?: { submitForApproval?: boolean },
 ): Promise<{ success: boolean; error?: string }> {
+  const submitForApproval = options?.submitForApproval !== false;
   const user = await requireStudent();
 
   const student = await prisma.student.findUnique({
@@ -257,85 +259,87 @@ export async function saveStudentCvForm(
       },
     });
 
-    // Upsert CV Document record so Required Document Grid reflects completion
-    const existingCvDoc = await tx.document.findFirst({
-      where: { studentId: student.id, type: "CV" },
-      orderBy: { createdAt: "desc" },
-    });
+    // Upsert CV Document & PendingApproval only when explicitly submitted by student
+    if (submitForApproval) {
+      const existingCvDoc = await tx.document.findFirst({
+        where: { studentId: student.id, type: "CV" },
+        orderBy: { createdAt: "desc" },
+      });
 
-    const cvDoc = existingCvDoc
-      ? await tx.document.update({
-          where: { id: existingCvDoc.id },
-          data: {
-            fileName: "ADVICE_WAT_APPLICATION_CV.pdf",
-            fileUrl: "SYSTEM_CV",
-            verificationStatus: "PENDING",
-            rejectionReason: null,
-            uploadedByStudent: true,
-            notes: "Öğrenci portalından CV Formu üzerinden oluşturuldu / güncellendi.",
-          },
-        })
-      : await tx.document.create({
-          data: {
-            studentId: student.id,
-            type: "CV",
-            fileName: "ADVICE_WAT_APPLICATION_CV.pdf",
-            fileUrl: "SYSTEM_CV",
-            verificationStatus: "PENDING",
-            uploadedByStudent: true,
-            notes: "Öğrenci portalından CV Formu üzerinden oluşturuldu.",
-          },
-        });
+      const cvDoc = existingCvDoc
+        ? await tx.document.update({
+            where: { id: existingCvDoc.id },
+            data: {
+              fileName: "ADVICE_WAT_APPLICATION_CV.pdf",
+              fileUrl: "SYSTEM_CV",
+              verificationStatus: "PENDING",
+              rejectionReason: null,
+              uploadedByStudent: true,
+              notes: "Öğrenci portalından CV Formu üzerinden oluşturuldu / güncellendi.",
+            },
+          })
+        : await tx.document.create({
+            data: {
+              studentId: student.id,
+              type: "CV",
+              fileName: "ADVICE_WAT_APPLICATION_CV.pdf",
+              fileUrl: "SYSTEM_CV",
+              verificationStatus: "PENDING",
+              uploadedByStudent: true,
+              notes: "Öğrenci portalından CV Formu üzerinden oluşturuldu.",
+            },
+          });
 
-    const existingPending = await tx.pendingApproval.findFirst({
-      where: {
-        studentId: student.id,
-        entityType: "DOCUMENT",
-        entityId: cvDoc.id,
-        status: "PENDING",
-      },
-    });
-
-    if (!existingPending) {
-      await tx.pendingApproval.create({
-        data: {
+      const existingPending = await tx.pendingApproval.findFirst({
+        where: {
           studentId: student.id,
           entityType: "DOCUMENT",
           entityId: cvDoc.id,
-          newData: {
-            documentId: cvDoc.id,
-            type: "CV",
-            fileName: "ADVICE_WAT_APPLICATION_CV.pdf",
-            fileUrl: "SYSTEM_CV",
-          },
           status: "PENDING",
         },
       });
-    }
 
-    await tx.activityLog.create({
-      data: {
-        studentId: student.id,
-        actorId: user.id,
-        actorName: user.fullName,
-        actorRole: user.role,
-        actionType: "CV_UPDATED",
-        title: "Öğrenci İngilizce CV / Başvuru Formunu Güncelledi",
-        description: "Work & Travel CV bilgileri kaydedildi ve danışman onayına sunuldu.",
-      },
-    });
+      if (!existingPending) {
+        await tx.pendingApproval.create({
+          data: {
+            studentId: student.id,
+            entityType: "DOCUMENT",
+            entityId: cvDoc.id,
+            newData: {
+              documentId: cvDoc.id,
+              type: "CV",
+              fileName: "ADVICE_WAT_APPLICATION_CV.pdf",
+              fileUrl: "SYSTEM_CV",
+            },
+            status: "PENDING",
+          },
+        });
+      }
 
-    if (student.advisorId) {
-      await tx.notification.create({
+      await tx.activityLog.create({
         data: {
-          userId: student.advisorId,
-          type: "DOCUMENT",
-          title: `📝 ${student.user.fullName} İngilizce CV Formunu Doldurdu`,
-          message:
-            "Öğrenci CV sorularını tamamladı. İncelemek ve PDF çıktısı almak için öğrenci kartına gidin.",
-          linkUrl: `/students/${student.id}/cv`,
+          studentId: student.id,
+          actorId: user.id,
+          actorName: user.fullName,
+          actorRole: user.role,
+          actionType: "CV_UPDATED",
+          title: "Öğrenci İngilizce CV / Başvuru Formunu Güncelledi",
+          description: "Work & Travel CV bilgileri kaydedildi ve danışman onayına sunuldu.",
         },
       });
+
+      if (student.advisorId) {
+        await tx.notification.create({
+          data: {
+            userId: student.advisorId,
+            type: "DOCUMENT",
+            title: `📝 ${student.user.fullName} İngilizce CV Formunu Doldurdu`,
+            message:
+              "Öğrenci CV sorularını tamamladı. İncelemek ve PDF çıktısı almak için öğrenci kartına gidin.",
+            linkUrl: `/students/${student.id}/cv`,
+          },
+        });
+      }
     }
   });
 

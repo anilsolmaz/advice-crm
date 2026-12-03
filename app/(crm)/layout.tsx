@@ -66,7 +66,7 @@ export default async function CRMLayout({
   }));
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50">
+    <div className="flex h-screen overflow-hidden bg-slate-50 print:h-auto print:overflow-visible print:bg-white">
       <Sidebar
         userRole={user.role}
         allowedPrograms={user.advisorProfile?.allowedPrograms}
@@ -74,13 +74,13 @@ export default async function CRMLayout({
         pendingApprovalsCount={pendingApprovalsCount}
       />
 
-      <div className="flex flex-1 flex-col overflow-hidden">
+      <div className="flex flex-1 min-w-0 flex-col overflow-hidden print:overflow-visible">
         <Header
           user={user}
           pendingApprovals={pendingApprovals}
           notifications={notifications}
         />
-        <main className="flex-1 overflow-y-auto px-6 py-6">{children}</main>
+        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-6 print:p-0 print:overflow-visible">{children}</main>
       </div>
     </div>
   );

@@ -44,3 +44,16 @@ export function toEnglishUpper(input: string): string {
     .replace(/i/g, "I")
     .toUpperCase();
 }
+
+export function formatYearOfStudy(raw?: string | null): string {
+  const s = toEnglishUpper((raw || "").trim());
+  if (!s) return "";
+  if (s === "1") return "1ST YEAR";
+  if (s === "2") return "2ND YEAR";
+  if (s === "3") return "3RD YEAR";
+  if (s === "4") return "4TH YEAR";
+  if (s === "5") return "5TH YEAR";
+  if (s === "6") return "6TH YEAR";
+  if (s === "HAZIRLIK" || s === "PREP") return "PREP CLASS";
+  return s;
+}
