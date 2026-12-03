@@ -28,7 +28,7 @@ export const APPROVAL_ENTITY_LABELS: Record<string, string> = {
   EXAM_SCORE: "Sınav Skoru Güncellemesi",
 };
 
-const DOCUMENT_TYPE_LABELS: Record<string, string> = {
+export const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   CV: "İngilizce CV",
   PASSPORT: "Pasaport",
   NATIONAL_ID: "Kimlik Kartı",
@@ -118,6 +118,7 @@ export const APPROVAL_FIELD_LABELS: Record<string, string> = {
   type: "Belge Türü",
   fileName: "Dosya Adı",
   fileUrl: "Dosya Bağlantısı",
+  fileSizeBytes: "Dosya Boyutu",
   documentType: "Belge Türü",
   notes: "Açıklama / Notlar",
 };
@@ -198,6 +199,15 @@ export function formatApprovalValue(key: string, value: unknown): string {
   if (key === "fileUrl") {
     if (str === "SYSTEM_CV") return "Portal CV Formundan Oluşturuldu";
     if (str.startsWith("/uploads/")) return "Sisteme Yüklenen Dosya";
+  }
+
+  if (key === "fileSizeBytes") {
+    const num = Number(value);
+    if (!Number.isNaN(num) && num >= 0) {
+      if (num < 1024) return `${num} B`;
+      if (num < 1048576) return `${Math.round(num / 1024)} KB`;
+      return `${(num / 1048576).toFixed(1)} MB`;
+    }
   }
 
   return str;

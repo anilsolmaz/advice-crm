@@ -2,9 +2,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
-import { X, Check, AlertCircle, UserCheck, Clock, ExternalLink } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition, useEffect } from "react";
+import { X, Check, UserCheck, Clock, ExternalLink, ArrowRight } from "lucide-react";
 import { commitApprovedChange, rejectStudentChange } from "@/actions/crm/approvals";
+import { ApprovalDocumentPreview } from "@/components/crm/approvals/ApprovalDocumentPreview";
 import { formatDate } from "@/lib/utils/date";
 
 export interface StagedApprovalItem {
@@ -34,6 +36,7 @@ import {
 } from "@/lib/utils/approval";
 
 export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
+  const router = useRouter();
   const [selectedApproval, setSelectedApproval] = useState<StagedApprovalItem | null>(
     approvals[0] || null
   );
@@ -41,6 +44,15 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
   const [isRevisionInputOpen, setIsRevisionInputOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [statusMsg, setStatusMsg] = useState<{ text: string; type: "success" | "error" } | null>(null);
+
+  useEffect(() => {
+    setSelectedApproval((prev) => {
+      if (prev && approvals.some((a) => a.id === prev.id)) {
+        return approvals.find((a) => a.id === prev.id) || approvals[0] || null;
+      }
+      return approvals[0] || null;
+    });
+  }, [approvals]);
 
   if (!isOpen) return null;
 
@@ -50,9 +62,10 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
       const res = await commitApprovedChange(id);
       if (res.success) {
         setStatusMsg({ text: "Değişiklik başarıyla onaylandı ve canlı verilere aktarıldı.", type: "success" });
+        router.refresh();
         setTimeout(() => {
           onClose();
-        }, 1200);
+        }, 1000);
       } else {
         setStatusMsg({ text: res.error, type: "error" });
       }
@@ -72,9 +85,10 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
         setStatusMsg({ text: "Revize talebi öğrenciye iletildi.", type: "success" });
         setIsRevisionInputOpen(false);
         setRevisionNote("");
+        router.refresh();
         setTimeout(() => {
           onClose();
-        }, 1200);
+        }, 1000);
       } else {
         setStatusMsg({ text: res.error, type: "error" });
       }
@@ -166,21 +180,27 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
                       <p className="text-xs text-gray-500">{selectedApproval.studentEmail}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      {selectedApproval.newData?.fileUrl === "SYSTEM_CV" && (
-                        <Link
-                          href={`/students/${selectedApproval.studentId}/cv`}
-                          onClick={onClose}
-                          className="inline-flex items-center gap-1 rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-100"
-                        >
-                          <span>CV&apos;yi İncele &amp; PDF İndir</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </Link>
-                      )}
+                      <Link
+                        href={`/students/${selectedApproval.studentId}`}
+                        onClick={onClose}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                      >
+                        <span>Öğrenci Profili</span>
+                        <ArrowRight className="h-3 w-3" />
+                      </Link>
                       <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
                         Onay Bekliyor
                       </span>
                     </div>
                   </div>
+
+                  {/* Document Inline Preview (PDF / Image / CV / Download) */}
+                  <ApprovalDocumentPreview
+                    entityType={selectedApproval.entityType}
+                    studentId={selectedApproval.studentId}
+                    newData={selectedApproval.newData}
+                    onNavigate={onClose}
+                  />
 
                   {/* Diff Table */}
                   <div className="rounded-xl border border-gray-100 overflow-hidden">
@@ -200,6 +220,11 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
 
                           if (!hasChanged) return null;
 
+                          const isOpenableUrl =
+                            key === "fileUrl" &&
+                            typeof newVal === "string" &&
+                            (newVal.startsWith("/uploads/") || newVal.startsWith("http"));
+
                           return (
                             <tr key={key} className="hover:bg-gray-50/50">
                               <td className="py-2.5 px-3 font-semibold text-gray-700">
@@ -209,7 +234,19 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
                                 {formatApprovalValue(key, oldVal)}
                               </td>
                               <td className="py-2.5 px-3 text-emerald-700 font-bold bg-emerald-50/20">
-                                {formatApprovalValue(key, newVal)}
+                                {isOpenableUrl ? (
+                                  <a
+                                    href={String(newVal)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 text-blue-700 hover:underline font-bold"
+                                  >
+                                    <span>Belgeyi Yeni Sekmede Aç</span>
+                                    <ExternalLink className="h-3 w-3" />
+                                  </a>
+                                ) : (
+                                  formatApprovalValue(key, newVal)
+                                )}
                               </td>
                             </tr>
                           );

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
   CheckCircle2,
@@ -8,10 +9,10 @@ import {
   AlertCircle,
   Clock,
   ArrowRight,
-  Send,
   ExternalLink,
 } from "lucide-react";
 import { commitApprovedChange, rejectStudentChange } from "@/actions/crm/approvals";
+import { ApprovalDocumentPreview } from "@/components/crm/approvals/ApprovalDocumentPreview";
 import { formatDate, formatDateTime } from "@/lib/utils/date";
 import { cn } from "@/lib/utils/cn";
 
@@ -39,6 +40,7 @@ import {
 } from "@/lib/utils/approval";
 
 export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: ApprovalItem[] }) {
+  const router = useRouter();
   const [approvals, setApprovals] = useState<ApprovalItem[]>(initialApprovals);
   const [activeStatus, setActiveStatus] = useState<"PENDING" | "APPROVED" | "REVISION_REQUESTED">("PENDING");
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -61,6 +63,7 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
           prev.map((a) => (a.id === id ? { ...a, status: "APPROVED", reviewedAt: new Date() } : a))
         );
         setFeedback({ type: "success", msg: "Değişiklik başarıyla onaylandı ve canlı sisteme aktarıldı." });
+        router.refresh();
       } else {
         setFeedback({ type: "error", msg: res.error });
       }
@@ -86,6 +89,7 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
         setIsRejectOpen(false);
         setRevisionReason("");
         setFeedback({ type: "success", msg: "Revize talebi öğrenciye iletildi." });
+        router.refresh();
       } else {
         setFeedback({ type: "error", msg: res.error });
       }
@@ -259,15 +263,15 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
                       ? "İngilizce CV İncelemesi"
                       : APPROVAL_ENTITY_LABELS[current.entityType] || "Bilgi Değişikliği"}
                   </h2>
-                  {current.newData?.fileUrl === "SYSTEM_CV" && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Link
-                      href={`/students/${current.studentId}/cv`}
-                      className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-blue-50 border border-blue-200 px-3 py-1 text-xs font-bold text-blue-700 hover:bg-blue-100 transition-colors"
+                      href={`/students/${current.studentId}`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors"
                     >
-                      <span>CV&apos;yi İncele &amp; PDF İndir</span>
-                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span>Öğrenci Profili</span>
+                      <ArrowRight className="h-3 w-3" />
                     </Link>
-                  )}
+                  </div>
                 </div>
 
                 {/* Actions */}
@@ -324,6 +328,13 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
                 </div>
               )}
 
+              {/* Document Inline Preview (PDF / Image / CV / Download) */}
+              <ApprovalDocumentPreview
+                entityType={current.entityType}
+                studentId={current.studentId}
+                newData={current.newData}
+              />
+
               {/* Side-by-Side Diff Table */}
               <div className="overflow-hidden rounded-xl border border-gray-100">
                 <table className="w-full text-left text-xs">
@@ -339,6 +350,10 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
                       const oldVal = current.oldData?.[key];
                       const newVal = current.newData?.[key];
                       const isChanged = String(oldVal ?? "") !== String(newVal ?? "");
+                      const isOpenableUrl =
+                        key === "fileUrl" &&
+                        typeof newVal === "string" &&
+                        (newVal.startsWith("/uploads/") || newVal.startsWith("http"));
 
                       return (
                         <tr key={key} className={cn("hover:bg-gray-50/50", isChanged && "bg-amber-50/20")}>
@@ -351,7 +366,17 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
                               : <span className="text-gray-300 italic">Boş</span>}
                           </td>
                           <td className="px-4 py-3 font-semibold text-emerald-700 bg-emerald-50/40">
-                            {newVal !== undefined && newVal !== null && String(newVal).trim() !== ""
+                            {isOpenableUrl ? (
+                              <a
+                                href={String(newVal)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-blue-700 hover:underline font-bold"
+                              >
+                                <span>Belgeyi Yeni Sekmede Aç</span>
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            ) : newVal !== undefined && newVal !== null && String(newVal).trim() !== ""
                               ? formatApprovalValue(key, newVal)
                               : <span className="text-gray-400 italic">Silindi</span>}
                           </td>

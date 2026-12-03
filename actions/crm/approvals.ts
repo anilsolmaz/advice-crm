@@ -181,7 +181,12 @@ export async function commitApprovedChange(
 
     revalidatePath("/approvals");
     revalidatePath("/students");
+    revalidatePath("/wat/students");
     revalidatePath(`/students/${approval.studentId}`);
+    revalidatePath("/belgelerim");
+    revalidatePath("/bildirimler");
+    revalidatePath("/anasayfa");
+    revalidatePath("/programim");
     return { success: true };
   } catch (err: any) {
     console.error("Approval commit error:", err);
@@ -270,6 +275,12 @@ export async function rejectStudentChange(
 
     revalidatePath("/approvals");
     revalidatePath("/students");
+    revalidatePath("/wat/students");
+    revalidatePath(`/students/${approval.studentId}`);
+    revalidatePath("/belgelerim");
+    revalidatePath("/bildirimler");
+    revalidatePath("/anasayfa");
+    revalidatePath("/programim");
     return { success: true };
   } catch (err: any) {
     console.error("Revision request error:", err);

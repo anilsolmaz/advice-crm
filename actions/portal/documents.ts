@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireStudent } from "@/lib/auth/session";
 import { AGENCY_ONLY_DOC_TYPES } from "@/lib/portal/programConfig";
+import { DOCUMENT_TYPE_LABELS } from "@/types/crm";
 import type { DocumentType } from "@prisma/client";
 
 export type PortalDocumentActionState =
@@ -103,13 +104,15 @@ export async function registerUploadedDocument(
       },
     });
 
+    const typeLabel = DOCUMENT_TYPE_LABELS[type] || type;
+
     if (student.advisorId) {
       await tx.notification.create({
         data: {
           userId: student.advisorId,
           type: "DOCUMENT",
           title: `📄 ${user.fullName} Evrak Yükledi`,
-          message: `${type} (${fileName}) belgesi onayınızı bekliyor.`,
+          message: `${typeLabel} (${fileName}) belgesi onayınızı bekliyor.`,
           linkUrl: `/students/${student.id}`,
         },
       });
@@ -122,7 +125,7 @@ export async function registerUploadedDocument(
         actorName: user.fullName,
         actorRole: "STUDENT",
         actionType: "DOCUMENT_UPLOADED",
-        title: `Öğrenci Belge Yükledi: ${type}`,
+        title: `Öğrenci Belge Yükledi: ${typeLabel}`,
         description: `Dosya: ${fileName} (Danışman onayı bekleniyor)`,
       },
     });

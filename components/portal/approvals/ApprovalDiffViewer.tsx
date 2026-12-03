@@ -45,6 +45,10 @@ export function ApprovalDiffViewer({ approvals }: Props) {
           }),
         );
         const isSystemCv = newData.fileUrl === "SYSTEM_CV";
+        const uploadedFileUrl =
+          typeof newData.fileUrl === "string" && newData.fileUrl.startsWith("/uploads/")
+            ? newData.fileUrl
+            : null;
 
         return (
           <div
@@ -68,6 +72,17 @@ export function ApprovalDiffViewer({ approvals }: Props) {
                       <span>CV Önizle / PDF İndir</span>
                       <ExternalLink className="h-3 w-3" />
                     </Link>
+                  )}
+                  {uploadedFileUrl && (
+                    <a
+                      href={uploadedFileUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 hover:bg-blue-100 transition-colors"
+                    >
+                      <span>Yüklenen Belgeyi Görüntüle</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
                   )}
                 </div>
                 <div className="flex items-center gap-2 text-xs text-gray-400 mt-0.5">
@@ -143,7 +158,19 @@ export function ApprovalDiffViewer({ approvals }: Props) {
                               : "—"}
                           </td>
                           <td className="py-3 px-4 text-emerald-700 font-semibold bg-emerald-50/30">
-                            {newVal !== null && newVal !== undefined && String(newVal).trim() !== ""
+                            {key === "fileUrl" &&
+                            typeof newVal === "string" &&
+                            newVal.startsWith("/uploads/") ? (
+                              <a
+                                href={newVal}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-blue-700 hover:underline font-bold"
+                              >
+                                <span>Belgeyi Aç</span>
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            ) : newVal !== null && newVal !== undefined && String(newVal).trim() !== ""
                               ? formatApprovalValue(key, newVal)
                               : "—"}
                           </td>

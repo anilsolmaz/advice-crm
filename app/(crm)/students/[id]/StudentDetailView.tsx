@@ -2911,18 +2911,29 @@ export function StudentDetailView({
                             doc.type as keyof typeof DOCUMENT_TYPE_LABELS
                           ] || doc.type}
                         </p>
-                        <a
-                          href={
-                            doc.fileUrl === "SYSTEM_CV"
-                              ? `/students/${student.id}/cv`
-                              : doc.fileUrl
-                          }
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-[11px] font-semibold text-blue-600 hover:underline truncate max-w-[220px] block"
-                        >
-                          {doc.fileName} (Dosyayı Aç →)
-                        </a>
+                        <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                          <a
+                            href={
+                              doc.fileUrl === "SYSTEM_CV"
+                                ? `/students/${student.id}/cv`
+                                : doc.fileUrl
+                            }
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[11px] font-semibold text-blue-600 hover:underline truncate max-w-[220px]"
+                          >
+                            {doc.fileName} (Dosyayı Aç →)
+                          </a>
+                          {doc.fileUrl && doc.fileUrl !== "SYSTEM_CV" && (
+                            <a
+                              href={`${doc.fileUrl}${doc.fileUrl.includes("?") ? "&" : "?"}download=1`}
+                              download={doc.fileName}
+                              className="text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:underline"
+                            >
+                              İndir
+                            </a>
+                          )}
+                        </div>
                       </div>
                     </div>
                     <span
@@ -2949,11 +2960,19 @@ export function StudentDetailView({
                         type="button"
                         disabled={isPending}
                         onClick={() =>
-                          startTransition(() => {
-                            reviewStudentDocument(doc.id, "APPROVED");
+                          startTransition(async () => {
+                            const res = await reviewStudentDocument(
+                              doc.id,
+                              "APPROVED",
+                            );
+                            if (res.success) {
+                              router.refresh();
+                            } else {
+                              alert(res.error);
+                            }
                           })
                         }
-                        className="rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                        className="rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
                       >
                         ✓ Onayla
                       </button>
@@ -2968,16 +2987,21 @@ export function StudentDetailView({
                             "Belge okunaklı değil, lütfen yeniden yükleyin.",
                           );
                           if (reason) {
-                            startTransition(() => {
-                              reviewStudentDocument(
+                            startTransition(async () => {
+                              const res = await reviewStudentDocument(
                                 doc.id,
                                 "REVISION_REQUESTED",
                                 reason,
                               );
+                              if (res.success) {
+                                router.refresh();
+                              } else {
+                                alert(res.error);
+                              }
                             });
                           }
                         }}
-                        className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100"
+                        className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
                       >
                         ✕ Revize İste
                       </button>
