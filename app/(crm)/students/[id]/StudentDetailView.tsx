@@ -335,8 +335,13 @@ export function StudentDetailView({
   }
 
   function handleAdvanceWat(step: number) {
-    startTransition(() => {
-      advanceWatStep(student.id, step);
+    startTransition(async () => {
+      const res = await advanceWatStep(student.id, step);
+      if (!res.success && res.error) {
+        alert(res.error);
+      } else {
+        router.refresh();
+      }
     });
   }
 
@@ -1208,7 +1213,7 @@ export function StudentDetailView({
 
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => handleAdvanceWat(4)}
+                    onClick={() => handleAdvanceWat(5)}
                     disabled={isPending}
                     className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
                   >
@@ -1235,19 +1240,27 @@ export function StudentDetailView({
                         Boolean(watDetail?.employerName) ||
                         jobAssignments.some((a: any) => a.status === "ACCEPTED");
                       const autoStage =
-                        watDetail?.usArrivalDate
-                          ? "8. Amerika'ya Gidiş / Seyahat"
+                        watDetail?.programCompleted || watDetail?.currentStage === "PROGRAM_COMPLETED"
+                          ? "8. Program Sonu / Dönüş Tamamlandı"
+                          : watDetail?.orientationCompleted || watDetail?.usArrivalDate
+                          ? "7. Uçuş / Oryantasyon"
+                          : watDetail?.visaStatus === "VISA_DENIED"
+                          ? "6. Vize Reddedildi — Tekrar / İade Değerlendirmesi"
+                          : watDetail?.visaStatus === "ADMIN_PROCESSING"
+                          ? "6. Vize İdari İşlem (221g)"
                           : watDetail?.visaApproved || watDetail?.visaStatus === "VISA_APPROVED"
-                          ? "6. Vize Onaylandı → Seyahat Hazırlığı"
+                          ? "6. Vize Onaylandı → Uçuş / Oryantasyon"
                           : watDetail?.visaInterviewDate
-                          ? "5. Vize Randevusu Alındı"
-                          : watDetail?.sponsorDsNumber
-                          ? "4. DS-2019 Geldi → Vize Aşaması"
+                          ? "6. Vize Randevusu Alındı"
+                          : watDetail?.sponsorDsNumber || watDetail?.sevisId
+                          ? "5. SEVIS & DS-2019 Hazır → Vize Süreci"
                           : hasAcceptedJob
-                          ? "3. İş Yerleşimi Tamam → Vize / DS-2019 Aşaması"
-                          : jobAssignments.length > 0
-                          ? "2. İş Seçimi (Teklif Gönderildi)"
-                          : "1. Ön Kayıt & Profil Tamamlama";
+                          ? "4. İş Yerleştirme Tamam → SEVIS & DS-2019"
+                          : watDetail?.sponsorInterviewPassed || jobAssignments.length > 0
+                          ? "3. Sponsor Mülakatı / İş Seçimi"
+                          : watDetail?.currentStage === "DOCUMENT_COLLECTION"
+                          ? "2. Evrak Toplama"
+                          : "1. Ön Kayıt & Sözleşme";
                       return (
                         <p className="mt-1.5 text-sm font-extrabold text-[#0f172a]">
                           {autoStage}

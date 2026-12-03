@@ -102,9 +102,39 @@ export const PROGRAM_REQUIRED_DOCS: Record<Program, RequiredDocConfig[]> = {
   ],
 };
 
+export function normalizeWatStageIndex(stage?: string | null): number {
+  switch (stage) {
+    case "DOCUMENT_COLLECTION":
+      return 1;
+    case "SPONSOR_INTERVIEW":
+    case "JOB_SELECTION":
+      return 2;
+    case "JOB_PLACEMENT":
+    case "PAYMENT_COMPLETED":
+      return 3;
+    case "SEVIS_DS2019":
+      return 4;
+    case "VISA_PROCESS":
+    case "VISA_APPOINTMENT":
+    case "VISA_APPROVED":
+    case "VISA_DENIED":
+    case "ADMIN_PROCESSING":
+      return 5;
+    case "ORIENTATION_FLIGHT":
+    case "ORIENTATION":
+    case "DEPARTURE":
+      return 6;
+    case "PROGRAM_COMPLETED":
+      return 7;
+    case "PRE_REGISTRATION":
+    default:
+      return 0;
+  }
+}
+
 /**
  * Dynamically calculates the student's progress steps based on their program AND real DB state
- * (documents uploaded/approved, job offers accepted, installments paid, DS-160/visa status).
+ * (documents uploaded/approved, sponsor interview, job offers accepted, DS-2019/SEVIS, visa, orientation, completion).
  */
 export function buildProgramSteps(student: any): ProgramStepItem[] {
   const program: Program = student.program;
@@ -122,84 +152,93 @@ export function buildProgramSteps(student: any): ProgramStepItem[] {
 
   if (program === "WORK_AND_TRAVEL") {
     const wat = student.watDetail;
-    const stageOrder = [
-      "PRE_REGISTRATION",
-      "JOB_SELECTION",
-      "JOB_PLACEMENT",
-      "PAYMENT_COMPLETED",
-      "VISA_APPOINTMENT",
-      "VISA_APPROVED",
-      "ORIENTATION",
-      "DEPARTURE",
-    ];
-    const manualIdx = Math.max(
-      0,
-      stageOrder.indexOf(wat?.currentStage || "PRE_REGISTRATION"),
-    );
+    const manualIdx = normalizeWatStageIndex(wat?.currentStage);
 
-    const hasContract = docTypes.has("CONTRACT") || manualIdx >= 1;
-    const hasJobAssigned =
-      (student.watJobAssignments || []).length > 0 ||
-      Boolean(wat?.jobTitle) ||
+    const hasContract =
+      docTypes.has("CONTRACT") ||
+      (student.contracts || []).some((c: any) => c.status === "SIGNED") ||
+      manualIdx >= 1;
+    const hasCoreDocs =
+      (approvedDocTypes.has("PASSPORT") &&
+        approvedDocTypes.has("STUDENT_CERTIFICATE")) ||
       manualIdx >= 2;
+    const hasSponsorInterview =
+      Boolean(wat?.sponsorInterviewPassed) ||
+      Boolean(wat?.sponsorName) ||
+      (student.watJobAssignments || []).length > 0 ||
+      manualIdx >= 3;
     const hasJobPlaced =
       (student.watJobAssignments || []).some(
         (a: any) => a.status === "ACCEPTED",
       ) ||
       Boolean(wat?.employerName && wat?.jobTitle) ||
       docTypes.has("JOB_OFFER") ||
-      manualIdx >= 3;
-    const isPaymentDone = hasPaidAll || manualIdx >= 4;
+      manualIdx >= 4;
+    const hasDs2019 =
+      Boolean(wat?.sponsorDsNumber || wat?.sevisId) ||
+      docTypes.has("DS_2019") ||
+      manualIdx >= 5;
+
     const isVisaDenied = wat?.visaStatus === "VISA_DENIED";
     const isAdminProcessing = wat?.visaStatus === "ADMIN_PROCESSING";
-    const hasVisaAppt =
-      wat?.ds160Status === "COMPLETED" ||
-      wat?.ds160Status === "SUBMITTED" ||
-      Boolean(wat?.visaInterviewDate) ||
-      manualIdx >= 5;
     const isVisaApproved =
-      !isVisaDenied && !isAdminProcessing && (Boolean(wat?.visaApproved) || manualIdx >= 6);
-    const isOrientationDone =
-      !isVisaDenied && (Boolean(wat?.orientationCompleted) || manualIdx >= 7);
-    const isDeparted = !isVisaDenied && wat?.currentStage === "DEPARTURE";
+      !isVisaDenied &&
+      !isAdminProcessing &&
+      (Boolean(wat?.visaApproved) || manualIdx >= 6);
+    const isOrientationFlightDone =
+      !isVisaDenied &&
+      (Boolean(wat?.orientationCompleted) ||
+        Boolean(wat?.usArrivalDate) ||
+        manualIdx >= 7);
+    const isProgramCompleted =
+      !isVisaDenied &&
+      (Boolean(wat?.programCompleted) ||
+        (wat?.usDepartureDate
+          ? new Date(wat.usDepartureDate) < new Date()
+          : false) ||
+        wat?.currentStage === "PROGRAM_COMPLETED");
 
     const completionFlags = [
       hasContract,
-      hasJobAssigned,
+      hasCoreDocs,
+      hasSponsorInterview,
       hasJobPlaced,
-      isPaymentDone,
-      hasVisaAppt,
+      hasDs2019,
       isVisaApproved,
-      isOrientationDone,
-      isDeparted,
+      isOrientationFlightDone,
+      isProgramCompleted,
     ];
 
     // Current step is the first incomplete step (or last step if all complete)
     let currentIdx = completionFlags.findIndex((c) => !c);
     if (currentIdx === -1) currentIdx = 7;
-    if (!isVisaDenied && !isAdminProcessing && manualIdx > currentIdx) currentIdx = manualIdx;
+    if (!isVisaDenied && !isAdminProcessing && manualIdx > currentIdx) {
+      currentIdx = manualIdx;
+    }
     if (isVisaDenied || isAdminProcessing) currentIdx = 5;
 
     const labels = [
-      { label: "Ön Kayıt", desc: "Sözleşme ve ön kayıt tamamlandı" },
-      { label: "İş Seçimi", desc: "İş havuzu ve teklif inceleme" },
-      { label: "İş Yerleşimi", desc: "İş teklifi onayı ve DS-2019 süreci" },
-      { label: "Ücret Tamamlandı", desc: "Program ödemesi kapandı" },
-      { label: "Vize Randevusu", desc: "DS-160 formu ve vize randevusu" },
+      { label: "Ön Kayıt & Sözleşme", desc: "Sözleşme ve ön kayıt tamamlandı" },
+      { label: "Evrak Toplama", desc: "Pasaport ve öğrenci belgesi onayı" },
+      { label: "Sponsor Mülakatı", desc: "İngilizce seviye & sponsor değerlendirmesi" },
+      { label: "İş Yerleştirme", desc: "İş teklifi onayı (Job Offer)" },
+      { label: "SEVIS & DS-2019", desc: "SEVIS kaydı ve DS-2019 çalışma izni" },
       {
         label: isVisaDenied
           ? "Vize Reddedildi"
           : isAdminProcessing
           ? "İdari İşlem (221g)"
-          : "Vize Onayı",
+          : "Vize Randevusu & Sonuç",
         desc: isVisaDenied
           ? "Vize reddedildi — yeni randevu veya iade için danışmanınızla görüşün"
           : isAdminProcessing
           ? "Konsolosluk ek inceleme (221g) süreci devam ediyor"
-          : "J-1 vizesi onaylandı",
+          : wat?.visaInterviewDate
+          ? "Mülakat tarihi belirlendi — J-1 vize sonucu"
+          : "DS-160 formu ve konsolosluk randevusu",
       },
-      { label: "Oryantasyon", desc: "Uçuş öncesi bilgilendirme" },
-      { label: "Amerika'ya Gidiş", desc: "Uçuş ve programa başlangıç" },
+      { label: "Uçuş / Oryantasyon", desc: "Oryantasyon ve ABD'ye varış hazırlığı" },
+      { label: "Program Sonu", desc: "ABD dönüşü ve program kapanışı" },
     ];
 
     return labels.map((item, idx) => ({

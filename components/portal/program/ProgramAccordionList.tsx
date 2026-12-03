@@ -17,10 +17,11 @@ import {
   History,
   UserCheck,
   MapPin,
+  FileText,
+  FileCheck,
+  ArrowRight,
 } from "lucide-react";
 import { ProgramStepperWizard, type ProgramStepItem } from "@/components/portal/dashboard/ProgramStepperWizard";
-import { InteractiveDocumentGrid } from "@/components/portal/documents/InteractiveDocumentGrid";
-import { Ds160FormSection } from "@/components/portal/dashboard/Ds160FormSection";
 import type { RequiredDocConfig } from "@/lib/portal/programConfig";
 import { formatAcademicAppStatus } from "@/types/crm";
 
@@ -37,6 +38,12 @@ export interface SerializedEnrollmentItem {
     phone: string | null;
   } | null;
   steps: ProgramStepItem[];
+  paymentSummary?: {
+    paidCount: number;
+    totalCount: number;
+    isFullyPaid: boolean;
+    remainingLabel?: string;
+  };
   currentStepLabel: string;
   requiredDocs: RequiredDocConfig[];
   documents: {
@@ -235,15 +242,37 @@ export function ProgramAccordionList({ enrollments }: Props) {
                 <ProgramStepperWizard
                   program={enrollment.program as any}
                   steps={enrollment.steps}
+                  termYear={enrollment.termYear}
+                  paymentSummary={enrollment.paymentSummary}
                 />
 
-                {/* 2. Interactive Document Grid (Specific to this program enrollment) */}
-                <InteractiveDocumentGrid
-                  studentId={enrollment.id}
-                  programLabel={`${enrollment.programLabel} ${enrollment.termYear}`}
-                  requiredDocs={enrollment.requiredDocs}
-                  uploadedDocs={enrollment.documents}
-                />
+                {/* 2. Compact Required Documents Status Card (Single canonical upload on Anasayfa) */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">
+                        Zorunlu Evrak Durumu ({enrollment.programLabel} {enrollment.termYear})
+                      </h3>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        <span className="font-semibold text-emerald-700">{approvedCount} Onaylı</span>
+                        {pendingCount > 0 && (
+                          <span className="font-semibold text-amber-700"> · {pendingCount} İncelemede</span>
+                        )}
+                        <span className="text-slate-400"> / {totalRequired} Toplam Evrak</span>
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    href="/anasayfa#evraklarim"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#0f172a] px-4 py-2 text-xs font-bold text-white hover:bg-[#1e3a8a] transition-colors"
+                  >
+                    <span>Evrakları Yükle / Yönet</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
 
                 {/* 3. Program-Specific Details & History */}
                 {enrollment.program === "WORK_AND_TRAVEL" && (
@@ -452,15 +481,54 @@ export function ProgramAccordionList({ enrollments }: Props) {
                       )}
                     </div>
 
-                    {/* DS-160 Worksheet */}
+                    {/* Compact DS-160 Status Card (Full form lives on /ds160) */}
                     {enrollment.watDetail && (
-                      <Ds160FormSection
-                        studentId={enrollment.id}
-                        initialStatus={enrollment.watDetail.ds160Status}
-                        initialConfirmationNo={enrollment.watDetail.ds160ConfirmationNo}
-                        initialSevisId={enrollment.watDetail.sevisId}
-                        initialData={enrollment.watDetail.ds160Data}
-                      />
+                      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-start gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+                            <FileCheck className="h-5 w-5" />
+                          </div>
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="text-sm font-bold text-slate-900">
+                                ABD Vizesi DS-160 Formu
+                              </h3>
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                  enrollment.watDetail.ds160Status === "APPROVED" ||
+                                  enrollment.watDetail.ds160Status === "COMPLETED" ||
+                                  enrollment.watDetail.ds160Status === "SUBMITTED"
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : enrollment.watDetail.ds160Status === "DRAFT"
+                                    ? "bg-amber-50 text-amber-800"
+                                    : "bg-slate-100 text-slate-600"
+                                }`}
+                              >
+                                {enrollment.watDetail.ds160Status === "APPROVED"
+                                  ? "Onaylandı"
+                                  : enrollment.watDetail.ds160Status === "COMPLETED" ||
+                                    enrollment.watDetail.ds160Status === "SUBMITTED"
+                                  ? "Danışmana İletildi"
+                                  : enrollment.watDetail.ds160Status === "DRAFT"
+                                  ? "Taslak Kaydedildi"
+                                  : "Henüz Başlanmadı"}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-600 mt-0.5">
+                              {enrollment.watDetail.ds160ConfirmationNo
+                                ? `Onay / Barkod No: ${enrollment.watDetail.ds160ConfirmationNo}`
+                                : "Vize randevusu öncesi DS-160 bilgilerinizi tek ekrandan tamamlayın."}
+                            </p>
+                          </div>
+                        </div>
+                        <Link
+                          href="/ds160"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-700 transition-colors"
+                        >
+                          <span>DS-160 Formuna Git</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
                     )}
                   </div>
                 )}

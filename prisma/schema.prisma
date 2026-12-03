@@ -424,6 +424,9 @@ model WatDetail {
   currentStage            String    @default("PRE_REGISTRATION")
   orientationCompleted    Boolean   @default(false)
   orientationDate         DateTime?
+  sponsorInterviewPassed  Boolean   @default(false)
+  sponsorInterviewDate    DateTime?
+  programCompleted        Boolean   @default(false)
   ds160Status             String    @default("NOT_STARTED")
   ds160ConfirmationNo     String?
   ds160Data               Json?

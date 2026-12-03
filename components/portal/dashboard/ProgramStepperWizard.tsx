@@ -16,24 +16,53 @@ export interface ProgramStepItem {
 interface Props {
   program: Program;
   steps: ProgramStepItem[];
+  termYear?: number;
+  paymentSummary?: {
+    paidCount: number;
+    totalCount: number;
+    isFullyPaid: boolean;
+    remainingLabel?: string;
+  };
 }
 
-export function ProgramStepperWizard({ program, steps }: Props) {
+export function ProgramStepperWizard({ program, steps, termYear, paymentSummary }: Props) {
   return (
     <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 pb-4 border-b border-gray-100 gap-2">
         <h2 className="text-lg font-bold text-gray-900">Program İlerleme Durumu</h2>
-        <span className="inline-flex items-center self-start sm:self-auto rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-          {program === "WORK_AND_TRAVEL"
-            ? "Work & Travel 2026"
-            : program === "ACADEMY"
-            ? "Akademi / Üniversite"
-            : program === "LANGUAGE_SCHOOL"
-            ? "Dil Okulu"
-            : program === "SUMMER_CAMP"
-            ? "Yaz Okulu"
-            : "Vize Danışmanlığı"}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {paymentSummary && paymentSummary.totalCount > 0 && (
+            <span
+              className={cn(
+                "inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold border",
+                paymentSummary.isFullyPaid
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : "bg-amber-50 text-amber-800 border-amber-200",
+              )}
+            >
+              {paymentSummary.isFullyPaid
+                ? "Ödeme Tamamlandı"
+                : `Ödeme: ${paymentSummary.paidCount}/${paymentSummary.totalCount} Taksit${
+                    paymentSummary.remainingLabel
+                      ? ` · Kalan ${paymentSummary.remainingLabel}`
+                      : ""
+                  }`}
+            </span>
+          )}
+          <span className="inline-flex items-center self-start sm:self-auto rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+            {program === "WORK_AND_TRAVEL"
+              ? termYear
+                ? `Work & Travel ${termYear}`
+                : "Work & Travel"
+              : program === "ACADEMY"
+              ? "Akademi / Üniversite"
+              : program === "LANGUAGE_SCHOOL"
+              ? "Dil Okulu"
+              : program === "SUMMER_CAMP"
+              ? "Yaz Okulu"
+              : "Vize Danışmanlığı"}
+          </span>
+        </div>
       </div>
 
       {/* Stepper container */}

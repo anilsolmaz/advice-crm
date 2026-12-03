@@ -103,13 +103,13 @@ export async function advanceWatStep(
 
   const stageMap: Record<number, string> = {
     1: "PRE_REGISTRATION",
-    2: "JOB_SELECTION",
-    3: "JOB_PLACEMENT",
-    4: "PAYMENT_COMPLETED",
-    5: "VISA_APPOINTMENT",
-    6: "VISA_APPROVED",
-    7: "ORIENTATION",
-    8: "DEPARTURE",
+    2: "DOCUMENT_COLLECTION",
+    3: "SPONSOR_INTERVIEW",
+    4: "JOB_PLACEMENT",
+    5: "SEVIS_DS2019",
+    6: "VISA_PROCESS",
+    7: "ORIENTATION_FLIGHT",
+    8: "PROGRAM_COMPLETED",
   };
 
   const nextStage = stageMap[stepNumber];
@@ -134,16 +134,20 @@ export async function advanceWatStep(
     if (missing.length > 0) {
       return {
         success: false,
-        error: `Vize ve sonraki aşamalara geçmeden önce şu zorunlu belgeler onaylanmalıdır: ${missing.join(", ")}`,
+        error: `SEVIS/DS-2019 ve sonraki aşamalara geçmeden önce şu zorunlu belgeler onaylanmalıdır: ${missing.join(", ")}`,
       };
     }
   }
 
   const extraUpdate: Prisma.WatDetailUpdateInput =
-    stepNumber === 6
+    stepNumber === 3
+      ? { sponsorInterviewPassed: true, sponsorInterviewDate: new Date() }
+      : stepNumber === 6
       ? { visaApproved: true, visaStatus: "VISA_APPROVED" }
       : stepNumber === 7
       ? { orientationCompleted: true, orientationDate: new Date() }
+      : stepNumber === 8
+      ? { programCompleted: true }
       : {};
 
   await prisma.watDetail.upsert({
@@ -155,8 +159,14 @@ export async function advanceWatStep(
     create: {
       studentId,
       currentStage: nextStage,
+      ...(stepNumber === 3
+        ? { sponsorInterviewPassed: true, sponsorInterviewDate: new Date() }
+        : {}),
       ...(stepNumber === 6 ? { visaApproved: true, visaStatus: "VISA_APPROVED" } : {}),
-      ...(stepNumber === 7 ? { orientationCompleted: true, orientationDate: new Date() } : {}),
+      ...(stepNumber === 7
+        ? { orientationCompleted: true, orientationDate: new Date() }
+        : {}),
+      ...(stepNumber === 8 ? { programCompleted: true } : {}),
     },
   });
 
@@ -167,14 +177,14 @@ export async function advanceWatStep(
 
   if (student?.user) {
     const stepLabels: Record<number, string> = {
-      1: "Ön Kayıt",
-      2: "İş Seçimi",
-      3: "İş Yerleşimi & DS-2019",
-      4: "Ücret Tamamlandı",
-      5: "Vize Randevusu",
-      6: "Vize Onaylandı",
-      7: "Oryantasyon",
-      8: "Amerika'ya Gidiş",
+      1: "Ön Kayıt & Sözleşme",
+      2: "Evrak Toplama",
+      3: "Sponsor Mülakatı",
+      4: "İş Yerleştirme",
+      5: "SEVIS & DS-2019",
+      6: "Vize Randevusu & Sonuç",
+      7: "Uçuş / Oryantasyon",
+      8: "Program Sonu",
     };
 
     const { triggerStepperStatusNotification } = await import(

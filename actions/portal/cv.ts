@@ -157,6 +157,28 @@ export async function saveStudentCvForm(
     ? new Date(payload.availableUntil)
     : null;
 
+  const existingProfile = student.profile;
+  const nextGender = upper(payload.gender) || existingProfile?.gender || null;
+  const nextNationality =
+    upper(payload.nationality) || existingProfile?.nationality || "TURKISH";
+  const nextPlaceOfBirth =
+    upper(payload.placeOfBirth) || existingProfile?.placeOfBirth || "";
+  const nextCity = upper(payload.city) || existingProfile?.city || null;
+  const nextCountry =
+    upper(payload.country) || existingProfile?.country || "TURKEY";
+  const nextDistrict =
+    upper(payload.district) || existingProfile?.district || null;
+  const nextPostalCode =
+    upper(payload.postalCode) || existingProfile?.postalCode || null;
+  const nextAddressLine1 =
+    upper(payload.addressLine1) || existingProfile?.addressLine1 || null;
+  const nextUniversityName =
+    upper(payload.universityName) || existingProfile?.universityName || null;
+  const nextFieldOfStudy =
+    upper(payload.fieldOfStudy) || existingProfile?.fieldOfStudy || null;
+  const nextUniversityGpa =
+    parsedGpa !== null ? parsedGpa : existingProfile?.universityGpa ?? null;
+
   await prisma.$transaction(async (tx) => {
     await tx.user.update({
       where: { id: student.userId },
@@ -169,36 +191,36 @@ export async function saveStudentCvForm(
     await tx.studentProfile.upsert({
       where: { studentId: student.id },
       update: {
-        gender: upper(payload.gender) || null,
+        gender: nextGender,
         dateOfBirth: parsedDob,
-        nationality: upper(payload.nationality) || "TURKISH",
-        placeOfBirth: upper(payload.placeOfBirth),
-        city: upper(payload.city) || null,
-        country: upper(payload.country) || "TURKEY",
-        district: upper(payload.district) || null,
-        postalCode: upper(payload.postalCode) || null,
-        addressLine1: upper(payload.addressLine1) || null,
-        universityName: upper(payload.universityName) || null,
-        fieldOfStudy: upper(payload.fieldOfStudy) || null,
-        universityGpa: parsedGpa,
+        nationality: nextNationality,
+        placeOfBirth: nextPlaceOfBirth,
+        city: nextCity,
+        country: nextCountry,
+        district: nextDistrict,
+        postalCode: nextPostalCode,
+        addressLine1: nextAddressLine1,
+        universityName: nextUniversityName,
+        fieldOfStudy: nextFieldOfStudy,
+        universityGpa: nextUniversityGpa,
         workExperience: cleanExperiences as any,
         preferences: updatedPrefs as any,
       },
       create: {
         studentId: student.id,
-        nationalId: student.profile?.nationalId || "",
+        nationalId: existingProfile?.nationalId || "",
         dateOfBirth: parsedDob,
-        placeOfBirth: upper(payload.placeOfBirth),
-        nationality: upper(payload.nationality) || "TURKISH",
-        gender: upper(payload.gender) || null,
-        city: upper(payload.city) || null,
-        country: upper(payload.country) || "TURKEY",
-        district: upper(payload.district) || null,
-        postalCode: upper(payload.postalCode) || null,
-        addressLine1: upper(payload.addressLine1) || null,
-        universityName: upper(payload.universityName) || null,
-        fieldOfStudy: upper(payload.fieldOfStudy) || null,
-        universityGpa: parsedGpa,
+        placeOfBirth: nextPlaceOfBirth,
+        nationality: nextNationality,
+        gender: nextGender,
+        city: nextCity,
+        country: nextCountry,
+        district: nextDistrict,
+        postalCode: nextPostalCode,
+        addressLine1: nextAddressLine1,
+        universityName: nextUniversityName,
+        fieldOfStudy: nextFieldOfStudy,
+        universityGpa: nextUniversityGpa,
         workExperience: cleanExperiences as any,
         preferences: updatedPrefs as any,
       },

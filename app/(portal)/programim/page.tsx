@@ -3,6 +3,7 @@ import { requireStudent } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { PROGRAM_LABELS } from "@/types/crm";
 import { formatDateShort } from "@/lib/utils/date";
+import { formatCurrency } from "@/lib/utils/currency";
 import { PROGRAM_REQUIRED_DOCS, buildProgramSteps } from "@/lib/portal/programConfig";
 import {
   ProgramAccordionList,
@@ -28,6 +29,10 @@ export default async function StudentProgramPage() {
       visaDetail: true,
       documents: {
         orderBy: { createdAt: "desc" },
+      },
+      contracts: {
+        orderBy: { createdAt: "desc" },
+        take: 3,
       },
       payments: {
         include: { installments: true },
@@ -67,6 +72,20 @@ export default async function StudentProgramPage() {
         PROGRAM_REQUIRED_DOCS.WORK_AND_TRAVEL;
       const programLabel =
         PROGRAM_LABELS[enrollment.program] || enrollment.program;
+      const enrollmentInsts = enrollment.payments.flatMap((p) => p.installments);
+      const paidInstCount = enrollmentInsts.filter((i) => i.isPaid).length;
+      const unpaidInsts = enrollmentInsts.filter((i) => !i.isPaid);
+      const remByCurrency: Record<string, number> = {};
+      for (const inst of unpaidInsts) {
+        const cur = String(inst.currency || "USD");
+        remByCurrency[cur] = (remByCurrency[cur] || 0) + Number(inst.amount);
+      }
+      const remainingLabel =
+        unpaidInsts.length > 0
+          ? Object.entries(remByCurrency)
+              .map(([cur, amt]) => formatCurrency(amt.toString(), cur as any))
+              .join(" + ")
+          : undefined;
 
       return {
         id: enrollment.id,
@@ -85,6 +104,13 @@ export default async function StudentProgramPage() {
             }
           : null,
         steps,
+        paymentSummary: {
+          paidCount: paidInstCount,
+          totalCount: enrollmentInsts.length,
+          isFullyPaid:
+            enrollmentInsts.length > 0 && paidInstCount === enrollmentInsts.length,
+          remainingLabel,
+        },
         currentStepLabel: currentStep
           ? `${currentStep.id}. ${currentStep.label}`
           : "Başlangıç",

@@ -1,9 +1,11 @@
 // app/(portal)/belgelerim/page.tsx
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { requireStudent } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
-import { DocumentUploadBox } from "@/components/portal/documents/DocumentUploadBox";
-import { DocumentChecklist } from "@/components/portal/documents/DocumentChecklist";
-import type { CRMDocument } from "@/types/crm";
+import { InteractiveDocumentGrid } from "@/components/portal/documents/InteractiveDocumentGrid";
+import { PROGRAM_REQUIRED_DOCS } from "@/lib/portal/programConfig";
+import { PROGRAM_LABELS } from "@/types/crm";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +14,7 @@ export default async function StudentDocumentsPage() {
 
   const enrollments = await prisma.student.findMany({
     where: { userId: authUser.id },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ isActive: "desc" }, { termYear: "desc" }, { createdAt: "desc" }],
     include: {
       documents: {
         orderBy: { createdAt: "desc" },
@@ -20,9 +22,7 @@ export default async function StudentDocumentsPage() {
     },
   });
 
-  const student = enrollments[0];
-
-  if (!student) {
+  if (enrollments.length === 0) {
     return (
       <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center text-red-700">
         Öğrenci kaydınız bulunamadı.
@@ -30,40 +30,46 @@ export default async function StudentDocumentsPage() {
     );
   }
 
-  const allDocs = enrollments.flatMap((e) => e.documents);
-  const documents: CRMDocument[] = allDocs.map((d) => ({
-    id: d.id,
-    studentId: d.studentId,
-    type: d.type,
-    fileName: d.fileName,
-    fileUrl: d.fileUrl,
-    fileSizeBytes: d.fileSizeBytes,
-    mimeType: d.mimeType,
-    verificationStatus: d.verificationStatus,
-    rejectionReason: d.rejectionReason,
-    uploadedByStudent: d.uploadedByStudent,
-    expiryDate: d.expiryDate,
-    notes: d.notes,
-    createdAt: d.createdAt,
-    updatedAt: d.updatedAt,
-  }));
-
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-gray-900">Belgelerim</h1>
-        <p className="text-xs text-gray-500 mt-1">
-          Programınız için gerekli evrakları buradan yükleyebilir ve onay durumlarını anlık izleyebilirsiniz.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-gray-900">Belgelerim</h1>
+          <p className="text-xs text-gray-500 mt-1">
+            Programınız için gerekli evrakları buradan veya Anasayfa üzerinden tek tıkla yükleyip onay durumlarını takip edebilirsiniz.
+          </p>
+        </div>
+        <Link
+          href="/anasayfa#evraklarim"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Anasayfaya Dön
+        </Link>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-1">
-          <DocumentUploadBox studentId={student.id} />
-        </div>
-        <div className="lg:col-span-2">
-          <DocumentChecklist documents={documents} />
-        </div>
+      <div className="space-y-6">
+        {enrollments.map((enrollment) => {
+          const requiredDocs =
+            PROGRAM_REQUIRED_DOCS[enrollment.program] ||
+            PROGRAM_REQUIRED_DOCS.WORK_AND_TRAVEL;
+          return (
+            <InteractiveDocumentGrid
+              key={enrollment.id}
+              studentId={enrollment.id}
+              programLabel={`${PROGRAM_LABELS[enrollment.program] || enrollment.program} ${enrollment.termYear}`}
+              requiredDocs={requiredDocs}
+              uploadedDocs={enrollment.documents.map((d) => ({
+                id: d.id,
+                type: d.type,
+                fileName: d.fileName,
+                fileUrl: d.fileUrl,
+                verificationStatus: d.verificationStatus as any,
+                rejectionReason: d.rejectionReason,
+              }))}
+            />
+          );
+        })}
       </div>
     </div>
   );

@@ -194,6 +194,12 @@ export type CRMWatDetail = {
   insurancePolicyNo: string | null;
   insuranceProvider: string | null;
   insuranceExpiry: Date | null;
+  currentStage?: string;
+  orientationCompleted?: boolean;
+  orientationDate?: Date | null;
+  sponsorInterviewPassed?: boolean;
+  sponsorInterviewDate?: Date | null;
+  programCompleted?: boolean;
   notes: string | null;
   updatedAt: Date;
 };

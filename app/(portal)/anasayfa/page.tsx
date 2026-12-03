@@ -44,6 +44,10 @@ export default async function StudentDashboardPage() {
       documents: {
         orderBy: { createdAt: "desc" },
       },
+      contracts: {
+        orderBy: { createdAt: "desc" },
+        take: 3,
+      },
       payments: {
         include: {
           installments: {
@@ -91,10 +95,12 @@ export default async function StudentDashboardPage() {
   let approvedDocCount = 0;
   let pendingDocCount = 0;
   let missingDocCount = 0;
+  const missingDocLabels: string[] = [];
   for (const req of studentRequiredDocs) {
     const found = docByType.get(req.type);
     if (!found || found.verificationStatus === "REVISION_REQUESTED") {
       missingDocCount++;
+      missingDocLabels.push(req.label);
     } else if (found.verificationStatus === "PENDING") {
       pendingDocCount++;
     } else if (found.verificationStatus === "APPROVED") {
@@ -112,6 +118,7 @@ export default async function StudentDashboardPage() {
       })),
     ),
   );
+  const paidInstallmentCount = allInstallments.filter((i) => i.isPaid).length;
   const unpaidInstallments = allInstallments
     .filter((i) => !i.isPaid)
     .sort(
@@ -119,12 +126,82 @@ export default async function StudentDashboardPage() {
     );
   const nextInstallment = unpaidInstallments[0] || null;
 
+  const remainingByCurrency: Record<string, number> = {};
+  for (const inst of unpaidInstallments) {
+    const cur = String(inst.currency || "USD");
+    remainingByCurrency[cur] = (remainingByCurrency[cur] || 0) + Number(inst.amount);
+  }
+  const totalRemainingDisplay =
+    unpaidInstallments.length === 0
+      ? "Borç Yok"
+      : Object.entries(remainingByCurrency)
+          .map(([cur, amt]) => formatCurrency(amt.toString(), cur as any))
+          .join(" + ");
+
   // Pending job offers waiting for student decision
   const pendingJobOffers = enrollments.flatMap((e) =>
     e.watJobAssignments.filter(
       (a) => a.status !== "ACCEPTED" && a.status !== "DECLINED",
     ),
   );
+
+  // Single "Next Step" hero action calculation (First-5-Seconds clarity)
+  const primarySteps = buildProgramSteps(primaryStudent);
+  const primaryCurrentStep =
+    primarySteps.find((s) => s.isCurrent) || primarySteps[primarySteps.length - 1];
+  const needsDs160 =
+    primaryStudent.program === "WORK_AND_TRAVEL" &&
+    (!primaryStudent.watDetail?.ds160Status ||
+      primaryStudent.watDetail.ds160Status === "NOT_STARTED" ||
+      primaryStudent.watDetail.ds160Status === "DRAFT");
+  const isOverdueInstallment =
+    nextInstallment && new Date(nextInstallment.dueDate).getTime() < Date.now();
+
+  const heroAction =
+    pendingJobOffers.length > 0
+      ? {
+          badge: "İş Teklifi Bekliyor",
+          title: `Yeni İş Teklifinizi İnceleyin: ${pendingJobOffers[0].job.jobTitle}`,
+          desc: `${pendingJobOffers[0].job.location} — $${pendingJobOffers[0].job.hourlyWage.toString()}/saat · Teklifi onaylayarak yerleştirme adımınızı tamamlayın.`,
+          href: `/job-offer/${pendingJobOffers[0].shareToken}`,
+          cta: "Teklifi İncele & Yanıtla",
+          tone: "blue" as const,
+        }
+      : missingDocCount > 0
+      ? {
+          badge: `${missingDocCount} Eksik Evrak`,
+          title: `Sıradaki Evrakları Yükleyin: ${missingDocLabels.slice(0, 3).join(", ")}${missingDocLabels.length > 3 ? ` (+${missingDocLabels.length - 3})` : ""}`,
+          desc: "Zorunlu evraklarınız danışmanınız tarafından onaylandığında sonraki aşamaya geçebilirsiniz.",
+          href: "#evraklarim",
+          cta: "Evrak Yükle",
+          tone: "amber" as const,
+        }
+      : needsDs160
+      ? {
+          badge: "DS-160 Bilgi Formu",
+          title: "ABD Vizesi DS-160 Bilgi Formunu Tamamlayın",
+          desc: "Vize randevusu ve barkod işlemleri için DS-160 çalışma formunuzu danışmanınıza iletin.",
+          href: "/ds160",
+          cta: "DS-160 Formuna Git",
+          tone: "sky" as const,
+        }
+      : isOverdueInstallment && nextInstallment
+      ? {
+          badge: "Ödeme Hatırlatması",
+          title: `Vadesi Gelen Taksit: ${formatCurrency(nextInstallment.amount.toString(), nextInstallment.currency as any)}`,
+          desc: `Son ödeme tarihi ${formatDateShort(nextInstallment.dueDate)} · Toplam kalan bakiyeniz: ${totalRemainingDisplay}.`,
+          href: "/odemelerim",
+          cta: "Ödeme Detaylarını Gör",
+          tone: "rose" as const,
+        }
+      : {
+          badge: primaryCurrentStep ? `${primaryCurrentStep.id}. Aşama` : "Aktif Süreç",
+          title: primaryCurrentStep?.label || "Program Süreciniz İlerliyor",
+          desc: primaryCurrentStep?.description || "Tüm adımlarınızı Sürecim sayfasından inceleyebilirsiniz.",
+          href: "/programim",
+          cta: "Sürecimi Gör",
+          tone: "emerald" as const,
+        };
 
   // Latest activity logs across all enrollments
   const recentLogs = enrollments
@@ -137,6 +214,39 @@ export default async function StudentDashboardPage() {
 
   return (
     <div className="space-y-6">
+      {/* 0. First-5-Seconds "Your Next Step" Hero Strip */}
+      <div className="rounded-2xl border border-slate-200 bg-gradient-to-r from-[#0f172a] via-[#132347] to-[#1e3a8a] p-5 text-white shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-sky-200">
+                SIRADAKİ ADIMINIZ · {heroAction.badge}
+              </span>
+              {allInstallments.length > 0 && (
+                <span className="rounded-full bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
+                  {unpaidInstallments.length === 0
+                    ? "Ödemeler Tamamlandı"
+                    : `Kalan Borç: ${totalRemainingDisplay} (${paidInstallmentCount}/${allInstallments.length} Taksit)`}
+                </span>
+              )}
+            </div>
+            <h1 className="text-lg sm:text-xl font-extrabold tracking-tight">
+              {heroAction.title}
+            </h1>
+            <p className="text-xs text-slate-200/90 max-w-2xl">
+              {heroAction.desc}
+            </p>
+          </div>
+          <Link
+            href={heroAction.href}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-[#0f172a] shadow-xs hover:bg-sky-50 transition-colors"
+          >
+            <span>{heroAction.cta}</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </div>
+
       {/* 1. Executive KPI Summary Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Enrolled Programs */}
@@ -185,33 +295,35 @@ export default async function StudentDashboardPage() {
           </div>
         </div>
 
-        {/* Card 3: Next Installment / Payment Summary */}
+        {/* Card 3: Total Remaining Debt & Next Installment */}
         <Link
           href="/odemelerim"
           className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-blue-300 transition-all"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500">
-              Ödeme & Taksit Durumu
+              Toplam Kalan Borç
             </span>
             <CreditCard className="h-4 w-4 text-emerald-600" />
           </div>
           {nextInstallment ? (
             <>
               <p className="text-lg font-bold text-slate-900 mt-2">
+                {totalRemainingDisplay}
+              </p>
+              <p className="text-xs text-amber-700 font-medium mt-1">
+                Sonraki Taksit:{" "}
                 {formatCurrency(
                   nextInstallment.amount.toString(),
                   nextInstallment.currency as any,
-                )}
-              </p>
-              <p className="text-xs text-amber-700 font-medium mt-1">
-                Sonraki Vade: {formatDateShort(nextInstallment.dueDate)}
+                )}{" "}
+                · {formatDateShort(nextInstallment.dueDate)}
               </p>
             </>
           ) : (
             <>
               <p className="text-base font-bold text-emerald-700 mt-2">
-                Bekleyen Vade Yok
+                Borç Yok · Tüm Taksitler Ödendi
               </p>
               <p className="text-xs text-slate-500 mt-1">
                 Ödeme planı ve dekontlar →
@@ -379,7 +491,7 @@ export default async function StudentDashboardPage() {
       {/* 3. Main Two-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 2 Columns: Interactive Required Document Grid */}
-        <div className="lg:col-span-2 space-y-6">
+        <div id="evraklarim" className="lg:col-span-2 space-y-6 scroll-mt-20">
           <InteractiveDocumentGrid
             studentId={primaryStudent.id}
             programLabel={`${PROGRAM_LABELS[primaryStudent.program]} ${primaryStudent.termYear}`}

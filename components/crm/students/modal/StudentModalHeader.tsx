@@ -9,28 +9,33 @@ import { ProgramBadge } from "@/components/crm/common/ProgramBadge";
 import { EmailComposeModal } from "@/components/crm/common/EmailComposeModal";
 import { GenderAvatar } from "@/components/crm/common/GenderAvatar";
 import { advanceWatStep } from "@/actions/crm/students";
+import { normalizeWatStageIndex } from "@/lib/portal/programConfig";
 import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/date";
 
-// ── WAT 6-step progress stepper ───────────────────────────────────────────────
+// ── WAT 8-step operational progress stepper ───────────────────────────────────
 
 const WAT_STEPS = [
-  { step: 1, label: "Kayıt Alındı" },
-  { step: 2, label: "İş Seçimi" },
-  { step: 3, label: "DS Bekleniyor" },
-  { step: 4, label: "DS Geldi" },
-  { step: 5, label: "Vize Randevusu" },
-  { step: 6, label: "Vizesini Aldı" },
+  { step: 1, label: "Ön Kayıt" },
+  { step: 2, label: "Evraklar" },
+  { step: 3, label: "Sponsor Mülakatı" },
+  { step: 4, label: "İş Yerleştirme" },
+  { step: 5, label: "SEVIS & DS-2019" },
+  { step: 6, label: "Vize" },
+  { step: 7, label: "Uçuş & Oryant." },
+  { step: 8, label: "Program Sonu" },
 ];
 
 function getWatCurrentStep(watDetail: CRMWatDetail | null): number {
   if (!watDetail) return 1;
-  if (watDetail.visaApproved) return 6;
-  if (watDetail.visaInterviewDate) return 5;
-  if (watDetail.usArrivalDate) return 4;
-  if (watDetail.sponsorDsNumber) return 3;
-  if (watDetail.jobStartDate) return 2;
-  return 1;
+  let step = normalizeWatStageIndex(watDetail.currentStage) + 1;
+  if (watDetail.programCompleted) step = Math.max(step, 8);
+  else if (watDetail.orientationCompleted || watDetail.usArrivalDate) step = Math.max(step, 7);
+  else if (watDetail.visaApproved || watDetail.visaInterviewDate) step = Math.max(step, 6);
+  else if (watDetail.sponsorDsNumber || watDetail.sevisId) step = Math.max(step, 5);
+  else if (watDetail.employerName && watDetail.jobTitle) step = Math.max(step, 4);
+  else if (watDetail.sponsorInterviewPassed) step = Math.max(step, 3);
+  return Math.min(8, Math.max(1, step));
 }
 
 interface Props {
@@ -47,8 +52,11 @@ export function StudentModalHeader({ student, watDetail }: Props) {
 
   function handleStepClick(step: number) {
     if (!isWat || step <= currentStep) return;
-    startTransition(() => {
-      advanceWatStep(student.id, step);
+    startTransition(async () => {
+      const res = await advanceWatStep(student.id, step);
+      if (!res.success && res.error) {
+        alert(res.error);
+      }
     });
   }
 
