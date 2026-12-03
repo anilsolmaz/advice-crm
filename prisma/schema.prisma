@@ -1325,6 +1325,8 @@ model Guardian {
   portalTokenExpiresAt DateTime?
   otpCode              String?
   otpExpiresAt         DateTime?
+  portalOtpHash        String?
+  portalOtpExpiresAt   DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
@@ -1520,4 +1522,23 @@ model LeaveRequest {
   @@index([userId, status])
   @@index([startDate, endDate])
   @@map("leave_requests")
+}
+
+model NotificationDeliveryLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  channel       String   // SMS, EMAIL
+  recipient     String
+  recipientName String?
+  subject       String?
+  status        String   // SENT, SIMULATED, FAILED
+  provider      String   // NETGSM, RESEND, MOCK
+  messageId     String?
+  error         String?
+  studentId     String?  @db.Uuid
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([studentId])
+  @@index([status])
+  @@map("notification_delivery_logs")
 }

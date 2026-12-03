@@ -2,6 +2,7 @@
 // Master Registered Students Directory across all programs
 import { requireStaff } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
+import { isWatOnlyMode } from "@/lib/config/features";
 import { Users, GraduationCap, Plane, Languages, Sun, Stamp } from "lucide-react";
 import { StudentTable } from "@/components/crm/students/StudentTable";
 import type { StudentTableRowData } from "@/components/crm/students/StudentTable";
@@ -130,6 +131,8 @@ export default async function StudentsMasterPage() {
     };
   });
 
+  const watOnly = isWatOnlyMode();
+
   return (
     <div className="space-y-6">
       {/* ── Page Header ─────────────────────────────────────────────────── */}
@@ -145,7 +148,13 @@ export default async function StudentsMasterPage() {
       </div>
 
       {/* ── Metric Cards ────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div
+        className={
+          watOnly
+            ? "grid grid-cols-2 gap-3 max-w-xl"
+            : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+        }
+      >
         <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Toplam Öğrenci</span>
@@ -166,35 +175,39 @@ export default async function StudentsMasterPage() {
           <p className="mt-2 text-2xl font-bold text-gray-900">{watCount}</p>
         </div>
 
-        <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Akademi</span>
-            <span className="rounded-lg bg-purple-50 p-2 text-purple-600">
-              <GraduationCap className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 text-2xl font-bold text-gray-900">{academyCount}</p>
-        </div>
+        {!watOnly && (
+          <>
+            <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Akademi</span>
+                <span className="rounded-lg bg-purple-50 p-2 text-purple-600">
+                  <GraduationCap className="h-4 w-4" />
+                </span>
+              </div>
+              <p className="mt-2 text-2xl font-bold text-gray-900">{academyCount}</p>
+            </div>
 
-        <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Dil Okulları</span>
-            <span className="rounded-lg bg-emerald-50 p-2 text-emerald-600">
-              <Languages className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 text-2xl font-bold text-gray-900">{languageCount}</p>
-        </div>
+            <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Dil Okulları</span>
+                <span className="rounded-lg bg-emerald-50 p-2 text-emerald-600">
+                  <Languages className="h-4 w-4" />
+                </span>
+              </div>
+              <p className="mt-2 text-2xl font-bold text-gray-900">{languageCount}</p>
+            </div>
 
-        <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Yaz Okulu & Vize</span>
-            <span className="rounded-lg bg-amber-50 p-2 text-amber-600">
-              <Sun className="h-4 w-4" />
-            </span>
-          </div>
-          <p className="mt-2 text-2xl font-bold text-gray-900">{otherCount}</p>
-        </div>
+            <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Yaz Okulu & Vize</span>
+                <span className="rounded-lg bg-amber-50 p-2 text-amber-600">
+                  <Sun className="h-4 w-4" />
+                </span>
+              </div>
+              <p className="mt-2 text-2xl font-bold text-gray-900">{otherCount}</p>
+            </div>
+          </>
+        )}
       </div>
 
       {/* ── Table Section ───────────────────────────────────────────────── */}

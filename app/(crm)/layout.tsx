@@ -2,6 +2,7 @@
 // CRM shell layout — wraps all staff/advisor/accounting pages.
 import { requireStaff } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
+import { isWatOnlyMode } from "@/lib/config/features";
 import Sidebar from "@/components/crm/navigation/Sidebar";
 import Header, { type HeaderNotificationItem } from "@/components/crm/navigation/Header";
 import type { StagedApprovalItem } from "@/components/crm/approvals/PendingApprovalsDrawer";
@@ -72,6 +73,7 @@ export default async function CRMLayout({
         allowedPrograms={user.advisorProfile?.allowedPrograms}
         canManageAccounting={user.advisorProfile?.canManageAccounting}
         pendingApprovalsCount={pendingApprovalsCount}
+        watOnlyMode={isWatOnlyMode()}
       />
 
       <div className="flex flex-1 min-w-0 flex-col overflow-hidden print:overflow-visible">

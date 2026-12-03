@@ -2,12 +2,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { requireStaff } from "@/lib/auth/session";
+import { getJwtSecret } from "@/lib/auth/jwt";
 import { encryptSensitive } from "@/lib/security/encryption";
 import { logStudentActivity } from "@/lib/activity/activityLogger";
+import { sendNotification } from "@/lib/notifications/notificationEngine";
 import { UKVI_DOC_TYPES } from "@/lib/summer/constants";
 import type { DocumentType } from "@prisma/client";
 
@@ -939,5 +942,116 @@ export async function logSensitivePiiCopy(studentId: string, fieldName: string) 
     actionType: "PII_VIEWED",
     title: `Hassas veri görüntülendi / kopyalandı: ${fieldName}`,
   });
+  return { success: true };
+}
+
+// ── 10. Parent Portal SMS OTP Verification ───────────────────────────────────
+
+function maskPhone(phone: string): string {
+  const clean = phone.replace(/\s+/g, "");
+  if (clean.length <= 4) return "****";
+  return `${clean.slice(0, 3)}****${clean.slice(-2)}`;
+}
+
+export async function requestParentPortalOtp(portalToken: string): Promise<{
+  success: boolean;
+  maskedPhone?: string;
+  simulated?: boolean;
+  error?: string;
+}> {
+  const guardian = await prisma.guardian.findUnique({
+    where: { portalToken },
+    select: { id: true, fullName: true, phone: true },
+  });
+  if (!guardian || !guardian.phone) {
+    return { success: false, error: "Veli telefon kaydı bulunamadı." };
+  }
+
+  const code = crypto.randomInt(100000, 1000000).toString();
+  const hash = crypto
+    .createHash("sha256")
+    .update(`${portalToken}:${code}`)
+    .digest("hex");
+
+  await prisma.guardian.update({
+    where: { id: guardian.id },
+    data: {
+      portalOtpHash: hash,
+      portalOtpExpiresAt: new Date(Date.now() + 10 * 60 * 1000),
+    },
+  });
+
+  const results = await sendNotification({
+    to: { name: guardian.fullName, phone: guardian.phone },
+    content: `Advice Veli Portali dogrulama kodunuz: ${code} (10 dakika gecerlidir).`,
+    channel: "SMS",
+  });
+
+  const smsRes = results.find((r) => r.channel === "SMS");
+  if (smsRes && !smsRes.success) {
+    return { success: false, error: smsRes.error || "Doğrulama SMS'i gönderilemedi." };
+  }
+
+  return {
+    success: true,
+    maskedPhone: maskPhone(guardian.phone),
+    simulated: Boolean(smsRes?.simulated),
+  };
+}
+
+export async function verifyParentPortalOtp(
+  portalToken: string,
+  code: string,
+): Promise<{ success: boolean; error?: string }> {
+  const cleanCode = (code || "").trim();
+  if (!/^\d{6}$/.test(cleanCode)) {
+    return { success: false, error: "Lütfen 6 haneli doğrulama kodunu girin." };
+  }
+
+  const guardian = await prisma.guardian.findUnique({
+    where: { portalToken },
+    select: { id: true, portalOtpHash: true, portalOtpExpiresAt: true },
+  });
+  if (
+    !guardian ||
+    !guardian.portalOtpHash ||
+    !guardian.portalOtpExpiresAt ||
+    guardian.portalOtpExpiresAt.getTime() < Date.now()
+  ) {
+    return { success: false, error: "Doğrulama kodu geçersiz veya süresi dolmuş." };
+  }
+
+  const expectedBuf = Buffer.from(guardian.portalOtpHash, "hex");
+  const candidateHash = crypto
+    .createHash("sha256")
+    .update(`${portalToken}:${cleanCode}`)
+    .digest("hex");
+  const actualBuf = Buffer.from(candidateHash, "hex");
+
+  if (
+    expectedBuf.length !== actualBuf.length ||
+    !crypto.timingSafeEqual(expectedBuf, actualBuf)
+  ) {
+    return { success: false, error: "Girdiğiniz doğrulama kodu hatalı." };
+  }
+
+  await prisma.guardian.update({
+    where: { id: guardian.id },
+    data: { portalOtpHash: null, portalOtpExpiresAt: null },
+  });
+
+  const sessionSig = crypto
+    .createHmac("sha256", getJwtSecret())
+    .update(portalToken)
+    .digest("hex");
+
+  cookies().set("parent_otp_ok", sessionSig, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.COOKIE_SECURE === "true",
+    maxAge: 60 * 60 * 24,
+    path: "/",
+  });
+
   return { success: true };
 }

@@ -79,9 +79,11 @@ const STAGE_LABELS: Record<string, string> = {
 export default function GroupsClient({
   rows,
   initialMode = "WAT",
+  watOnlyMode = false,
 }: {
   rows: GroupStudentRow[];
   initialMode?: GroupViewMode;
+  watOnlyMode?: boolean;
 }) {
   const [viewMode, setViewMode] = useState<GroupViewMode>(initialMode);
   const [groupFilter, setGroupFilter] = useState("ALL");
@@ -287,52 +289,54 @@ export default function GroupsClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-white p-1 shadow-2xs gap-1">
-            <button
-              type="button"
-              onClick={() => setViewMode("WAT")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-                viewMode === "WAT"
-                  ? "bg-[#0f172a] text-white"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Work &amp; Travel ({watRows.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("SUMMER")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-                viewMode === "SUMMER"
-                  ? "bg-[#0f172a] text-white"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Yaz Okulu / UKVI ({summerRows.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("ACADEMY")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-                viewMode === "ACADEMY"
-                  ? "bg-[#0f172a] text-white"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Akademi ({academyRows.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("LANGUAGE")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-                viewMode === "LANGUAGE"
-                  ? "bg-[#0f172a] text-white"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Dil Okulları ({languageRows.length})
-            </button>
-          </div>
+          {!watOnlyMode && (
+            <div className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-white p-1 shadow-2xs gap-1">
+              <button
+                type="button"
+                onClick={() => setViewMode("WAT")}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                  viewMode === "WAT"
+                    ? "bg-[#0f172a] text-white"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Work &amp; Travel ({watRows.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("SUMMER")}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                  viewMode === "SUMMER"
+                    ? "bg-[#0f172a] text-white"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Yaz Okulu / UKVI ({summerRows.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("ACADEMY")}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                  viewMode === "ACADEMY"
+                    ? "bg-[#0f172a] text-white"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Akademi ({academyRows.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("LANGUAGE")}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                  viewMode === "LANGUAGE"
+                    ? "bg-[#0f172a] text-white"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Dil Okulları ({languageRows.length})
+              </button>
+            </div>
+          )}
 
           <button
             type="button"

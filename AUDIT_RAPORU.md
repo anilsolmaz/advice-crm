@@ -159,37 +159,37 @@
 
 ## 3. [ERTELENEBİLİR / FAZ 2]
 
-- [ ] **WAT Dışı Modüllerin Koddan Silinmeden Arayüzden Gizlenmesi (Feature Flag)**
+- [x] **WAT Dışı Modüllerin Koddan Silinmeden Arayüzden Gizlenmesi (Feature Flag)**
   - **Dosya / Fonksiyon:** `components/crm/navigation/Sidebar.tsx` (`PROGRAMS`, L56–132), `app/(crm)/dashboard/page.tsx`, `app/(crm)/students/page.tsx`, `app/(crm)/groups/GroupsClient.tsx`
   - **Tespit:** `Akademi`, `Dil Okulları`, `Yaz Okulları`, `Vize Başvuruları` ve `Partner Okullar` menü ve istatistik kartları şu an yalnızca WAT operasyonu yürütülürken arayüzde ekstra bilişsel yük yaratmaktadır.
   - **Somut Çözüm Önerisi:** `NEXT_PUBLIC_WAT_ONLY_MODE=true` çevre değişkeni ile `Sidebar.tsx` içindeki diğer program menülerini, Dashboard program dağılım kartlarını ve `/groups` sekme butonlarını kodları silmeden geçici olarak gizleyin.
 
-- [ ] **Kullanılmayan Ölü Bileşen Dosyalarının Temizlenmesi**
+- [x] **Kullanılmayan Ölü Bileşen Dosyalarının Temizlenmesi**
   - **Dosya / Fonksiyon:** `components/auth/DemoLoginWidget.tsx`, `components/portal/dashboard/ActionBanners.tsx`, `components/portal/dashboard/AdvisorCard.tsx`
   - **Tespit:** Bu 3 bileşen projenin hiçbir sayfası veya başka bir bileşeni tarafından import edilmemektedir.
   - **Somut Çözüm Önerisi:** Faz 2 temizliği kapsamında arşivleyin veya silin.
 
-- [ ] **Kullanılmayan / Çift Server Action Fonksiyonlarının Temizlenmesi**
+- [x] **Kullanılmayan / Çift Server Action Fonksiyonlarının Temizlenmesi**
   - **Dosya / Fonksiyon:** `actions/crm/students.ts` (`approveStudentChange`, `requestRevision`), `actions/crm/leads.ts` (`appendLeadNoteCard`, `addLeadNote`), `actions/crm/bookings.ts` (`createSummerAllocation`)
   - **Tespit:** Onay işlemleri `actions/crm/approvals.ts` üzerinden yürütüldüğü için `actions/crm/students.ts` içindeki `approveStudentChange` / `requestRevision` ölü kod olarak kalmıştır (üstelik `approvals.ts`'ten farklı olarak `STUDENT_PROFILE` tarih/tip dönüşümlerini yapmaz). Diğer 3 fonksiyon da hiçbir yerden çağrılmamaktadır.
   - **Somut Çözüm Önerisi:** Çift tanım riskini önlemek için bu kullanılmayan fonksiyonları temizleyin.
 
-- [ ] **Tahsilat Makbuzunun Sunucu Tarafı Vektörel PDF'e ve Çoklu Ödeme Planına Yükseltilmesi**
+- [x] **Tahsilat Makbuzunun Sunucu Tarafı Vektörel PDF'e ve Çoklu Ödeme Planına Yükseltilmesi**
   - **Dosya / Fonksiyon:** `app/(crm)/students/[id]/makbuz/page.tsx` (L43, L81)
   - **Tespit:** Sayfa tarayıcı `window.print()` çıktısına bağımlıdır ve öğrencinin birden fazla ödeme planı varsa yalnızca ilk planı (`student.payments[0]`) basmaktadır.
   - **Somut Çözüm Önerisi:** Tıpkı CV PDF (`/api/students/[id]/cv-pdf`) gibi `@react-pdf/renderer` ile tek tıkla A4 PDF makbuz üreten endpoint yazın ve tüm ödeme planlarını destekleyin.
 
-- [ ] **Veli Portalı (`/veli-portali/[token]`), Partner Okul Havuzu ve İK Modülünün Faz 2 İzolasyonu**
+- [x] **Veli Portalı (`/veli-portali/[token]`), Partner Okul Havuzu ve İK Modülünün Faz 2 İzolasyonu**
   - **Dosya / Fonksiyon:** `app/veli-portali/[token]/page.tsx`, `app/(crm)/schools/page.tsx`, `app/(crm)/hr/page.tsx`
   - **Tespit:** Veli portalı Yaz Okulları için açık durumdadır (`OTP doğrulaması` ertelenmiş); Partner Okullar ve İK modülleri de WAT ilk canlı çıkışında ikincil öneme sahiptir.
   - **Somut Çözüm Önerisi:** Faz 2'de Veli Portalı için SMS OTP koruması ekleyin; WAT-only modunda Partner Okullar linkini menüden gizleyin.
 
-- [ ] **Bildirim Gönderim Logları & Teslimat Takibi (`NotificationDeliveryLog`)**
+- [x] **Bildirim Gönderim Logları & Teslimat Takibi (`NotificationDeliveryLog`)**
   - **Dosya / Fonksiyon:** `lib/notifications/notificationEngine.ts`
   - **Tespit:** Gönderilen e-posta ve SMS'lerin teslim edilip edilmediği (bounce/hata/zaman) veritabanında kalıcı loglanmamaktadır.
   - **Somut Çözüm Önerisi:** E-posta ve SMS gönderim sonuçlarını öğrenci profilindeki zaman akışına veya ayrı bir log tablosuna kaydedin.
 
-- [ ] **Otomatik WAT SLA & Hatırlatma Bildirimleri**
+- [x] **Otomatik WAT SLA & Hatırlatma Bildirimleri**
   - **Dosya / Fonksiyon:** Planlanan cron / arka plan görevi (yeni)
   - **Tespit:** Pasaport geçerlilik süresi program bitişinden <6 ay önce dolacak öğrenciler, yaklaşan vize mülakatları veya gecikmiş taksitler için otomatik hatırlatma mekanizması henüz mevcut değildir.
   - **Somut Çözüm Önerisi:** Canlıya çıkış sonrası günlük cron job ile danışman ve öğrenciye otomatik e-posta/bildirim hatırlatıcıları ekleyin.

@@ -404,36 +404,6 @@ export async function updateLead(
   return { success: true, updatedNotes };
 }
 
-// ── appendLeadNoteCard (Quick Note Card Entry) ───────────────────────────────
-
-export async function appendLeadNoteCard(
-  leadId: string,
-  noteTitle: string,
-  noteText: string,
-): Promise<LeadFormState> {
-  const advisor = await requireStaff();
-  const trimmed = noteText.trim();
-  if (!trimmed) {
-    return { success: false, error: "Not metni boş olamaz." };
-  }
-
-  const lead = await prisma.lead.findUnique({ where: { id: leadId } });
-  if (!lead) return { success: false, error: "Aday bulunamadı." };
-
-  const cleanTitle = noteTitle.trim() || "Görüşme Notu";
-  const newEntry = `[${formatTrDateTime()} · ${advisor.fullName} · ${cleanTitle}]: ${trimmed}`;
-  const updatedNotes = lead.notes ? `${lead.notes}\n\n${newEntry}` : newEntry;
-
-  await prisma.lead.update({
-    where: { id: leadId },
-    data: { notes: updatedNotes },
-  });
-
-  revalidatePath("/leads");
-  revalidatePath("/dashboard");
-  return { success: true, updatedNotes };
-}
-
 // ── logLeadCommunicationEvent (Sleek Single-Line Log Entry) ───────────────────
 
 export async function logLeadCommunicationEvent(
@@ -536,34 +506,6 @@ export async function postponeLeadFollowUp(
   revalidatePath("/leads");
   revalidatePath("/dashboard");
   return { success: true, newFollowUpAt: nextDate.toISOString() };
-}
-
-// ── addLeadNote (Timestamped History Log) ─────────────────────────────────────
-
-export async function addLeadNote(
-  leadId: string,
-  _prev: LeadFormState,
-  formData: FormData,
-): Promise<LeadFormState> {
-  const advisor = await requireStaff();
-  const noteText = (formData.get("note") as string)?.trim();
-  if (!noteText) {
-    return { success: false, error: "Not metni boş olamaz." };
-  }
-
-  const lead = await prisma.lead.findUnique({ where: { id: leadId } });
-  if (!lead) return { success: false, error: "Aday bulunamadı." };
-
-  const newEntry = `[${formatTrDateTime()} · ${advisor.fullName} · Hızlı Not]: ${noteText}`;
-  const updatedNotes = lead.notes ? `${lead.notes}\n\n${newEntry}` : newEntry;
-
-  await prisma.lead.update({
-    where: { id: leadId },
-    data: { notes: updatedNotes },
-  });
-
-  revalidatePath("/leads");
-  return { success: true, updatedNotes };
 }
 
 // ── deleteLead & bulkDeleteLeads ──────────────────────────────────────────────

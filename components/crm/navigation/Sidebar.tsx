@@ -127,6 +127,7 @@ interface SidebarProps {
   allowedPrograms?: Program[];
   canManageAccounting?: boolean;
   pendingApprovalsCount?: number;
+  watOnlyMode?: boolean;
 }
 
 export default function Sidebar({
@@ -134,6 +135,7 @@ export default function Sidebar({
   allowedPrograms,
   canManageAccounting = false,
   pendingApprovalsCount = 0,
+  watOnlyMode = false,
 }: SidebarProps) {
   const pathname = usePathname();
   const [hovered, setHovered] = useState(false);
@@ -145,7 +147,7 @@ export default function Sidebar({
   const showAccounting =
     userRole === "ADMIN" || userRole === "ACCOUNTING" || canManageAccounting;
 
-  const visiblePrograms =
+  const basePrograms =
     userRole === "ADMIN"
       ? PROGRAMS
       : isAccountingRole
@@ -155,8 +157,13 @@ export default function Sidebar({
           return allowedPrograms ? allowedPrograms.includes(pEnum) : true;
         });
 
-  // Hide global "Partner Okul Havuzu" when user is inside /wat or only has WAT access
+  const visiblePrograms = watOnlyMode
+    ? basePrograms.filter((p) => p.key === "wat")
+    : basePrograms;
+
+  // Hide global "Partner Okul Havuzu" when user is inside /wat, only has WAT access, or WAT-only mode is enabled
   const isWatContext =
+    watOnlyMode ||
     pathname.startsWith("/wat") ||
     (visiblePrograms.length === 1 && visiblePrograms[0].key === "wat");
 

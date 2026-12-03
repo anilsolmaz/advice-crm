@@ -1,10 +1,13 @@
 // app/veli-portali/[token]/page.tsx
 // Public tokenized mobile-first Parent Portal for Yaz Okulları & Geziler
-// (SMS OTP deferred to later phase per user instruction)
+import crypto from "crypto";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { getJwtSecret } from "@/lib/auth/jwt";
 import { SUMMER_DOCS } from "@/lib/summer/constants";
 import { ParentPortalClient } from "./ParentPortalClient";
+import { ParentOtpGate } from "./ParentOtpGate";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +43,38 @@ export default async function ParentPortalPage({
   const reg = guardian?.registrations[0];
   if (!guardian || !reg) {
     notFound();
+  }
+
+  const requireOtp =
+    process.env.PARENT_PORTAL_REQUIRE_OTP === "true" ||
+    Boolean(process.env.NETGSM_USERCODE && process.env.NETGSM_PASSWORD);
+
+  if (requireOtp && guardian.phone) {
+    const cookieVal = cookies().get("parent_otp_ok")?.value || "";
+    const expectedSig = crypto
+      .createHmac("sha256", getJwtSecret())
+      .update(params.token)
+      .digest("hex");
+    const cookieBuf = Buffer.from(cookieVal, "utf8");
+    const expectedBuf = Buffer.from(expectedSig, "utf8");
+    const isVerified =
+      cookieBuf.length === expectedBuf.length &&
+      crypto.timingSafeEqual(cookieBuf, expectedBuf);
+
+    if (!isVerified) {
+      const cleanPhone = guardian.phone.replace(/\s+/g, "");
+      const maskedPhone =
+        cleanPhone.length > 4
+          ? `${cleanPhone.slice(0, 3)}****${cleanPhone.slice(-2)}`
+          : "****";
+      return (
+        <ParentOtpGate
+          portalToken={params.token}
+          guardianName={guardian.fullName}
+          maskedPhone={maskedPhone}
+        />
+      );
+    }
   }
 
   const insts = reg.student.payments.flatMap((p) =>

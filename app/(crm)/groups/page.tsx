@@ -1,6 +1,7 @@
 // app/(crm)/groups/page.tsx
 import { requireStaff } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
+import { isWatOnlyMode } from "@/lib/config/features";
 import GroupsClient, {
   type GroupStudentRow,
   type GroupViewMode,
@@ -156,15 +157,17 @@ export default async function GroupsPage({
     };
   });
 
+  const watOnly = isWatOnlyMode();
   const progParam = searchParams?.program?.toLowerCase();
-  const initialMode: GroupViewMode =
-    progParam === "summer"
-      ? "SUMMER"
-      : progParam === "academy"
-      ? "ACADEMY"
-      : progParam === "language"
-      ? "LANGUAGE"
-      : "WAT";
+  const initialMode: GroupViewMode = watOnly
+    ? "WAT"
+    : progParam === "summer"
+    ? "SUMMER"
+    : progParam === "academy"
+    ? "ACADEMY"
+    : progParam === "language"
+    ? "LANGUAGE"
+    : "WAT";
 
-  return <GroupsClient rows={rows} initialMode={initialMode} />;
+  return <GroupsClient rows={rows} initialMode={initialMode} watOnlyMode={watOnly} />;
 }

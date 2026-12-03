@@ -2,6 +2,7 @@
 // Executive Dashboard & Business Intelligence for Company Owner / Management
 import { requireStaff } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
+import { isWatOnlyMode } from "@/lib/config/features";
 import Link from "next/link";
 import {
   Users,
@@ -421,59 +422,75 @@ export default async function DashboardPage() {
       </section>
 
       {/* ── 2. Program Bazlı Satış & Portföy Dağılımı ─────────────────────── */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-            <PieChart className="h-4 w-4 text-blue-600" />
-            Program Bazlı Portföy Dağılımı (Öğrenci & Aday Hacmi)
-          </h2>
-          <span className="text-xs text-gray-400 font-medium">5 Aktif Program</span>
-        </div>
+      {(() => {
+        const watOnly = isWatOnlyMode();
+        const displayPrograms: Program[] = watOnly
+          ? ["WORK_AND_TRAVEL"]
+          : ALL_PROGRAMS;
+        return (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                <PieChart className="h-4 w-4 text-blue-600" />
+                Program Bazlı Portföy Dağılımı (Öğrenci &amp; Aday Hacmi)
+              </h2>
+              <span className="text-xs text-gray-400 font-medium">
+                {watOnly ? "Work & Travel Odak Modu" : "5 Aktif Program"}
+              </span>
+            </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {ALL_PROGRAMS.map((prog) => {
-            const studentCount = programStudentMap[prog] || 0;
-            const leadCount = programLeadMap[prog] || 0;
-            const slugMap: Record<Program, string> = {
-              WORK_AND_TRAVEL: "wat",
-              ACADEMY: "academy",
-              LANGUAGE_SCHOOL: "language",
-              SUMMER_CAMP: "summer-camp",
-              VISA_CONSULTING: "visa",
-            };
-            const slug = slugMap[prog];
+            <div
+              className={
+                watOnly
+                  ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-2"
+                  : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5"
+              }
+            >
+              {displayPrograms.map((prog) => {
+                const studentCount = programStudentMap[prog] || 0;
+                const leadCount = programLeadMap[prog] || 0;
+                const slugMap: Record<Program, string> = {
+                  WORK_AND_TRAVEL: "wat",
+                  ACADEMY: "academy",
+                  LANGUAGE_SCHOOL: "language",
+                  SUMMER_CAMP: "summer-camp",
+                  VISA_CONSULTING: "visa",
+                };
+                const slug = slugMap[prog];
 
-            return (
-              <Link
-                key={prog}
-                href={`/${slug}/students`}
-                className="group rounded-2xl border border-gray-100 bg-white p-4 shadow-sm hover:border-blue-200 hover:shadow-md transition-all flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <ProgramBadge program={prog} showIcon size="sm" />
-                    <ArrowUpRight className="h-4 w-4 text-gray-300 group-hover:text-blue-600 transition-colors" />
-                  </div>
-                  <div className="mt-4 space-y-1">
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-2xl font-extrabold text-gray-900">{studentCount}</span>
-                      <span className="text-xs font-semibold text-gray-500">Öğrenci</span>
+                return (
+                  <Link
+                    key={prog}
+                    href={`/${slug}/students`}
+                    className="group rounded-2xl border border-gray-100 bg-white p-4 shadow-sm hover:border-blue-200 hover:shadow-md transition-all flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <ProgramBadge program={prog} showIcon size="sm" />
+                        <ArrowUpRight className="h-4 w-4 text-gray-300 group-hover:text-blue-600 transition-colors" />
+                      </div>
+                      <div className="mt-4 space-y-1">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-2xl font-extrabold text-gray-900">{studentCount}</span>
+                          <span className="text-xs font-semibold text-gray-500">Öğrenci</span>
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-gray-400 pt-1 border-t border-gray-50">
+                          <span>Aktif Lead:</span>
+                          <span className="font-semibold text-gray-700">{leadCount} Aday</span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-center justify-between text-xs text-gray-400 pt-1 border-t border-gray-50">
-                      <span>Aktif Lead:</span>
-                      <span className="font-semibold text-gray-700">{leadCount} Aday</span>
-                    </div>
-                  </div>
-                </div>
 
-                <div className="mt-3 pt-2 text-[11px] font-medium text-blue-600 flex items-center gap-1 group-hover:underline">
-                  Detayları Gör <ChevronRight className="h-3 w-3" />
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
+                    <div className="mt-3 pt-2 text-[11px] font-medium text-blue-600 flex items-center gap-1 group-hover:underline">
+                      Detayları Gör <ChevronRight className="h-3 w-3" />
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* ── 3. Orta Izgara: Danışman Performansı & Kaynak Dönüşümü ───────── */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

@@ -2,8 +2,10 @@
 /**
  * Unified Transactional Notification Engine
  * Provides production-ready adapters for SMS (Netgsm) and Email (Resend / SMTP)
- * Automatically falls back to mock simulation when credentials are not yet configured.
+ * Automatically falls back to mock simulation when credentials are not yet configured,
+ * and persists delivery logs to notification_delivery_logs.
  */
+import { prisma } from "@/lib/prisma";
 
 export type NotificationChannel = "SMS" | "EMAIL" | "BOTH";
 
@@ -16,6 +18,7 @@ export interface SendMessagePayload {
   subject?: string;
   content: string;
   channel: NotificationChannel;
+  studentId?: string;
 }
 
 export interface SendResult {
@@ -24,6 +27,36 @@ export interface SendResult {
   messageId?: string;
   simulated?: boolean;
   error?: string;
+}
+
+async function persistDeliveryLog(params: {
+  channel: "SMS" | "EMAIL";
+  recipient: string;
+  recipientName?: string;
+  subject?: string;
+  status: "SENT" | "SIMULATED" | "FAILED";
+  provider: "NETGSM" | "RESEND" | "MOCK";
+  messageId?: string;
+  error?: string;
+  studentId?: string;
+}) {
+  try {
+    await prisma.notificationDeliveryLog.create({
+      data: {
+        channel: params.channel,
+        recipient: params.recipient,
+        recipientName: params.recipientName || null,
+        subject: params.subject || null,
+        status: params.status,
+        provider: params.provider,
+        messageId: params.messageId || null,
+        error: params.error || null,
+        studentId: params.studentId || null,
+      },
+    });
+  } catch (err) {
+    console.warn("[NotificationDeliveryLog] Kayit yazilamadi:", err);
+  }
 }
 
 // ── SMS Client Adapter (Netgsm HTTP API / Local Mock) ─────────────────────────
@@ -154,6 +187,17 @@ export async function sendNotification(
       simulated: smsRes.simulated,
       error: smsRes.error,
     });
+    await persistDeliveryLog({
+      channel: "SMS",
+      recipient: payload.to.phone,
+      recipientName: payload.to.name,
+      subject: payload.subject,
+      status: smsRes.success ? (smsRes.simulated ? "SIMULATED" : "SENT") : "FAILED",
+      provider: smsRes.simulated ? "MOCK" : "NETGSM",
+      messageId: smsRes.id,
+      error: smsRes.error,
+      studentId: payload.studentId,
+    });
   }
 
   // 2. Dispatch Email
@@ -161,9 +205,11 @@ export async function sendNotification(
     (payload.channel === "EMAIL" || payload.channel === "BOTH") &&
     payload.to.email
   ) {
+    const resolvedSubject =
+      payload.subject || "Advice Yurtdışı Eğitim Bilgilendirme";
     const emailRes = await sendEmailAdapter(
       payload.to.email,
-      payload.subject || "Advice Yurtdışı Eğitim Bilgilendirme",
+      resolvedSubject,
       payload.content,
     );
     results.push({
@@ -172,6 +218,17 @@ export async function sendNotification(
       messageId: emailRes.id,
       simulated: emailRes.simulated,
       error: emailRes.error,
+    });
+    await persistDeliveryLog({
+      channel: "EMAIL",
+      recipient: payload.to.email,
+      recipientName: payload.to.name,
+      subject: resolvedSubject,
+      status: emailRes.success ? (emailRes.simulated ? "SIMULATED" : "SENT") : "FAILED",
+      provider: emailRes.simulated ? "MOCK" : "RESEND",
+      messageId: emailRes.id,
+      error: emailRes.error,
+      studentId: payload.studentId,
     });
   }
 

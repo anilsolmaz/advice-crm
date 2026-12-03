@@ -10,49 +10,6 @@ export type BookingActionResult =
   | { success: true; id?: string; bookingCode?: string }
   | { success: false; error: string };
 
-// ── 1. Summer Allocations CRUD (Section 7 [P1]) ──────────────────────────────
-
-export interface SummerAllocationInput {
-  country: string;
-  centerName: string;
-  nights: number;
-  startDate: string;
-  endDate?: string;
-  totalQuota: number;
-  pricePerStudent?: number;
-  currency?: Currency;
-  notes?: string;
-}
-
-export async function createSummerAllocation(
-  input: SummerAllocationInput,
-): Promise<BookingActionResult> {
-  await requireStaff();
-
-  if (!input.country || !input.centerName || !input.startDate) {
-    return { success: false, error: "Ülke, Merkez Adı ve Başlangıç Tarihi zorunludur." };
-  }
-
-  const allocation = await prisma.summerAllocation.create({
-    data: {
-      country: input.country,
-      centerName: input.centerName,
-      nights: Number(input.nights) || 14,
-      startDate: new Date(input.startDate),
-      endDate: input.endDate ? new Date(input.endDate) : null,
-      totalQuota: Number(input.totalQuota) || 20,
-      pricePerStudent: input.pricePerStudent ? Number(input.pricePerStudent) : null,
-      currency: input.currency || "GBP",
-      notes: input.notes || null,
-      isActive: true,
-    },
-  });
-
-  revalidatePath("/summer-camp/catalog");
-  revalidatePath("/groups");
-  return { success: true, id: allocation.id };
-}
-
 // ── 2. 6-Step Summer Booking Wizard Submission (Section 7 [P1]) ──────────────
 
 export interface SummerBookingWizardInput {
