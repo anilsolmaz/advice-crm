@@ -22,7 +22,7 @@ import type {
 } from "@/types/crm";
 import { cn } from "@/lib/utils/cn";
 
-type TabKey =
+export type StudentModalTabKey =
   | "personal"
   | "emergency"
   | "education"
@@ -30,6 +30,8 @@ type TabKey =
   | "payments"
   | "documents"
   | "history";
+
+type TabKey = StudentModalTabKey;
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: "personal", label: "Kişisel Bilgiler" },
@@ -51,6 +53,7 @@ export interface StudentModalProps {
   documents: CRMDocument[];
   payments: CRMPayment[];
   notes: CRMAdvisorNote[];
+  initialTab?: TabKey;
   onClose: () => void;
 }
 
@@ -64,9 +67,10 @@ export function StudentModal({
   documents,
   payments,
   notes,
+  initialTab = "history",
   onClose,
 }: StudentModalProps) {
-  const [activeTab, setActiveTab] = useState<TabKey>("history");
+  const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
 
   const programTabLabel: Record<string, string> = {
     WORK_AND_TRAVEL: "İş Yerleştirme",

@@ -2,10 +2,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Plus, Trash2, Save } from "lucide-react";
 import type { CRMStudentDetail } from "@/types/crm";
 import { updateStudentProfile } from "@/actions/crm/students";
 import { formatDate } from "@/lib/utils/date";
+import { formatDisplayEmail } from "@/lib/utils/email";
 import { formatTurkishPhone } from "@/lib/utils/phone";
 
 type SocialAccount = { platform: string; handle: string };
@@ -16,10 +18,12 @@ interface Props {
 }
 
 export function PersonalTab({ student }: Props) {
+  const router = useRouter();
   const profile = student.profile;
   const [isPending, startTransition] = useTransition();
   const [socialAccounts, setSocialAccounts] = useState<SocialAccount[]>([]);
   const [companions, setCompanions] = useState<TravelCompanion[]>([]);
+  const [statusMsg, setStatusMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   function handleSave(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -34,13 +38,31 @@ export function PersonalTab({ student }: Props) {
       motherName: fd.get("motherName") as string,
       fatherName: fd.get("fatherName") as string,
     };
-    startTransition(() => {
-      updateStudentProfile(student.id, data);
+    setStatusMsg(null);
+    startTransition(async () => {
+      const res = await updateStudentProfile(student.id, data);
+      if (res.success) {
+        setStatusMsg({ type: "ok", text: "Kişisel bilgiler kaydedildi." });
+        router.refresh();
+      } else {
+        setStatusMsg({ type: "err", text: res.error });
+      }
     });
   }
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
+      {statusMsg && (
+        <div
+          className={`rounded-xl border px-3.5 py-2 text-xs font-semibold ${
+            statusMsg.type === "ok"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-rose-200 bg-rose-50 text-rose-800"
+          }`}
+        >
+          {statusMsg.text}
+        </div>
+      )}
       {/* ── Kimlik Bilgileri ─────────────────────────────────────── */}
       <Section title="Kimlik Bilgileri">
         <div className="grid grid-cols-2 gap-4">
@@ -82,7 +104,7 @@ export function PersonalTab({ student }: Props) {
       {/* ── İletişim & Adres ─────────────────────────────────────── */}
       <Section title="İletişim & Adres">
         <div className="grid grid-cols-2 gap-4">
-          <Field label="E-Posta" value={student.user.email} readOnly />
+          <Field label="E-Posta" value={formatDisplayEmail(student.user.email) ?? "E-posta girilmedi"} readOnly />
           <Field label="Telefon" value={student.user.phone ?? "—"} readOnly />
           <FormField label="İlçe" name="district" defaultValue={profile?.district ?? ""} />
           <FormField label="Şehir" name="city" defaultValue={profile?.city ?? ""} />

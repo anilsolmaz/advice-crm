@@ -2,8 +2,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Plus, Trash2, Save } from "lucide-react";
-import type { CRMStudentProfile, CRMAcademyDetail } from "@/types/crm";
+import type { CRMStudentProfile, CRMAcademyDetail, AcademicLevel } from "@/types/crm";
 import { ACADEMIC_LEVEL_LABELS } from "@/types/crm";
 import { updateStudentProfile, updateAcademyDetail } from "@/actions/crm/students";
 
@@ -16,24 +17,67 @@ interface Props {
 }
 
 export function EducationWorkTab({ profile, academyDetail, studentId }: Props) {
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [workHistory, setWorkHistory] = useState<WorkExperience[]>([]);
+  const [statusMsg, setStatusMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   function handleSave(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    startTransition(() => {
-      updateStudentProfile(studentId, {
-        highSchoolName: fd.get("highSchoolName") as string,
-        highSchoolGpa: fd.get("highSchoolGpa") as string,
-        universityName: fd.get("universityName") as string,
-        universityGpa: fd.get("universityGpa") as string,
+    const academicLevelRaw = (fd.get("academicLevel") as string) || "";
+    const highSchoolGpaRaw = (fd.get("highSchoolGpa") as string) || "";
+    const universityGpaRaw = (fd.get("universityGpa") as string) || "";
+
+    setStatusMsg(null);
+    startTransition(async () => {
+      const profRes = await updateStudentProfile(studentId, {
+        highSchoolName: (fd.get("highSchoolName") as string) || null,
+        highSchoolGpa: highSchoolGpaRaw ? Number(highSchoolGpaRaw) : null,
+        universityName: (fd.get("universityName") as string) || null,
+        universityGpa: universityGpaRaw ? Number(universityGpaRaw) : null,
+        academicLevel: academicLevelRaw ? (academicLevelRaw as AcademicLevel) : null,
+        fieldOfStudy: (fd.get("fieldOfStudy") as string) || null,
       });
+
+      if (!profRes.success) {
+        setStatusMsg({ type: "err", text: profRes.error });
+        return;
+      }
+
+      if (academyDetail) {
+        const acadRes = await updateAcademyDetail(studentId, {
+          ieltsOverall: (fd.get("ieltsOverall") as any) ?? null,
+          ieltsListening: (fd.get("ieltsListening") as any) ?? null,
+          ieltsReading: (fd.get("ieltsReading") as any) ?? null,
+          ieltsWriting: (fd.get("ieltsWriting") as any) ?? null,
+          ieltsSpeaking: (fd.get("ieltsSpeaking") as any) ?? null,
+          toeflTotal: (fd.get("toeflTotal") as any) ?? null,
+        });
+        if (!acadRes.success) {
+          setStatusMsg({ type: "err", text: acadRes.error });
+          return;
+        }
+      }
+
+      setStatusMsg({ type: "ok", text: "Eğitim ve sınav bilgileri kaydedildi." });
+      router.refresh();
     });
   }
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
+      {statusMsg && (
+        <div
+          className={`rounded-xl border px-3.5 py-2 text-xs font-semibold ${
+            statusMsg.type === "ok"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-rose-200 bg-rose-50 text-rose-800"
+          }`}
+        >
+          {statusMsg.text}
+        </div>
+      )}
       <Section title="Lise Bilgileri">
         <div className="grid grid-cols-2 gap-4">
           <FormField label="Lise Adı" name="highSchoolName" defaultValue={profile?.highSchoolName ?? ""} />

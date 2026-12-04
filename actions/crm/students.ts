@@ -20,6 +20,44 @@ export type StudentActionState =
   | { success: true }
   | { success: false; error: string };
 
+function revalidateStudentPaths(studentId: string) {
+  revalidatePath(`/students/${studentId}`);
+  revalidatePath("/students");
+  revalidatePath("/wat/students");
+  revalidatePath("/academy/students");
+  revalidatePath("/academy/v2");
+  revalidatePath("/language/students");
+  revalidatePath("/language/workspace");
+  revalidatePath("/summer-camp");
+  revalidatePath("/summer-camp/students");
+  revalidatePath("/visa/students");
+  revalidatePath("/groups");
+  revalidatePath("/anasayfa");
+  revalidatePath("/programim");
+}
+
+function toOptionalDate(val: unknown): Date | null | undefined {
+  if (val === undefined) return undefined;
+  if (val === null || val === "") return null;
+  if (val instanceof Date) return Number.isNaN(val.getTime()) ? null : val;
+  const parsed = new Date(String(val));
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function toOptionalNumber(val: unknown): number | null | undefined {
+  if (val === undefined) return undefined;
+  if (val === null || val === "") return null;
+  const num = Number(val);
+  return Number.isFinite(num) ? num : null;
+}
+
+function toOptionalInt(val: unknown): number | null | undefined {
+  if (val === undefined) return undefined;
+  if (val === null || val === "") return null;
+  const num = parseInt(String(val), 10);
+  return Number.isFinite(num) ? num : null;
+}
+
 // ── updateStudentProfile ──────────────────────────────────────────────────────
 
 export async function updateStudentProfile(
@@ -31,18 +69,37 @@ export async function updateStudentProfile(
     return { success: false, error: "Bu işlem için danışman veya yönetici yetkisi gereklidir." };
   }
 
+  const normalized: Prisma.StudentProfileUpdateInput = { ...data };
+  if ("passportIssueDate" in normalized) {
+    normalized.passportIssueDate = toOptionalDate(normalized.passportIssueDate);
+  }
+  if ("passportExpiry" in normalized) {
+    normalized.passportExpiry = toOptionalDate(normalized.passportExpiry);
+  }
+  if ("dateOfBirth" in normalized) {
+    const dob = toOptionalDate(normalized.dateOfBirth);
+    if (dob) normalized.dateOfBirth = dob;
+    else delete normalized.dateOfBirth;
+  }
+  if ("highSchoolGpa" in normalized) {
+    normalized.highSchoolGpa = toOptionalNumber(normalized.highSchoolGpa);
+  }
+  if ("universityGpa" in normalized) {
+    normalized.universityGpa = toOptionalNumber(normalized.universityGpa);
+  }
+
   await prisma.studentProfile.upsert({
     where: { studentId },
-    update: data,
+    update: normalized,
     create: {
       studentId,
-      nationalId: (data.nationalId as string) ?? "",
-      dateOfBirth: (data.dateOfBirth as Date) ?? new Date(),
-      placeOfBirth: (data.placeOfBirth as string) ?? "",
+      nationalId: (normalized.nationalId as string) ?? "",
+      dateOfBirth: (normalized.dateOfBirth as Date) ?? new Date(),
+      placeOfBirth: (normalized.placeOfBirth as string) ?? "",
     },
   });
 
-  revalidatePath(`/students/${studentId}`);
+  revalidateStudentPaths(studentId);
   return { success: true };
 }
 
@@ -65,9 +122,7 @@ export async function updateWatDetail(
     create: { studentId, ...createData },
   });
 
-  revalidatePath(`/students/${studentId}`);
-  revalidatePath("/anasayfa");
-  revalidatePath("/programim");
+  revalidateStudentPaths(studentId);
   return { success: true };
 }
 
@@ -82,15 +137,35 @@ export async function updateAcademyDetail(
     return { success: false, error: "Bu işlem için danışman veya yönetici yetkisi gereklidir." };
   }
 
-  const { id: _id, studentId: _sId, ...createData } = data as any;
+  const normalized: Prisma.AcademyDetailUpdateInput = { ...data };
+  for (const key of [
+    "ieltsOverall",
+    "ieltsListening",
+    "ieltsReading",
+    "ieltsWriting",
+    "ieltsSpeaking",
+    "highSchoolGpa",
+    "universityGpa",
+  ] as const) {
+    if (key in normalized) {
+      (normalized as any)[key] = toOptionalNumber((normalized as any)[key]);
+    }
+  }
+  for (const key of ["toeflTotal", "intakeYear"] as const) {
+    if (key in normalized) {
+      (normalized as any)[key] = toOptionalInt((normalized as any)[key]);
+    }
+  }
+
+  const { id: _id, studentId: _sId, ...createData } = normalized as any;
 
   await prisma.academyDetail.upsert({
     where: { studentId },
-    update: data,
+    update: normalized,
     create: { studentId, ...createData },
   });
 
-  revalidatePath(`/students/${studentId}`);
+  revalidateStudentPaths(studentId);
   return { success: true };
 }
 
@@ -615,17 +690,25 @@ export async function updateLanguageDetail(
     return { success: false, error: "Bu işlem için danışman veya yönetici yetkisi gereklidir." };
   }
 
-  const { id: _id, studentId: _sId, ...createData } = data as any;
+  const normalized: Prisma.LanguageDetailUpdateInput = { ...data };
+  for (const key of ["startDate", "endDate"] as const) {
+    if (key in normalized) {
+      (normalized as any)[key] = toOptionalDate((normalized as any)[key]);
+    }
+  }
+  if ("weeksDuration" in normalized) {
+    normalized.weeksDuration = toOptionalInt(normalized.weeksDuration);
+  }
+
+  const { id: _id, studentId: _sId, ...createData } = normalized as any;
 
   await prisma.languageDetail.upsert({
     where: { studentId },
-    update: data,
+    update: normalized,
     create: { studentId, ...createData },
   });
 
-  revalidatePath(`/students/${studentId}`);
-  revalidatePath("/anasayfa");
-  revalidatePath("/programim");
+  revalidateStudentPaths(studentId);
   return { success: true };
 }
 
@@ -640,17 +723,22 @@ export async function updateSummerCampDetail(
     return { success: false, error: "Bu işlem için danışman veya yönetici yetkisi gereklidir." };
   }
 
-  const { id: _id, studentId: _sId, ...createData } = data as any;
+  const normalized: Prisma.SummerCampDetailUpdateInput = { ...data };
+  for (const key of ["startDate", "endDate", "visaAppointmentDate"] as const) {
+    if (key in normalized) {
+      (normalized as any)[key] = toOptionalDate((normalized as any)[key]);
+    }
+  }
+
+  const { id: _id, studentId: _sId, ...createData } = normalized as any;
 
   await prisma.summerCampDetail.upsert({
     where: { studentId },
-    update: data,
+    update: normalized,
     create: { studentId, ...createData },
   });
 
-  revalidatePath(`/students/${studentId}`);
-  revalidatePath("/anasayfa");
-  revalidatePath("/programim");
+  revalidateStudentPaths(studentId);
   return { success: true };
 }
 
@@ -665,17 +753,39 @@ export async function updateVisaDetail(
     return { success: false, error: "Bu işlem için danışman veya yönetici yetkisi gereklidir." };
   }
 
-  const { id: _id, studentId: _sId, ...createData } = data as any;
+  const normalized: Prisma.VisaDetailUpdateInput = { ...data };
+  for (const key of [
+    "appointmentDate",
+    "applicationDate",
+    "visaDeadline",
+    "decisionDate",
+    "travelInsuranceExpiry",
+  ] as const) {
+    if (key in normalized) {
+      (normalized as any)[key] = toOptionalDate((normalized as any)[key]);
+    }
+  }
+  if ("destinationCountry" in normalized && typeof normalized.destinationCountry === "string") {
+    normalized.destinationCountry = normalized.destinationCountry.trim();
+  }
+
+  const { id: _id, studentId: _sId, ...createData } = normalized as any;
 
   await prisma.visaDetail.upsert({
     where: { studentId },
-    update: data,
-    create: { studentId, ...createData },
+    update: normalized,
+    create: {
+      studentId,
+      ...createData,
+      visaType: createData.visaType || "TOURIST",
+      destinationCountry:
+        typeof createData.destinationCountry === "string"
+          ? createData.destinationCountry
+          : "",
+    },
   });
 
-  revalidatePath(`/students/${studentId}`);
-  revalidatePath("/anasayfa");
-  revalidatePath("/programim");
+  revalidateStudentPaths(studentId);
   return { success: true };
 }
 
@@ -1262,8 +1372,8 @@ export async function enrollExistingStudentInNewProgram(params: {
       await tx.visaDetail.create({
         data: {
           studentId: created.id,
-          visaType: "STUDENT",
-          destinationCountry: "ABD",
+          visaType: "TOURIST",
+          destinationCountry: "",
         },
       });
     }

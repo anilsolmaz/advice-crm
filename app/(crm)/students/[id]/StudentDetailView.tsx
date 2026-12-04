@@ -47,6 +47,7 @@ import {
   type CollectInstallmentTarget,
 } from "@/components/crm/students/InstallmentCollectModal";
 import { formatDate, formatDateTime } from "@/lib/utils/date";
+import { formatDisplayEmail } from "@/lib/utils/email";
 import {
   getInstallmentPaidAmount,
   getInstallmentRemainingAmount,
@@ -57,6 +58,9 @@ import {
   toggleInstallmentPaid,
   advanceWatStep,
   updateWatDetail,
+  updateVisaDetail,
+  updateAcademyDetail,
+  updateSummerCampDetail,
   reviewStudentDocument,
   uploadDocumentByAdvisor,
   createStudentPaymentPlan,
@@ -177,6 +181,66 @@ export function StudentDetailView({
     availableWatJobs[0]?.id || "",
   );
   const [watSavedMsg, setWatSavedMsg] = useState<string | null>(null);
+  const [programSavedMsg, setProgramSavedMsg] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+  const [visaForm, setVisaForm] = useState({
+    destinationCountry: student.visaDetail?.destinationCountry || "",
+    visaType: (student.visaDetail?.visaType || "TOURIST") as
+      | "TOURIST"
+      | "STUDENT"
+      | "WORK"
+      | "TRANSIT",
+    appointmentDate: student.visaDetail?.appointmentDate
+      ? new Date(student.visaDetail.appointmentDate).toISOString().slice(0, 10)
+      : "",
+    applicationDate: student.visaDetail?.applicationDate
+      ? new Date(student.visaDetail.applicationDate).toISOString().slice(0, 10)
+      : "",
+    visaDeadline: student.visaDetail?.visaDeadline
+      ? new Date(student.visaDetail.visaDeadline).toISOString().slice(0, 10)
+      : "",
+    targetConsulate: student.visaDetail?.targetConsulate || "",
+    decisionStatus: student.visaDetail?.decisionStatus || "WAITING_APPOINTMENT",
+    ukviLink: student.visaDetail?.ukviLink || "",
+    notes: student.visaDetail?.notes || "",
+  });
+  const [academyForm, setAcademyForm] = useState({
+    targetCountry: student.academyDetail?.targetCountry || "",
+    targetUniversity: student.academyDetail?.targetUniversity || "",
+    targetProgram: student.academyDetail?.targetProgram || "",
+    academicLevel: student.academyDetail?.academicLevel || "",
+    intakeYear: student.academyDetail?.intakeYear
+      ? String(student.academyDetail.intakeYear)
+      : "",
+    intakeSeason: student.academyDetail?.intakeSeason || "",
+    applicationStatus: student.academyDetail?.applicationStatus || "Hazırlanıyor",
+    ieltsOverall: student.academyDetail?.ieltsOverall
+      ? String(student.academyDetail.ieltsOverall)
+      : "",
+    notes: student.academyDetail?.notes || "",
+  });
+  const [campForm, setCampForm] = useState({
+    targetCountry: student.summerCampDetail?.targetCountry || "",
+    campName: student.summerCampDetail?.campName || "",
+    campProvider: student.summerCampDetail?.campProvider || "",
+    startDate: student.summerCampDetail?.startDate
+      ? new Date(student.summerCampDetail.startDate).toISOString().slice(0, 10)
+      : "",
+    endDate: student.summerCampDetail?.endDate
+      ? new Date(student.summerCampDetail.endDate).toISOString().slice(0, 10)
+      : "",
+    guardianName: student.summerCampDetail?.guardianName || "",
+    guardianPhone: student.summerCampDetail?.guardianPhone || "",
+    guardianEmail: student.summerCampDetail?.guardianEmail || "",
+    ukviLink: student.summerCampDetail?.ukviLink || "",
+    visaAppointmentDate: student.summerCampDetail?.visaAppointmentDate
+      ? new Date(student.summerCampDetail.visaAppointmentDate).toISOString().slice(0, 10)
+      : "",
+    visaStatus: student.summerCampDetail?.visaStatus || "PENDING",
+    notes: student.summerCampDetail?.notes || "",
+  });
   const [advisorDs160No, setAdvisorDs160No] = useState(
     student.watDetail?.ds160ConfirmationNo || "",
   );
@@ -310,6 +374,7 @@ export function StudentDetailView({
   const notes = student.advisorNotes;
   const applications = student.academicApplications || [];
   const jobAssignments = student.watJobAssignments || [];
+  const displayEmail = formatDisplayEmail(student.user.email);
 
   const paymentSummary = useMemo(() => {
     if (!payments || payments.length === 0) return null;
@@ -478,14 +543,16 @@ export function StudentDetailView({
             </a>
           )}
 
-          <button
-            type="button"
-            onClick={() => setShowEmailModal(true)}
-            className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-brand-800 transition-colors"
-          >
-            <Mail className="h-4 w-4 text-sky-300" />
-            Mail Gönder
-          </button>
+          {displayEmail && (
+            <button
+              type="button"
+              onClick={() => setShowEmailModal(true)}
+              className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-brand-800 transition-colors"
+            >
+              <Mail className="h-4 w-4 text-sky-300" />
+              Mail Gönder
+            </button>
+          )}
 
           <button
             type="button"
@@ -584,7 +651,7 @@ export function StudentDetailView({
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-bold text-brand-950">
-                {student.user.fullName} ({student.user.email}) İçin Yeni Program / Dönem Kaydı Aç
+                {student.user.fullName} ({displayEmail ?? "E-posta girilmedi"}) İçin Yeni Program / Dönem Kaydı Aç
               </h3>
               <p className="text-xs text-brand-800/80 mt-0.5">
                 Öğrencinin kimlik, pasaport ve iletişim bilgileri otomatik kopyalanır; öğrenci kendi portalında &ldquo;Programım&rdquo; sekmesinde her iki programı da ayrı ayrı görebilir ve ödemelerini tek ekrandan takip edebilir.
@@ -723,7 +790,11 @@ export function StudentDetailView({
         <div className="min-w-0 space-y-2 lg:border-r border-slate-100 lg:px-6">
           <div className="flex items-center gap-2 text-xs text-slate-600">
             <Mail className="h-4 w-4 text-slate-400 shrink-0" />
-            <span className="truncate">{student.user.email}</span>
+            {displayEmail ? (
+              <span className="truncate">{displayEmail}</span>
+            ) : (
+              <span className="italic text-slate-400">E-posta girilmedi</span>
+            )}
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-600">
             <Phone className="h-4 w-4 text-slate-400 shrink-0" />
@@ -1981,17 +2052,466 @@ export function StudentDetailView({
             </div>
           )}
 
+          {student.program === "VISA_CONSULTING" && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                  <h3 className="text-base font-bold text-brand-900 flex items-center gap-2">
+                    <Stamp className="h-5 w-5 text-rose-500" />
+                    Vize Başvuru &amp; Planlanan Randevu Bilgileri
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Hedef ülke, vize kategorisi ve planlanan randevu tarihi doğrudan Vize Danışmanlığı tablosuna yansır.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => {
+                    setProgramSavedMsg(null);
+                    startTransition(async () => {
+                      const res = await updateVisaDetail(student.id, {
+                        destinationCountry: visaForm.destinationCountry.trim(),
+                        visaType: visaForm.visaType,
+                        appointmentDate: visaForm.appointmentDate || null,
+                        applicationDate: visaForm.applicationDate || null,
+                        visaDeadline: visaForm.visaDeadline || null,
+                        targetConsulate: visaForm.targetConsulate || null,
+                        decisionStatus: visaForm.decisionStatus || null,
+                        ukviLink: visaForm.ukviLink || null,
+                        notes: visaForm.notes || null,
+                      });
+                      if (res.success) {
+                        setProgramSavedMsg({
+                          type: "ok",
+                          text: "Vize başvuru ve randevu bilgileri kaydedildi.",
+                        });
+                        router.refresh();
+                      } else {
+                        setProgramSavedMsg({ type: "err", text: res.error });
+                      }
+                    });
+                  }}
+                  className="rounded-xl bg-brand-700 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800 disabled:opacity-50 transition-colors"
+                >
+                  {isPending ? "Kaydediliyor…" : "Vize Bilgilerini Kaydet"}
+                </button>
+              </div>
+
+              {programSavedMsg && (
+                <div
+                  className={cn(
+                    "rounded-xl border px-3.5 py-2 text-xs font-semibold",
+                    programSavedMsg.type === "ok"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-rose-200 bg-rose-50 text-rose-800",
+                  )}
+                >
+                  {programSavedMsg.text}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">
+                    Hedef Ülke
+                  </label>
+                  <input
+                    type="text"
+                    value={visaForm.destinationCountry}
+                    onChange={(e) =>
+                      setVisaForm({ ...visaForm, destinationCountry: e.target.value })
+                    }
+                    placeholder="Örn: Almanya, İtalya, İngiltere, ABD"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">
+                    Vize Kategorisi
+                  </label>
+                  <select
+                    value={visaForm.visaType}
+                    onChange={(e) =>
+                      setVisaForm({
+                        ...visaForm,
+                        visaType: e.target.value as any,
+                      })
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  >
+                    <option value="TOURIST">Turistik Vize</option>
+                    <option value="STUDENT">Öğrenci Vizesi</option>
+                    <option value="WORK">Ticari / Çalışma Vizesi</option>
+                    <option value="TRANSIT">Transit Vize</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">
+                    Planlanan Randevu Tarihi
+                  </label>
+                  <input
+                    type="date"
+                    value={visaForm.appointmentDate}
+                    onChange={(e) =>
+                      setVisaForm({ ...visaForm, appointmentDate: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">
+                    Başvuru Tarihi
+                  </label>
+                  <input
+                    type="date"
+                    value={visaForm.applicationDate}
+                    onChange={(e) =>
+                      setVisaForm({ ...visaForm, applicationDate: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">
+                    Son Tarih / Deadline
+                  </label>
+                  <input
+                    type="date"
+                    value={visaForm.visaDeadline}
+                    onChange={(e) =>
+                      setVisaForm({ ...visaForm, visaDeadline: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">
+                    Başvuru Merkezi / Konsolosluk
+                  </label>
+                  <input
+                    type="text"
+                    value={visaForm.targetConsulate}
+                    onChange={(e) =>
+                      setVisaForm({ ...visaForm, targetConsulate: e.target.value })
+                    }
+                    placeholder="Örn: VFS Global / iDATA İstanbul"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">
+                    Başvuru Durumu
+                  </label>
+                  <select
+                    value={visaForm.decisionStatus}
+                    onChange={(e) =>
+                      setVisaForm({ ...visaForm, decisionStatus: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  >
+                    <option value="WAITING_APPOINTMENT">Randevu Bekliyor</option>
+                    <option value="APPOINTMENT_SCHEDULED">Randevu Planlandı</option>
+                    <option value="IN_REVIEW">Değerlendirmede</option>
+                    <option value="APPROVED">Vize Onaylandı</option>
+                    <option value="REJECTED">Vize Reddedildi</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block font-semibold text-slate-600">
+                    UKVI / Başvuru Portal Linki
+                  </label>
+                  <input
+                    type="url"
+                    value={visaForm.ukviLink}
+                    onChange={(e) =>
+                      setVisaForm({ ...visaForm, ukviLink: e.target.value })
+                    }
+                    placeholder="https://..."
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="mb-1 block font-semibold text-slate-600">
+                    Danışman Notları
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={visaForm.notes}
+                    onChange={(e) =>
+                      setVisaForm({ ...visaForm, notes: e.target.value })
+                    }
+                    placeholder="Randevu slotu takibi, evrak durumu, ek talepler..."
+                    className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {student.program === "ACADEMY" && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                  <h3 className="text-base font-bold text-brand-900 flex items-center gap-2">
+                    <GraduationCap className="h-5 w-5 text-purple-600" />
+                    Akademik Hedef &amp; Sınav Bilgileri
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Hedef ülke, üniversite, bölüm ve IELTS/başvuru durumunu buradan güncelleyebilirsiniz.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => {
+                    setProgramSavedMsg(null);
+                    startTransition(async () => {
+                      const res = await updateAcademyDetail(student.id, {
+                        targetCountry: academyForm.targetCountry || null,
+                        targetUniversity: academyForm.targetUniversity || null,
+                        targetProgram: academyForm.targetProgram || null,
+                        academicLevel: academyForm.academicLevel
+                          ? (academyForm.academicLevel as any)
+                          : null,
+                        intakeYear: academyForm.intakeYear
+                          ? (academyForm.intakeYear as any)
+                          : null,
+                        intakeSeason: academyForm.intakeSeason || null,
+                        applicationStatus: academyForm.applicationStatus || null,
+                        ieltsOverall: academyForm.ieltsOverall
+                          ? (academyForm.ieltsOverall as any)
+                          : null,
+                        notes: academyForm.notes || null,
+                      });
+                      if (res.success) {
+                        setProgramSavedMsg({
+                          type: "ok",
+                          text: "Akademik hedef bilgileri kaydedildi.",
+                        });
+                        router.refresh();
+                      } else {
+                        setProgramSavedMsg({ type: "err", text: res.error });
+                      }
+                    });
+                  }}
+                  className="rounded-xl bg-brand-700 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800 disabled:opacity-50 transition-colors"
+                >
+                  {isPending ? "Kaydediliyor…" : "Akademik Bilgileri Kaydet"}
+                </button>
+              </div>
+
+              {programSavedMsg && (
+                <div
+                  className={cn(
+                    "rounded-xl border px-3.5 py-2 text-xs font-semibold",
+                    programSavedMsg.type === "ok"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-rose-200 bg-rose-50 text-rose-800",
+                  )}
+                >
+                  {programSavedMsg.text}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">
+                    Hedef Ülke
+                  </label>
+                  <input
+                    type="text"
+                    value={academyForm.targetCountry}
+                    onChange={(e) =>
+                      setAcademyForm({ ...academyForm, targetCountry: e.target.value })
+                    }
+                    placeholder="Örn: Almanya, İngiltere"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">
+                    Hedef Üniversite
+                  </label>
+                  <input
+                    type="text"
+                    value={academyForm.targetUniversity}
+                    onChange={(e) =>
+                      setAcademyForm({ ...academyForm, targetUniversity: e.target.value })
+                    }
+                    placeholder="Örn: TU Munich"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">
+                    Hedef Bölüm
+                  </label>
+                  <input
+                    type="text"
+                    value={academyForm.targetProgram}
+                    onChange={(e) =>
+                      setAcademyForm({ ...academyForm, targetProgram: e.target.value })
+                    }
+                    placeholder="Örn: Computer Science MSc"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">
+                    Eğitim Seviyesi
+                  </label>
+                  <select
+                    value={academyForm.academicLevel}
+                    onChange={(e) =>
+                      setAcademyForm({ ...academyForm, academicLevel: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  >
+                    <option value="">Seçiniz</option>
+                    <option value="HIGH_SCHOOL">Lise</option>
+                    <option value="UNDERGRADUATE">Lisans</option>
+                    <option value="MASTERS">Yüksek Lisans</option>
+                    <option value="PHD">Doktora</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">
+                    Başlangıç Yılı / Dönem
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="number"
+                      value={academyForm.intakeYear}
+                      onChange={(e) =>
+                        setAcademyForm({ ...academyForm, intakeYear: e.target.value })
+                      }
+                      placeholder="2026"
+                      className="w-24 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                    />
+                    <input
+                      type="text"
+                      value={academyForm.intakeSeason}
+                      onChange={(e) =>
+                        setAcademyForm({ ...academyForm, intakeSeason: e.target.value })
+                      }
+                      placeholder="Güz / Fall"
+                      className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">
+                    Başvuru Durumu &amp; IELTS
+                  </label>
+                  <div className="flex gap-2">
+                    <select
+                      value={academyForm.applicationStatus}
+                      onChange={(e) =>
+                        setAcademyForm({
+                          ...academyForm,
+                          applicationStatus: e.target.value,
+                        })
+                      }
+                      className="flex-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm"
+                    >
+                      <option value="Hazırlanıyor">Hazırlanıyor</option>
+                      <option value="Gönderildi">Gönderildi</option>
+                      <option value="Şartlı Kabul">Şartlı Kabul</option>
+                      <option value="Şartsız Kabul">Kesin Kabul</option>
+                      <option value="Red">Reddedildi</option>
+                    </select>
+                    <input
+                      type="number"
+                      step="0.5"
+                      value={academyForm.ieltsOverall}
+                      onChange={(e) =>
+                        setAcademyForm({ ...academyForm, ieltsOverall: e.target.value })
+                      }
+                      placeholder="IELTS"
+                      className="w-20 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="mb-1 block font-semibold text-slate-600">
+                    Akademik Notlar
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={academyForm.notes}
+                    onChange={(e) =>
+                      setAcademyForm({ ...academyForm, notes: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
           {student.program === "SUMMER_CAMP" && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-              <h3 className="text-base font-bold text-brand-900 flex items-center gap-2">
-                <Sun className="h-5 w-5 text-amber-500" />
-                Yaz Okulu &amp; UKVI Grup Vize Bilgileri
-              </h3>
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <h3 className="text-base font-bold text-brand-900 flex items-center gap-2">
+                  <Sun className="h-5 w-5 text-amber-500" />
+                  Yaz Okulu &amp; UKVI Grup Vize Bilgileri
+                </h3>
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => {
+                    setProgramSavedMsg(null);
+                    startTransition(async () => {
+                      const res = await updateSummerCampDetail(student.id, {
+                        targetCountry: campForm.targetCountry || null,
+                        campName: campForm.campName || null,
+                        campProvider: campForm.campProvider || null,
+                        startDate: campForm.startDate || null,
+                        endDate: campForm.endDate || null,
+                        guardianName: campForm.guardianName || null,
+                        guardianPhone: campForm.guardianPhone || null,
+                        guardianEmail: campForm.guardianEmail || null,
+                        ukviLink: campForm.ukviLink || null,
+                        visaAppointmentDate: campForm.visaAppointmentDate || null,
+                        visaStatus: campForm.visaStatus || null,
+                        notes: campForm.notes || null,
+                      });
+                      if (res.success) {
+                        setProgramSavedMsg({
+                          type: "ok",
+                          text: "Yaz okulu ve vize bilgileri kaydedildi.",
+                        });
+                        router.refresh();
+                      } else {
+                        setProgramSavedMsg({ type: "err", text: res.error });
+                      }
+                    });
+                  }}
+                  className="rounded-xl bg-brand-700 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800 disabled:opacity-50 transition-colors"
+                >
+                  {isPending ? "Kaydediliyor…" : "Yaz Okulu Bilgilerini Kaydet"}
+                </button>
+              </div>
+
+              {programSavedMsg && (
+                <div
+                  className={cn(
+                    "rounded-xl border px-3.5 py-2 text-xs font-semibold",
+                    programSavedMsg.type === "ok"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : "border-rose-200 bg-rose-50 text-rose-800",
+                  )}
+                >
+                  {programSavedMsg.text}
+                </div>
+              )}
+
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
                 <div className="rounded-xl bg-slate-50 p-3">
                   <span className="text-slate-400 block">Kamp / Merkez</span>
                   <span className="font-bold text-slate-900">
-                    {summerCampDetail?.campName || "Oxford Campus"}
+                    {summerCampDetail?.campName || "Belirtilmedi"}
                   </span>
                 </div>
                 <div className="rounded-xl bg-slate-50 p-3">
@@ -2023,6 +2543,101 @@ export function StudentDetailView({
                       ? formatDate(summerCampDetail.visaAppointmentDate)
                       : "Bekleniyor"}
                   </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs pt-2 border-t border-slate-100">
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">Hedef Ülke</label>
+                  <input
+                    type="text"
+                    value={campForm.targetCountry}
+                    onChange={(e) => setCampForm({ ...campForm, targetCountry: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">Kamp / Merkez Adı</label>
+                  <input
+                    type="text"
+                    value={campForm.campName}
+                    onChange={(e) => setCampForm({ ...campForm, campName: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">Tedarikçi / Partner</label>
+                  <input
+                    type="text"
+                    value={campForm.campProvider}
+                    onChange={(e) => setCampForm({ ...campForm, campProvider: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">Kamp Başlangıç</label>
+                  <input
+                    type="date"
+                    value={campForm.startDate}
+                    onChange={(e) => setCampForm({ ...campForm, startDate: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">Kamp Bitiş</label>
+                  <input
+                    type="date"
+                    value={campForm.endDate}
+                    onChange={(e) => setCampForm({ ...campForm, endDate: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">Planlanan Vize Randevusu</label>
+                  <input
+                    type="date"
+                    value={campForm.visaAppointmentDate}
+                    onChange={(e) =>
+                      setCampForm({ ...campForm, visaAppointmentDate: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">Veli Ad Soyad</label>
+                  <input
+                    type="text"
+                    value={campForm.guardianName}
+                    onChange={(e) => setCampForm({ ...campForm, guardianName: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">Veli Telefon</label>
+                  <input
+                    type="tel"
+                    value={campForm.guardianPhone}
+                    onChange={(e) => setCampForm({ ...campForm, guardianPhone: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-slate-600">UKVI Linki</label>
+                  <input
+                    type="url"
+                    value={campForm.ukviLink}
+                    onChange={(e) => setCampForm({ ...campForm, ukviLink: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="mb-1 block font-semibold text-slate-600">Notlar &amp; Sağlık Bilgisi</label>
+                  <textarea
+                    rows={2}
+                    value={campForm.notes}
+                    onChange={(e) => setCampForm({ ...campForm, notes: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm"
+                  />
                 </div>
               </div>
             </div>
@@ -3171,10 +3786,10 @@ export function StudentDetailView({
         />
       )}
 
-      {showEmailModal && (
+      {showEmailModal && displayEmail && (
         <EmailComposeModal
           recipientName={student.user.fullName}
-          recipientEmail={student.user.email}
+          recipientEmail={displayEmail}
           programLabel={PROGRAM_LABELS[student.program as Program]}
           studentId={student.id}
           onClose={() => setShowEmailModal(false)}

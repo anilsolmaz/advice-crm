@@ -1,7 +1,8 @@
 // components/crm/students/modal/tabs/EmergencyContactTab.tsx
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Save } from "lucide-react";
 import type { CRMStudentProfile } from "@/types/crm";
 import { updateStudentProfile } from "@/actions/crm/students";
@@ -13,24 +14,46 @@ interface Props {
 }
 
 export function EmergencyContactTab({ profile, studentId }: Props) {
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [statusMsg, setStatusMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   function handleSave(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    startTransition(() => {
-      updateStudentProfile(studentId, {
-        emergencyContactName: fd.get("emergencyContactName") as string,
-        emergencyContactRelationship: fd.get("emergencyContactRelationship") as string,
-        emergencyContactPhone: fd.get("emergencyContactPhone") as string,
-        passportNumber: fd.get("passportNumber") as string,
-        passportCountry: fd.get("passportCountry") as string,
+    setStatusMsg(null);
+    startTransition(async () => {
+      const res = await updateStudentProfile(studentId, {
+        emergencyContactName: (fd.get("emergencyContactName") as string) || null,
+        emergencyContactRelationship: (fd.get("emergencyContactRelationship") as string) || null,
+        emergencyContactPhone: (fd.get("emergencyContactPhone") as string) || null,
+        passportNumber: (fd.get("passportNumber") as string) || null,
+        passportCountry: (fd.get("passportCountry") as string) || null,
+        passportIssueDate: (fd.get("passportIssueDate") as string) || null,
+        passportExpiry: (fd.get("passportExpiry") as string) || null,
       });
+      if (res.success) {
+        setStatusMsg({ type: "ok", text: "Acil durum ve pasaport bilgileri kaydedildi." });
+        router.refresh();
+      } else {
+        setStatusMsg({ type: "err", text: res.error });
+      }
     });
   }
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
+      {statusMsg && (
+        <div
+          className={`rounded-xl border px-3.5 py-2 text-xs font-semibold ${
+            statusMsg.type === "ok"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-rose-200 bg-rose-50 text-rose-800"
+          }`}
+        >
+          {statusMsg.text}
+        </div>
+      )}
       <Section title="Acil İletişim Kişisi">
         <div className="grid grid-cols-2 gap-4">
           <FormField label="Ad Soyad" name="emergencyContactName" defaultValue={profile?.emergencyContactName ?? ""} />

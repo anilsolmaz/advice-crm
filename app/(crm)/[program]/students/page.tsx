@@ -126,6 +126,7 @@ export default async function ProgramStudentsPage({ params }: Props) {
           userId: s.userId,
           leadId: s.leadId,
           advisorId: s.advisorId,
+          advisorName: s.advisor?.fullName ?? null,
           program: s.program,
           isActive: s.isActive,
           createdAt: s.createdAt,

@@ -745,8 +745,8 @@ export async function convertLeadToStudent(
       await tx.visaDetail.create({
         data: {
           studentId: student.id,
-          visaType: "STUDENT",
-          destinationCountry: "ABD",
+          visaType: "TOURIST",
+          destinationCountry: "",
         },
       });
     }

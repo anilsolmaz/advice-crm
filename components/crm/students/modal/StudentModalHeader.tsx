@@ -12,6 +12,7 @@ import { advanceWatStep } from "@/actions/crm/students";
 import { normalizeWatStageIndex } from "@/lib/portal/programConfig";
 import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/date";
+import { formatDisplayEmail } from "@/lib/utils/email";
 
 // ── WAT 8-step operational progress stepper ───────────────────────────────────
 
@@ -60,10 +61,14 @@ export function StudentModalHeader({ student, watDetail }: Props) {
     });
   }
 
-  const cleanAdvisor = (student.user as any)?.advisor?.fullName || (student as any).advisorName;
+  const cleanAdvisor =
+    (student as any).advisorName ||
+    (student as any).advisor?.fullName ||
+    (student.user as any)?.advisor?.fullName;
   const cleanAdvisorText = cleanAdvisor
-    ? cleanAdvisor.replace(/\s*\(\s*Danışman\s*\)/gi, "").trim()
+    ? String(cleanAdvisor).replace(/\s*\(\s*Danışman\s*\)/gi, "").trim()
     : "Atanmamış";
+  const displayEmail = formatDisplayEmail(student.user.email);
 
   return (
     <div className="p-6">
@@ -96,15 +101,17 @@ export function StudentModalHeader({ student, watDetail }: Props) {
                     {student.user.phone}
                   </span>
                 )}
-                {student.user.email && (
-                  <>
-                    <span className="text-slate-300">·</span>
-                    <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
-                      <Mail className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                      {student.user.email}
-                    </span>
-                  </>
-                )}
+                <>
+                  <span className="text-slate-300">·</span>
+                  <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
+                    <Mail className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    {displayEmail ? (
+                      displayEmail
+                    ) : (
+                      <span className="italic text-slate-400">E-posta girilmedi</span>
+                    )}
+                  </span>
+                </>
                 <span className="text-slate-300">·</span>
                 <span className="inline-flex items-center gap-1.5 text-slate-600">
                   <User className="h-3.5 w-3.5 text-slate-400 shrink-0" />
@@ -130,14 +137,16 @@ export function StudentModalHeader({ student, watDetail }: Props) {
                   WhatsApp
                 </a>
               )}
-              <button
-                type="button"
-                onClick={() => setShowEmailModal(true)}
-                className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-800 transition-colors shadow-xs"
-              >
-                <Mail className="h-4 w-4 text-sky-300" />
-                Mail Gönder
-              </button>
+              {displayEmail && (
+                <button
+                  type="button"
+                  onClick={() => setShowEmailModal(true)}
+                  className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-800 transition-colors shadow-xs"
+                >
+                  <Mail className="h-4 w-4 text-sky-300" />
+                  Mail Gönder
+                </button>
+              )}
               <button
                 onClick={() => window.print()}
                 className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors shadow-xs"

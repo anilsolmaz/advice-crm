@@ -17,13 +17,17 @@ import {
   Plus,
   BarChart3,
   Trash2,
+  Globe,
+  CalendarClock,
+  ArrowUpDown,
 } from "lucide-react";
 import type { Program } from "@prisma/client";
 import { PROGRAM_LABELS } from "@/types/crm";
 import { ProgramBadge } from "@/components/crm/common/ProgramBadge";
 import { formatDate } from "@/lib/utils/date";
+import { formatDisplayEmail } from "@/lib/utils/email";
 import { cn } from "@/lib/utils/cn";
-import { StudentModal } from "./modal/StudentModal";
+import { StudentModal, type StudentModalTabKey } from "./modal/StudentModal";
 import { createWatSeason, deferStudentToSeason } from "@/actions/crm/seasons";
 import { deleteStudent } from "@/actions/crm/students";
 
@@ -57,6 +61,35 @@ interface Props {
   isAdmin?: boolean;
 }
 
+const VISA_TYPE_LABELS: Record<string, string> = {
+  TOURIST: "Turistik",
+  STUDENT: "Öğrenci",
+  WORK: "Ticari / Çalışma",
+  TRANSIT: "Transit",
+};
+
+const VISA_DECISION_META: Record<
+  string,
+  { label: string; className: string }
+> = {
+  APPROVED: {
+    label: "Onaylandı",
+    className: "bg-emerald-50 border-emerald-200 text-emerald-700",
+  },
+  REJECTED: {
+    label: "Reddedildi",
+    className: "bg-rose-50 border-rose-200 text-rose-700",
+  },
+  IN_REVIEW: {
+    label: "İnceleniyor",
+    className: "bg-amber-50 border-amber-200 text-amber-700",
+  },
+  APPOINTMENT_SCHEDULED: {
+    label: "Randevu Alındı",
+    className: "bg-brand-50 border-brand-200 text-brand-700",
+  },
+};
+
 export function StudentTable({
   students,
   programFilter,
@@ -65,6 +98,7 @@ export function StudentTable({
 }: Props) {
   const router = useRouter();
   const isWat = programFilter === "WORK_AND_TRAVEL";
+  const isVisa = programFilter === "VISA_CONSULTING";
   const defaultSeasonYear =
     seasons.find((s) => s.isDefault)?.year ??
     seasons[0]?.year ??
@@ -88,7 +122,12 @@ export function StudentTable({
   const [advisorFilter, setAdvisorFilter] = useState<string>("ALL");
   const [sponsorFilter, setSponsorFilter] = useState<string>("ALL");
   const [placementFilter, setPlacementFilter] = useState<string>("ALL");
+  const [countryFilter, setCountryFilter] = useState<string>("ALL");
+  const [sortBy, setSortBy] = useState<"CREATED" | "APPOINTMENT">(
+    isVisa ? "APPOINTMENT" : "CREATED",
+  );
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+  const [selectedModalTab, setSelectedModalTab] = useState<StudentModalTabKey>("history");
   const [isPending, startTransition] = useTransition();
   const [toast, setToast] = useState<string | null>(null);
 
@@ -96,6 +135,18 @@ export function StudentTable({
   const uniqueSponsors = Array.from(
     new Set(students.map((s) => s.fullDetail?.watDetail?.sponsorName).filter(Boolean))
   ) as string[];
+  const uniqueCountries = Array.from(
+    new Set(
+      students
+        .map((s) => (s.fullDetail?.visaDetail?.destinationCountry || "").trim())
+        .filter(Boolean),
+    ),
+  ).sort((a, b) => a.localeCompare(b, "tr"));
+
+  function openQuickLook(studentId: string, initialTab: StudentModalTabKey = "history") {
+    setSelectedModalTab(initialTab);
+    setSelectedStudentId(studentId);
+  }
   const uniqueYears = Array.from(
     new Set([
       ...seasons.map((s) => s.year),
@@ -177,11 +228,31 @@ export function StudentTable({
 
   const filtered = students
     .filter((s) => {
+      const q = search.toLowerCase();
+      const displayEmail = formatDisplayEmail(s.email) || "";
+      const visaCountry = (s.fullDetail?.visaDetail?.destinationCountry || "").trim();
+      const visaConsulate = (s.fullDetail?.visaDetail?.targetConsulate || "").trim();
+      const langSchool = (s.fullDetail?.languageDetail?.schoolName || "").trim();
+      const langCountry = (s.fullDetail?.languageDetail?.targetCountry || "").trim();
+      const acadUni = (s.fullDetail?.academyDetail?.targetUniversity || "").trim();
+      const acadCountry = (s.fullDetail?.academyDetail?.targetCountry || "").trim();
+      const campName = (s.fullDetail?.summerCampDetail?.campName || "").trim();
+      const campCountry = (s.fullDetail?.summerCampDetail?.targetCountry || "").trim();
+
       const matchesSearch =
-        s.fullName.toLowerCase().includes(search.toLowerCase()) ||
-        s.email.toLowerCase().includes(search.toLowerCase()) ||
+        !q ||
+        s.fullName.toLowerCase().includes(q) ||
+        displayEmail.toLowerCase().includes(q) ||
         (s.phone && s.phone.includes(search)) ||
-        (s.universityName && s.universityName.toLowerCase().includes(search.toLowerCase()));
+        (s.universityName && s.universityName.toLowerCase().includes(q)) ||
+        visaCountry.toLowerCase().includes(q) ||
+        visaConsulate.toLowerCase().includes(q) ||
+        langSchool.toLowerCase().includes(q) ||
+        langCountry.toLowerCase().includes(q) ||
+        acadUni.toLowerCase().includes(q) ||
+        acadCountry.toLowerCase().includes(q) ||
+        campName.toLowerCase().includes(q) ||
+        campCountry.toLowerCase().includes(q);
 
       const matchesStatus =
         activeFilter === "ALL" ||
@@ -196,6 +267,11 @@ export function StudentTable({
       const matchesAdvisor = advisorFilter === "ALL" || s.advisorName === advisorFilter;
       const studentSponsor = s.fullDetail?.watDetail?.sponsorName;
       const matchesSponsor = sponsorFilter === "ALL" || studentSponsor === sponsorFilter;
+
+      const matchesCountry =
+        !isVisa ||
+        countryFilter === "ALL" ||
+        (countryFilter === "NONE" ? !visaCountry : visaCountry === countryFilter);
 
       const hasJob = !!s.fullDetail?.watDetail?.employerName;
       const matchesPlacement =
@@ -212,11 +288,25 @@ export function StudentTable({
         matchesSeason &&
         matchesAdvisor &&
         matchesSponsor &&
+        matchesCountry &&
         matchesPlacement &&
         matchesProg
       );
     })
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    .sort((a, b) => {
+      if (isVisa && sortBy === "APPOINTMENT") {
+        const aApp = a.fullDetail?.visaDetail?.appointmentDate
+          ? new Date(a.fullDetail.visaDetail.appointmentDate).getTime()
+          : null;
+        const bApp = b.fullDetail?.visaDetail?.appointmentDate
+          ? new Date(b.fullDetail.visaDetail.appointmentDate).getTime()
+          : null;
+        if (aApp !== null && bApp !== null) return aApp - bApp;
+        if (aApp !== null) return -1;
+        if (bApp !== null) return 1;
+      }
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
 
   return (
     <div className="space-y-3">
@@ -291,7 +381,11 @@ export function StudentTable({
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="İsim, e-posta, telefon veya üniversite ara…"
+            placeholder={
+              isVisa
+                ? "İsim, telefon, ülke veya konsolosluk ara…"
+                : "İsim, e-posta, telefon veya üniversite ara…"
+            }
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full rounded-xl border border-slate-200 py-1.5 pl-9 pr-3 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
@@ -377,6 +471,40 @@ export function StudentTable({
               <option value="PENDING">İş Bekliyor</option>
             </select>
           )}
+
+          {isVisa && (
+            <>
+              <select
+                value={countryFilter}
+                onChange={(e) => setCountryFilter(e.target.value)}
+                className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
+              >
+                <option value="ALL">Ülke: Tümü</option>
+                {uniqueCountries.map((country) => (
+                  <option key={country} value={country}>
+                    {country}
+                  </option>
+                ))}
+                <option value="NONE">Ülke Girilmemiş</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setSortBy((prev) => (prev === "APPOINTMENT" ? "CREATED" : "APPOINTMENT"))
+                }
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors",
+                  sortBy === "APPOINTMENT"
+                    ? "border-brand-200 bg-brand-50 text-brand-700"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+                )}
+              >
+                <ArrowUpDown className="h-3.5 w-3.5" />
+                {sortBy === "APPOINTMENT" ? "Randevu Tarihine Göre" : "Kayıt Tarihine Göre"}
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -386,31 +514,49 @@ export function StudentTable({
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-100 bg-slate-50/75">
               <tr>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Öğrenci Bilgisi</th>
-                {!isWat && (
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  {isVisa ? "Başvuru Sahibi" : "Öğrenci Bilgisi"}
+                </th>
+                {!isWat && !isVisa && (
                   <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Program</th>
                 )}
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  {isWat ? "Üniversite & İş / Sponsor" : "Üniversite / Hedef"}
+                  {isWat
+                    ? "Üniversite & İş / Sponsor"
+                    : isVisa
+                    ? "Ülke / Vize Türü"
+                    : "Üniversite / Hedef"}
                 </th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Danışman</th>
-                {!isWat && (
+                {!isWat && !isVisa && (
                   <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Ödeme Durumu</th>
                 )}
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Kayıt Tarihi</th>
+                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  {isVisa ? "Planlanan Randevu Tarihi" : "Kayıt Tarihi"}
+                </th>
                 <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">İşlemler</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={isWat ? 5 : 7} className="py-12 text-center text-sm text-slate-400">
+                  <td colSpan={isWat || isVisa ? 5 : 7} className="py-12 text-center text-sm text-slate-400">
                     Bu filtreye uygun kayıtlı öğrenci bulunamadı.
                   </td>
                 </tr>
               ) : (
                 filtered.map((student) => {
                   const wat = student.fullDetail?.watDetail;
+                  const visa = student.fullDetail?.visaDetail;
+                  const lang = student.fullDetail?.languageDetail;
+                  const acad = student.fullDetail?.academyDetail;
+                  const camp = student.fullDetail?.summerCampDetail;
+                  const displayEmail = formatDisplayEmail(student.email);
+                  const visaCountry = (visa?.destinationCountry || "").trim();
+                  const visaDecision = visa?.decisionStatus
+                    ? VISA_DECISION_META[String(visa.decisionStatus).toUpperCase()]
+                    : null;
+
                   return (
                     <tr key={student.id} className="group hover:bg-slate-50/80 transition-colors">
                       {/* Name & Contact */}
@@ -440,7 +586,12 @@ export function StudentTable({
                             </div>
                             <div className="flex items-center gap-3 text-xs text-slate-400 mt-0.5">
                               <span className="flex items-center gap-1">
-                                <Mail className="h-3 w-3" /> {student.email}
+                                <Mail className="h-3 w-3" />
+                                {displayEmail ? (
+                                  displayEmail
+                                ) : (
+                                  <span className="italic text-slate-400">E-posta girilmedi</span>
+                                )}
                               </span>
                               {student.phone && (
                                 <span className="flex items-center gap-1">
@@ -452,40 +603,105 @@ export function StudentTable({
                         </div>
                       </td>
 
-                      {/* Program (hidden in WAT-only view) */}
-                      {!isWat && (
+                      {/* Program (hidden in WAT-only & Visa-only view) */}
+                      {!isWat && !isVisa && (
                         <td className="px-4 py-3">
                           <ProgramBadge program={student.program} showIcon />
                         </td>
                       )}
 
-                      {/* University / WAT Sponsor & Job */}
+                      {/* Target Column (Country for Visa, University/Sponsor for WAT, Target for other programs) */}
                       <td className="px-4 py-3 text-xs text-slate-600">
-                        {student.universityName ? (
-                          <div className="flex items-center gap-1.5 font-medium text-slate-800">
-                            <GraduationCap className="h-3.5 w-3.5 text-brand-500 shrink-0" />
-                            <span className="truncate max-w-[200px]">{student.universityName}</span>
+                        {isVisa || student.program === "VISA_CONSULTING" ? (
+                          <div className="space-y-1">
+                            {visaCountry ? (
+                              <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                                <Globe className="h-3.5 w-3.5 text-brand-600 shrink-0" />
+                                <span>{visaCountry}</span>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => openQuickLook(student.id, "job")}
+                                className="inline-flex items-center gap-1 text-amber-700 hover:text-brand-700 font-medium underline decoration-dashed underline-offset-2"
+                              >
+                                <Globe className="h-3.5 w-3.5" />
+                                Ülke girilmedi · Ekle
+                              </button>
+                            )}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {visa?.visaType && (
+                                <span className="rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                                  {VISA_TYPE_LABELS[visa.visaType] || visa.visaType}
+                                </span>
+                              )}
+                              {visa?.targetConsulate && (
+                                <span className="text-[10px] text-slate-500 truncate max-w-[160px]">
+                                  {visa.targetConsulate}
+                                </span>
+                              )}
+                              {visaDecision && (
+                                <span
+                                  className={cn(
+                                    "rounded border px-1.5 py-0.5 text-[10px] font-bold",
+                                    visaDecision.className,
+                                  )}
+                                >
+                                  {visaDecision.label}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         ) : (
-                          <span className="text-slate-400 italic">Üniversite girilmedi</span>
-                        )}
-                        {isWat && (
-                          <div className="mt-1 flex items-center gap-1.5 flex-wrap">
-                            {wat?.sponsorName && (
-                              <span className="rounded bg-brand-50 border border-brand-200 px-1.5 py-0.5 text-[10px] font-bold text-brand-700">
-                                {wat.sponsorName}
-                              </span>
-                            )}
-                            {wat?.employerName ? (
-                              <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 truncate max-w-[180px]">
-                                {wat.employerName}
-                              </span>
+                          <>
+                            {isWat ? (
+                              student.universityName ? (
+                                <div className="flex items-center gap-1.5 font-medium text-slate-800">
+                                  <GraduationCap className="h-3.5 w-3.5 text-brand-500 shrink-0" />
+                                  <span className="truncate max-w-[200px]">{student.universityName}</span>
+                                </div>
+                              ) : (
+                                <span className="text-slate-400 italic">Üniversite girilmedi</span>
+                              )
                             ) : (
-                              <span className="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
-                                İş Bekliyor
-                              </span>
+                              (() => {
+                                const targetLabel =
+                                  student.program === "LANGUAGE_SCHOOL"
+                                    ? lang?.schoolName || lang?.targetCountry || student.universityName
+                                    : student.program === "ACADEMY"
+                                    ? acad?.targetUniversity || acad?.targetCountry || student.universityName
+                                    : student.program === "SUMMER_CAMP"
+                                    ? camp?.campName || camp?.targetCountry || student.universityName
+                                    : student.universityName;
+                                return targetLabel ? (
+                                  <div className="flex items-center gap-1.5 font-medium text-slate-800">
+                                    <GraduationCap className="h-3.5 w-3.5 text-brand-500 shrink-0" />
+                                    <span className="truncate max-w-[200px]">{targetLabel}</span>
+                                  </div>
+                                ) : (
+                                  <span className="text-slate-400 italic">Hedef girilmedi</span>
+                                );
+                              })()
                             )}
-                          </div>
+                            {isWat && (
+                              <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+                                {wat?.sponsorName && (
+                                  <span className="rounded bg-brand-50 border border-brand-200 px-1.5 py-0.5 text-[10px] font-bold text-brand-700">
+                                    {wat.sponsorName}
+                                  </span>
+                                )}
+                                {wat?.employerName ? (
+                                  <span className="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 truncate max-w-[180px]">
+                                    {wat.employerName}
+                                  </span>
+                                ) : (
+                                  <span className="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
+                                    İş Bekliyor
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </>
                         )}
                       </td>
 
@@ -494,8 +710,8 @@ export function StudentTable({
                         {student.advisorName || <span className="text-slate-400 italic">Atanmadı</span>}
                       </td>
 
-                      {/* Payment Status (Removed for WAT per P1.3) */}
-                      {!isWat && (
+                      {/* Payment Status (Removed for WAT & Visa Consulting) */}
+                      {!isWat && !isVisa && (
                         <td className="px-4 py-3">
                           {student.paymentSummary ? (
                             <div className="space-y-1">
@@ -529,9 +745,53 @@ export function StudentTable({
                         </td>
                       )}
 
-                      {/* Registered Date */}
+                      {/* Planned Visa Appointment Date (for Visa) or Registered Date */}
                       <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
-                        {formatDate(student.createdAt)}
+                        {isVisa ? (
+                          visa?.appointmentDate ? (
+                            (() => {
+                              const appt = new Date(visa.appointmentDate);
+                              const diffDays = Math.ceil(
+                                (appt.getTime() - Date.now()) / (1000 * 60 * 60 * 24),
+                              );
+                              const badgeClass =
+                                visa.decisionStatus === "APPROVED"
+                                  ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                                  : visa.decisionStatus === "REJECTED"
+                                  ? "bg-rose-50 border-rose-200 text-rose-700"
+                                  : diffDays >= 0 && diffDays <= 14
+                                  ? "bg-amber-50 border-amber-200 text-amber-800"
+                                  : diffDays > 14
+                                  ? "bg-brand-50 border-brand-200 text-brand-700"
+                                  : "bg-slate-100 border-slate-200 text-slate-600";
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => openQuickLook(student.id, "job")}
+                                  title="Randevu tarihini güncelle"
+                                  className={cn(
+                                    "inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-semibold transition-colors hover:opacity-85",
+                                    badgeClass,
+                                  )}
+                                >
+                                  <CalendarClock className="h-3.5 w-3.5 shrink-0" />
+                                  {formatDate(appt)}
+                                </button>
+                              );
+                            })()
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openQuickLook(student.id, "job")}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:text-brand-700 underline decoration-dashed underline-offset-2"
+                            >
+                              <CalendarClock className="h-3.5 w-3.5" />
+                              Planlanmadı · Tarih Gir
+                            </button>
+                          )
+                        ) : (
+                          formatDate(student.createdAt)
+                        )}
                       </td>
 
                       {/* Actions */}
@@ -552,7 +812,7 @@ export function StudentTable({
                           {student.fullDetail && (
                             <button
                               type="button"
-                              onClick={() => setSelectedStudentId(student.id)}
+                              onClick={() => openQuickLook(student.id, "history")}
                               className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-brand-600 transition-colors flex items-center gap-1"
                             >
                               <Eye className="h-3.5 w-3.5" />
@@ -590,6 +850,7 @@ export function StudentTable({
       {selectedStudentDetail && (
         <StudentModal
           {...selectedStudentDetail}
+          initialTab={selectedModalTab}
           onClose={() => setSelectedStudentId(null)}
         />
       )}
