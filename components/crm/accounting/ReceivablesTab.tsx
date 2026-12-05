@@ -13,7 +13,7 @@ import {
   RotateCcw,
   Coins,
 } from "lucide-react";
-import type { Currency, Program } from "@prisma/client";
+import type { Program } from "@prisma/client";
 import { toggleInstallmentPaid } from "@/actions/crm/students";
 import { LocalDateTime } from "@/components/common/LocalDateTime";
 import {
@@ -22,7 +22,6 @@ import {
 } from "@/components/crm/students/InstallmentCollectModal";
 import { useSubmitGuard } from "@/lib/hooks/useSubmitGuard";
 import {
-  CURRENCY_ORDER,
   PROGRAM_LABELS,
   formatCurrencyBreakdown,
   formatMoney,
@@ -30,38 +29,27 @@ import {
 } from "@/lib/accounting/currencySummary";
 import { PAYMENT_METHOD_LABELS } from "@/lib/utils/currency";
 import { PROGRAM_STYLES } from "@/types/crm";
-import type { AccountingInstallmentRow, FinancialAccountRow } from "./types";
+import type { AccountingInstallmentRow } from "./types";
 
-export type ReceivableFilterStatus =
-  | "OPEN"
-  | "OVERDUE"
-  | "UPCOMING_30"
-  | "PARTIAL"
-  | "PAID"
-  | "ALL";
+export type ReceivableFilterStatus = "OPEN" | "OVERDUE" | "PAID" | "ALL";
 
 interface Props {
   installments: AccountingInstallmentRow[];
-  financialAccounts: FinancialAccountRow[];
-  advisors: { id: string; fullName: string }[];
-  serverNowIso: string;
+  financialAccounts: FinancialAccountOption[];
   externalStatusSignal?: { status: ReceivableFilterStatus; seq: number } | null;
 }
 
 export function ReceivablesTab({
   installments,
   financialAccounts,
-  advisors,
-  serverNowIso,
   externalStatusSignal,
 }: Props) {
   const router = useRouter();
   const revertGuard = useSubmitGuard();
-  const [statusFilter, setStatusFilter] = useState<ReceivableFilterStatus>("OPEN");
+  const [statusFilter, setStatusFilter] =
+    useState<ReceivableFilterStatus>("OPEN");
   const [search, setSearch] = useState("");
   const [programFilter, setProgramFilter] = useState("ALL");
-  const [advisorFilter, setAdvisorFilter] = useState("ALL");
-  const [currencyFilter, setCurrencyFilter] = useState("ALL");
   const [collectTarget, setCollectTarget] =
     useState<AccountingInstallmentRow | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -75,28 +63,9 @@ export function ReceivablesTab({
     }
   }, [externalStatusSignal]);
 
-  const serverNowMs = useMemo(() => new Date(serverNowIso).getTime(), [serverNowIso]);
-  const thirtyDaysLaterMs = serverNowMs + 30 * 86_400_000;
-
-  const activeAccountOptions: FinancialAccountOption[] = useMemo(
-    () =>
-      financialAccounts
-        .filter((a) => a.isActive)
-        .map((a) => ({
-          id: a.id,
-          name: a.name,
-          type: a.type,
-          currency: a.currency,
-          bankName: a.bankName,
-        })),
-    [financialAccounts],
-  );
-
   const counts = useMemo(() => {
     let overdue = 0;
-    let upcoming30 = 0;
     let open = 0;
-    let partial = 0;
     let paid = 0;
     for (const r of installments) {
       if (r.isPaid) {
@@ -104,68 +73,44 @@ export function ReceivablesTab({
       } else {
         open += 1;
         if (r.isOverdue) overdue += 1;
-        const dueMs = new Date(r.dueDate).getTime();
-        if (!r.isOverdue && dueMs <= thirtyDaysLaterMs) upcoming30 += 1;
-        if (r.paidAmount > 0.01) partial += 1;
       }
     }
-    return { overdue, upcoming30, open, partial, paid, all: installments.length };
-  }, [installments, thirtyDaysLaterMs]);
+    return { overdue, open, paid, all: installments.length };
+  }, [installments]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLocaleLowerCase("tr-TR");
     return installments.filter((r) => {
       if (statusFilter === "OPEN" && r.isPaid) return false;
       if (statusFilter === "OVERDUE" && !r.isOverdue) return false;
-      if (statusFilter === "UPCOMING_30") {
-        const dueMs = new Date(r.dueDate).getTime();
-        if (r.isPaid || r.isOverdue || dueMs > thirtyDaysLaterMs) return false;
-      }
-      if (statusFilter === "PARTIAL" && (r.isPaid || r.paidAmount <= 0.01)) {
-        return false;
-      }
       if (statusFilter === "PAID" && !r.isPaid) return false;
-
       if (programFilter !== "ALL" && r.program !== programFilter) return false;
-      if (advisorFilter !== "ALL" && r.advisorId !== advisorFilter) return false;
-      if (currencyFilter !== "ALL" && r.currency !== currencyFilter) return false;
-
       if (q) {
-        const hay = `${r.studentName} ${r.paymentDescription} ${r.notes || ""}`.toLocaleLowerCase("tr-TR");
+        const hay =
+          `${r.studentName} ${r.paymentDescription} ${r.advisorName || ""}`.toLocaleLowerCase(
+            "tr-TR",
+          );
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [
-    installments,
-    statusFilter,
-    search,
-    programFilter,
-    advisorFilter,
-    currencyFilter,
-    thirtyDaysLaterMs,
-  ]);
+  }, [installments, statusFilter, search, programFilter]);
 
-  const planTotalMap = sumByCurrency(
-    filtered,
-    (r) => r.currency,
-    (r) => r.amount,
-  );
-  const paidTotalMap = sumByCurrency(
-    filtered,
-    (r) => r.currency,
-    (r) => r.paidAmount,
-  );
-  const remainingTotalMap = sumByCurrency(
-    filtered,
-    (r) => r.currency,
-    (r) => r.remainingAmount,
+  const isFiltered = programFilter !== "ALL" || search.trim().length > 0;
+  const filteredRemainingMap = useMemo(
+    () =>
+      sumByCurrency(
+        filtered.filter((r) => !r.isPaid),
+        (r) => r.currency,
+        (r) => r.remainingAmount,
+      ),
+    [filtered],
   );
 
   function handleRevertPaid(row: AccountingInstallmentRow) {
     if (
       !confirm(
-        `${row.studentName} (#${row.sequence} taksit) tahsilat kaydını geri almak istediğinize emin misiniz?`,
+        `${row.studentName} (#${row.sequence} taksit) tahsilatını geri almak istediğinize emin misiniz?`,
       )
     ) {
       return;
@@ -189,10 +134,10 @@ export function ReceivablesTab({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {feedback && (
         <div
-          className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-xs font-bold ${
+          className={`flex items-center justify-between rounded-xl border px-4 py-2 text-xs font-bold ${
             feedback.type === "success"
               ? "border-emerald-200 bg-emerald-50 text-emerald-800"
               : "border-rose-200 bg-rose-50 text-rose-800"
@@ -209,151 +154,89 @@ export function ReceivablesTab({
         </div>
       )}
 
-      {/* Quick status filter bar + search + dropdowns */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              {
-                k: "OVERDUE" as const,
-                label: `Gecikenler (${counts.overdue})`,
-                activeClass: "bg-rose-600 text-white",
-                idleClass: "bg-rose-50 text-rose-700 hover:bg-rose-100",
-              },
-              {
-                k: "UPCOMING_30" as const,
-                label: `Yaklaşan 30 Gün (${counts.upcoming30})`,
-                activeClass: "bg-amber-600 text-white",
-                idleClass: "bg-amber-50 text-amber-800 hover:bg-amber-100",
-              },
-              {
-                k: "OPEN" as const,
-                label: `Tüm Açık Alacaklar (${counts.open})`,
-                activeClass: "bg-brand-900 text-white",
-                idleClass: "bg-slate-100 text-slate-700 hover:bg-slate-200",
-              },
-              {
-                k: "PARTIAL" as const,
-                label: `Kısmi Ödenen (${counts.partial})`,
-                activeClass: "bg-brand-700 text-white",
-                idleClass: "bg-slate-100 text-slate-700 hover:bg-slate-200",
-              },
-              {
-                k: "PAID" as const,
-                label: `Ödenenler (${counts.paid})`,
-                activeClass: "bg-emerald-600 text-white",
-                idleClass: "bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
-              },
-              {
-                k: "ALL" as const,
-                label: `Tümü (${counts.all})`,
-                activeClass: "bg-slate-800 text-white",
-                idleClass: "bg-slate-100 text-slate-700 hover:bg-slate-200",
-              },
-            ]
-          ).map((pill) => (
-            <button
-              key={pill.k}
-              type="button"
-              onClick={() => setStatusFilter(pill.k)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
-                statusFilter === pill.k ? pill.activeClass : pill.idleClass
-              }`}
-            >
-              {pill.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Öğrenci veya plan ara..."
-              className="w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 py-2 text-xs text-slate-800 placeholder:text-slate-400"
-            />
+      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <div className="p-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                {
+                  k: "OPEN" as const,
+                  label: `Açık (${counts.open})`,
+                  active: "bg-brand-900 text-white",
+                  idle: "bg-slate-100 text-slate-700 hover:bg-slate-200",
+                },
+                {
+                  k: "OVERDUE" as const,
+                  label: `Gecikenler (${counts.overdue})`,
+                  active: "bg-rose-600 text-white",
+                  idle: "bg-rose-50 text-rose-700 hover:bg-rose-100",
+                },
+                {
+                  k: "PAID" as const,
+                  label: `Ödenenler (${counts.paid})`,
+                  active: "bg-emerald-600 text-white",
+                  idle: "bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
+                },
+                {
+                  k: "ALL" as const,
+                  label: `Tümü (${counts.all})`,
+                  active: "bg-slate-800 text-white",
+                  idle: "bg-slate-100 text-slate-700 hover:bg-slate-200",
+                },
+              ]
+            ).map((pill) => (
+              <button
+                key={pill.k}
+                type="button"
+                onClick={() => setStatusFilter(pill.k)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                  statusFilter === pill.k ? pill.active : pill.idle
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
           </div>
 
-          <select
-            value={programFilter}
-            onChange={(e) => setProgramFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-          >
-            <option value="ALL">Tüm Programlar</option>
-            {(Object.keys(PROGRAM_LABELS) as Program[]).map((p) => (
-              <option key={p} value={p}>
-                {PROGRAM_LABELS[p]}
-              </option>
-            ))}
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[200px]">
+              <Search className="pointer-events-none absolute left-3 top-2 h-3.5 w-3.5 text-slate-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Öğrenci veya plan ara..."
+                className="w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400"
+              />
+            </div>
 
-          <select
-            value={advisorFilter}
-            onChange={(e) => setAdvisorFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-          >
-            <option value="ALL">Tüm Danışmanlar</option>
-            {advisors.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.fullName}
-              </option>
-            ))}
-          </select>
+            <select
+              value={programFilter}
+              onChange={(e) => setProgramFilter(e.target.value)}
+              className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+            >
+              <option value="ALL">Tüm Programlar</option>
+              {(Object.keys(PROGRAM_LABELS) as Program[]).map((p) => (
+                <option key={p} value={p}>
+                  {PROGRAM_LABELS[p]}
+                </option>
+              ))}
+            </select>
 
-          <select
-            value={currencyFilter}
-            onChange={(e) => setCurrencyFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-          >
-            <option value="ALL">Tüm Para Birimleri</option>
-            {CURRENCY_ORDER.map((c: Currency) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+            {isFiltered && statusFilter !== "PAID" && (
+              <span className="rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-1 text-[11px] font-bold text-rose-700">
+                Kalan:{" "}
+                {formatCurrencyBreakdown(filteredRemainingMap, "0")
+                  .map((x) => x.formatted)
+                  .join(" + ")}
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* Filtered Totals Strip */}
-        <div className="flex flex-wrap items-center gap-4 rounded-xl bg-slate-50 border border-slate-100 px-3.5 py-2 text-[11px]">
-          <span className="font-bold text-slate-600">
-            Listelenen ({filtered.length} taksit):
-          </span>
-          <span className="font-semibold text-slate-700">
-            Plan Toplamı:{" "}
-            <strong className="text-slate-900">
-              {formatCurrencyBreakdown(planTotalMap, "0")
-                .map((x) => x.formatted)
-                .join(" + ")}
-            </strong>
-          </span>
-          <span className="font-semibold text-emerald-700">
-            Ödenen:{" "}
-            <strong>
-              {formatCurrencyBreakdown(paidTotalMap, "0")
-                .map((x) => x.formatted)
-                .join(" + ")}
-            </strong>
-          </span>
-          <span className="font-semibold text-rose-700">
-            Kalan Alacak:{" "}
-            <strong>
-              {formatCurrencyBreakdown(remainingTotalMap, "0")
-                .map((x) => x.formatted)
-                .join(" + ")}
-            </strong>
-          </span>
-        </div>
-      </div>
-
-      {/* Receivables Table */}
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         {filtered.length === 0 ? (
           <div className="p-10 text-center text-xs text-slate-500">
-            Seçili filtrelere uyan taksit kaydı bulunamadı.
+            Seçili filtrelere uyan taksit bulunamadı.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -364,11 +247,9 @@ export function ReceivablesTab({
                     "Öğrenci",
                     "Program",
                     "Plan & Taksit",
-                    "Vade Tarihi",
-                    "Plan Tutarı",
-                    "Ödenen",
-                    "Kalan",
-                    "Durum & Kanal",
+                    "Vade",
+                    "Tutar / Kalan",
+                    "Durum",
                     "İşlemler",
                   ].map((h) => (
                     <th
@@ -385,7 +266,8 @@ export function ReceivablesTab({
                   const progStyle = PROGRAM_STYLES[row.program];
                   const isPartial = !row.isPaid && row.paidAmount > 0.01;
                   const pmLabel = row.paymentMethod
-                    ? PAYMENT_METHOD_LABELS[row.paymentMethod] || row.paymentMethod
+                    ? PAYMENT_METHOD_LABELS[row.paymentMethod] ||
+                      row.paymentMethod
                     : null;
 
                   return (
@@ -403,7 +285,8 @@ export function ReceivablesTab({
                           {row.studentName}
                         </Link>
                         <span className="text-[11px] text-slate-500">
-                          {row.advisorName || "Danışman atanmamış"}
+                          {row.studentPaidCount}/{row.studentTotalCount} taksit
+                          {row.advisorName ? ` · ${row.advisorName}` : ""}
                         </span>
                       </td>
 
@@ -434,34 +317,31 @@ export function ReceivablesTab({
                             {Math.max(1, row.daysDelta)} gün gecikti
                           </span>
                         )}
-                        {!row.isPaid && !row.isOverdue && row.daysDelta >= -14 && (
-                          <span className="mt-0.5 inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-                            <Clock className="h-3 w-3" />
-                            {row.daysDelta === 0
-                              ? "Bugün son gün"
-                              : `${Math.abs(row.daysDelta)} gün kaldı`}
-                          </span>
-                        )}
+                        {!row.isPaid &&
+                          !row.isOverdue &&
+                          row.daysDelta >= -14 && (
+                            <span className="mt-0.5 inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                              <Clock className="h-3 w-3" />
+                              {row.daysDelta === 0
+                                ? "Bugün"
+                                : `${Math.abs(row.daysDelta)} gün`}
+                            </span>
+                          )}
                       </td>
 
-                      <td className="px-4 py-3 font-mono font-bold text-slate-900 whitespace-nowrap">
-                        {formatMoney(row.amount, row.currency)}
-                      </td>
-
-                      <td className="px-4 py-3 font-mono font-bold text-emerald-700 whitespace-nowrap">
-                        {formatMoney(row.paidAmount, row.currency)}
-                      </td>
-
-                      <td className="px-4 py-3 font-mono font-black whitespace-nowrap">
-                        <span
-                          className={
-                            row.remainingAmount > 0.01
-                              ? "text-rose-600"
-                              : "text-slate-400"
-                          }
-                        >
-                          {formatMoney(row.remainingAmount, row.currency)}
-                        </span>
+                      <td className="px-4 py-3 font-mono whitespace-nowrap">
+                        <div className="font-bold text-slate-900">
+                          {formatMoney(row.amount, row.currency)}
+                        </div>
+                        {!row.isPaid && row.paidAmount > 0.01 ? (
+                          <div className="text-[11px] font-bold text-rose-600">
+                            Kalan: {formatMoney(row.remainingAmount, row.currency)}
+                          </div>
+                        ) : row.isPaid ? (
+                          <div className="text-[11px] font-semibold text-emerald-700">
+                            Tahsil edildi
+                          </div>
+                        ) : null}
                       </td>
 
                       <td className="px-4 py-3">
@@ -489,7 +369,7 @@ export function ReceivablesTab({
                             {row.paidCurrency &&
                             row.paidOriginalAmt &&
                             row.paidCurrency !== row.currency
-                              ? ` · ${row.paidOriginalAmt.toLocaleString("tr-TR")} ${row.paidCurrency} (Kur: ${row.exchangeRate || 1})`
+                              ? ` · ${row.paidOriginalAmt.toLocaleString("tr-TR")} ${row.paidCurrency}`
                               : ""}
                           </p>
                         )}
@@ -519,7 +399,6 @@ export function ReceivablesTab({
                                 type="button"
                                 disabled={revertGuard.isSubmitting}
                                 onClick={() => handleRevertPaid(row)}
-                                title="Tahsilatı geri al"
                                 className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40"
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
@@ -538,7 +417,6 @@ export function ReceivablesTab({
         )}
       </div>
 
-      {/* Shared Installment Collection Modal */}
       {collectTarget && (
         <InstallmentCollectModal
           installment={{
@@ -551,7 +429,7 @@ export function ReceivablesTab({
             paymentMethod: collectTarget.paymentMethod,
             notes: collectTarget.notes,
           }}
-          financialAccounts={activeAccountOptions}
+          financialAccounts={financialAccounts}
           onClose={() => setCollectTarget(null)}
           onSuccess={() => {
             const name = collectTarget.studentName;
@@ -559,7 +437,7 @@ export function ReceivablesTab({
             setCollectTarget(null);
             setFeedback({
               type: "success",
-              text: `${name} (#${seq} taksit) tahsilatı kaydedildi ve deftere işlendi.`,
+              text: `${name} (#${seq} taksit) tahsilatı kaydedildi.`,
             });
             router.refresh();
           }}

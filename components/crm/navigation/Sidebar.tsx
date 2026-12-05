@@ -282,24 +282,14 @@ export default function Sidebar({
 
         {/* Accounting Module */}
         {showAccounting && (
-          <>
-            <NavLink
-              href="/accounting"
-              icon={Wallet}
-              iconColor="text-emerald-400"
-              label="Finans & Muhasebe"
-              active={pathname === "/accounting"}
-              expanded={expanded}
-            />
-            <NavLink
-              href="/accounting/ledger"
-              icon={BarChart3}
-              iconColor="text-emerald-300"
-              label="Yevmiye & Dönem Kilidi"
-              active={pathname.startsWith("/accounting/ledger")}
-              expanded={expanded}
-            />
-          </>
+          <NavLink
+            href="/accounting"
+            icon={Wallet}
+            iconColor="text-emerald-400"
+            label="Muhasebe"
+            active={pathname.startsWith("/accounting")}
+            expanded={expanded}
+          />
         )}
 
         {userRole === "ADMIN" && (

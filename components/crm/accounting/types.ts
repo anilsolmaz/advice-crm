@@ -8,7 +8,6 @@ export interface AccountingEntryRow {
   studentId: string | null;
   studentName: string | null;
   installmentId: string | null;
-  accountId: string | null;
   partnerSchoolId: string | null;
   partnerSchoolName: string | null;
   partnerSchoolCountry: string | null;
@@ -38,6 +37,8 @@ export interface AccountingInstallmentRow {
   program: Program;
   advisorId: string | null;
   advisorName: string | null;
+  studentPaidCount: number;
+  studentTotalCount: number;
   sequence: number;
   amount: number;
   paidAmount: number;
@@ -46,47 +47,11 @@ export interface AccountingInstallmentRow {
   dueDate: string;
   isPaid: boolean;
   isOverdue: boolean;
-  daysDelta: number; // positive = days overdue, negative/zero = days remaining
+  daysDelta: number;
   paidAt: string | null;
   paidCurrency: Currency | null;
   paidOriginalAmt: number | null;
   exchangeRate: number | null;
   paymentMethod: string | null;
   notes: string | null;
-}
-
-export type StudentCariStatus = "COMPLETED" | "OVERDUE" | "DEBTOR" | "NO_PLAN";
-
-export interface StudentCariCurrencyStat {
-  currency: Currency;
-  contracted: number;
-  paid: number;
-  remaining: number;
-}
-
-export interface StudentCariRow {
-  studentId: string;
-  studentName: string;
-  program: Program;
-  advisorId: string | null;
-  advisorName: string | null;
-  currencyStats: StudentCariCurrencyStat[];
-  paidInstallments: number;
-  totalInstallments: number;
-  overdueCount: number;
-  nextDueDate: string | null;
-  status: StudentCariStatus;
-}
-
-export interface FinancialAccountRow {
-  id: string;
-  name: string;
-  type: string;
-  bankName: string | null;
-  iban: string | null;
-  currency: Currency;
-  isActive: boolean;
-  ledgerBalance: number;
-  entryNet: number;
-  entryCount: number;
 }
