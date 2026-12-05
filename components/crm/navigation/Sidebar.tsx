@@ -284,19 +284,19 @@ export default function Sidebar({
         {showAccounting && (
           <>
             <NavLink
-              href="/accounting/ledger"
+              href="/accounting"
               icon={Wallet}
               iconColor="text-emerald-400"
-              label="Muhasebe Defteri (v2)"
-              active={pathname.startsWith("/accounting/ledger")}
+              label="Finans & Muhasebe"
+              active={pathname === "/accounting"}
               expanded={expanded}
             />
             <NavLink
-              href="/accounting"
+              href="/accounting/ledger"
               icon={BarChart3}
               iconColor="text-emerald-300"
-              label="Muhasebe Raporları"
-              active={pathname === "/accounting"}
+              label="Yevmiye & Dönem Kilidi"
+              active={pathname.startsWith("/accounting/ledger")}
               expanded={expanded}
             />
           </>

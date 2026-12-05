@@ -24,10 +24,29 @@ async function findDepartmentIdForProgram(
   program?: Program | null,
 ): Promise<string | null> {
   if (!program) return null;
+
+  const exactByProgram = await tx.department.findFirst({
+    where: { isActive: true, program },
+    select: { id: true },
+  });
+  if (exactByProgram) return exactByProgram.id;
+
+  if (program === "WORK_AND_TRAVEL") {
+    const watDept = await tx.department.findFirst({
+      where: {
+        isActive: true,
+        OR: [
+          { name: { contains: "BridgeUSA", mode: "insensitive" } },
+          { name: { contains: "Work", mode: "insensitive" } },
+        ],
+      },
+      select: { id: true },
+    });
+    return watDept?.id ?? null;
+  }
+
   const keyword =
-    program === "WORK_AND_TRAVEL"
-      ? "Work"
-      : program === "ACADEMY"
+    program === "ACADEMY"
       ? "Akademi"
       : program === "LANGUAGE_SCHOOL"
       ? "Dil"
@@ -236,6 +255,123 @@ export async function syncCommissionToLedger(
           },
         ],
       },
+    },
+  });
+}
+
+export async function syncManualEntryToLedger(
+  tx: Prisma.TransactionClient,
+  params: {
+    entryId: string;
+    type: "INCOME" | "EXPENSE" | "COMMISSION";
+    studentId?: string | null;
+    program?: Program | null;
+    amount: number;
+    currency: Currency;
+    exchangeRate?: number | null;
+    accountId?: string | null;
+    paymentMethod?: string | null;
+    description: string;
+    transactionDate: Date;
+    actorId: string;
+  },
+) {
+  const existing = await tx.ledgerTransaction.findFirst({
+    where: {
+      referenceType: "ACCOUNTING_ENTRY",
+      referenceId: params.entryId,
+      status: "POSTED",
+    },
+    select: { id: true },
+  });
+  if (existing) return;
+
+  const [explicitAccount, fallbackAccount, departmentId] = await Promise.all([
+    params.accountId
+      ? tx.financialAccount.findUnique({ where: { id: params.accountId } })
+      : Promise.resolve(null),
+    findTargetAccount(tx, params.currency, params.paymentMethod),
+    findDepartmentIdForProgram(tx, params.program),
+  ]);
+
+  const account = explicitAccount || fallbackAccount;
+  const assetCode =
+    params.paymentMethod === "CASH" || account?.type === "CASH" ? "CASH" : "BANK";
+  const amount = Number(params.amount);
+  const rate =
+    params.exchangeRate && Number(params.exchangeRate) > 0
+      ? Number(params.exchangeRate)
+      : 1;
+
+  const isExpense = params.type === "EXPENSE";
+
+  await tx.ledgerTransaction.create({
+    data: {
+      transactionDate: params.transactionDate,
+      description: params.description,
+      departmentId,
+      studentId: params.studentId || null,
+      referenceType: "ACCOUNTING_ENTRY",
+      referenceId: params.entryId,
+      currency: params.currency,
+      exchangeRate: rate,
+      status: "POSTED",
+      createdById: params.actorId,
+      lines: {
+        create: isExpense
+          ? [
+              {
+                accountCode: "EXPENSE",
+                direction: "DEBIT",
+                amount,
+                currency: params.currency,
+                notes: "Muhasebe gider kaydından otomatik işlendi",
+              },
+              {
+                accountId: account?.id ?? null,
+                accountCode: assetCode,
+                direction: "CREDIT",
+                amount,
+                currency: params.currency,
+                notes: "Muhasebe gider kaydından otomatik işlendi",
+              },
+            ]
+          : [
+              {
+                accountId: account?.id ?? null,
+                accountCode: assetCode,
+                direction: "DEBIT",
+                amount,
+                currency: params.currency,
+                notes: "Muhasebe gelir/komisyon kaydından otomatik işlendi",
+              },
+              {
+                accountCode: "EARNED_REVENUE",
+                direction: "CREDIT",
+                amount,
+                currency: params.currency,
+                notes: "Muhasebe gelir/komisyon kaydından otomatik işlendi",
+              },
+            ],
+      },
+    },
+  });
+}
+
+export async function voidManualEntryInLedger(
+  tx: Prisma.TransactionClient,
+  entryId: string,
+  reason = "Muhasebe hareketi silindi",
+) {
+  await tx.ledgerTransaction.updateMany({
+    where: {
+      referenceType: "ACCOUNTING_ENTRY",
+      referenceId: entryId,
+      status: "POSTED",
+    },
+    data: {
+      status: "VOIDED",
+      voidReason: reason,
     },
   });
 }

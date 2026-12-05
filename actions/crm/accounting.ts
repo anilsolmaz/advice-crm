@@ -5,8 +5,12 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { acquireTxLock } from "@/lib/prisma/advisoryLock";
 import { requireAccounting, hasAccountingAccess } from "@/lib/auth/session";
-import { syncCommissionToLedger } from "@/lib/accounting/ledgerSync";
-import type { Currency } from "@prisma/client";
+import {
+  syncCommissionToLedger,
+  syncManualEntryToLedger,
+  voidManualEntryInLedger,
+} from "@/lib/accounting/ledgerSync";
+import type { Currency, Program } from "@prisma/client";
 
 export type AccountingActionResult =
   | { success: true; id?: string }
@@ -56,6 +60,13 @@ export async function createAccountingEntry(
   const currency = input.currency || "USD";
   const paymentMethod = input.paymentMethod || "BANK_TRANSFER";
   const descTrimmed = input.description.trim();
+  const txDate = input.transactionDate
+    ? new Date(
+        input.transactionDate.length === 10
+          ? `${input.transactionDate}T12:00:00.000Z`
+          : input.transactionDate,
+      )
+    : new Date();
 
   const result = await prisma.$transaction(async (tx) => {
     await acquireTxLock(
@@ -85,6 +96,17 @@ export async function createAccountingEntry(
       };
     }
 
+    let studentProgram: Program | null = null;
+    if (input.studentId) {
+      const stu = await tx.student.findUnique({
+        where: { id: input.studentId },
+        select: { program: true },
+      });
+      studentProgram = stu?.program ?? null;
+    }
+
+    const isPaid = input.isPaid ?? true;
+
     const entry = await tx.accountingEntry.create({
       data: {
         type: entryType,
@@ -103,12 +125,29 @@ export async function createAccountingEntry(
         weeksSold: input.weeksSold ? Number(input.weeksSold) : null,
         grossAmount: input.grossAmount ? Number(input.grossAmount) : null,
         netAmount: input.netAmount ? Number(input.netAmount) : null,
-        transactionDate: input.transactionDate ? new Date(input.transactionDate) : new Date(),
+        transactionDate: txDate,
         dueDate: input.dueDate ? new Date(input.dueDate) : null,
-        isPaid: input.isPaid ?? true,
+        isPaid,
         notes: input.notes || null,
       },
     });
+
+    if (isPaid) {
+      await syncManualEntryToLedger(tx, {
+        entryId: entry.id,
+        type: entryType,
+        studentId: input.studentId || null,
+        program: studentProgram,
+        amount: amountNum,
+        currency,
+        exchangeRate: input.exchangeRate ? Number(input.exchangeRate) : 1,
+        accountId: input.accountId || null,
+        paymentMethod,
+        description: descTrimmed,
+        transactionDate: txDate,
+        actorId: user.id,
+      });
+    }
 
     return { success: true as const, id: entry.id };
   });
@@ -118,6 +157,7 @@ export async function createAccountingEntry(
   }
 
   revalidatePath("/accounting");
+  revalidatePath("/accounting/ledger");
   if (input.studentId) revalidatePath(`/students/${input.studentId}`);
   return { success: true, id: result.id };
 }
@@ -126,8 +166,76 @@ export async function deleteAccountingEntry(
   entryId: string,
 ): Promise<AccountingActionResult> {
   await requireAccounting();
-  await prisma.accountingEntry.deleteMany({ where: { id: entryId } });
+
+  await prisma.$transaction(async (tx) => {
+    await acquireTxLock(tx, `acct_del:${entryId}`);
+    await tx.accountingEntry.deleteMany({ where: { id: entryId } });
+    await voidManualEntryInLedger(tx, entryId, "Muhasebe hareketi silindi");
+  });
+
   revalidatePath("/accounting");
+  revalidatePath("/accounting/ledger");
+  return { success: true };
+}
+
+const DEFAULT_FINANCIAL_ACCOUNTS: Array<{
+  name: string;
+  type: "BANK" | "CASH";
+  currency: Currency;
+}> = [
+  { name: "TL Banka Hesabı (Havale / EFT)", type: "BANK", currency: "TRY" },
+  { name: "USD Döviz Banka Hesabı", type: "BANK", currency: "USD" },
+  { name: "EUR Döviz Banka Hesabı", type: "BANK", currency: "EUR" },
+  { name: "TL Nakit Kasa (Ofis)", type: "CASH", currency: "TRY" },
+  { name: "USD Nakit Kasa (Ofis)", type: "CASH", currency: "USD" },
+];
+
+export async function bootstrapDefaultFinancialAccounts(): Promise<
+  AccountingActionResult & { createdCount?: number }
+> {
+  await requireAccounting();
+
+  const createdCount = await prisma.$transaction(async (tx) => {
+    await acquireTxLock(tx, "bootstrap_default_financial_accounts");
+    const existing = await tx.financialAccount.findMany({
+      select: { name: true },
+    });
+    const existingNames = new Set(existing.map((a) => a.name.trim().toLowerCase()));
+
+    let added = 0;
+    for (const def of DEFAULT_FINANCIAL_ACCOUNTS) {
+      if (!existingNames.has(def.name.toLowerCase())) {
+        await tx.financialAccount.create({
+          data: {
+            name: def.name,
+            type: def.type,
+            currency: def.currency,
+            isActive: true,
+          },
+        });
+        added++;
+      }
+    }
+    return added;
+  });
+
+  revalidatePath("/accounting");
+  revalidatePath("/accounting/ledger");
+  revalidatePath("/students");
+  return { success: true, createdCount };
+}
+
+export async function toggleFinancialAccountActive(
+  accountId: string,
+  isActive: boolean,
+): Promise<AccountingActionResult> {
+  await requireAccounting();
+  await prisma.financialAccount.update({
+    where: { id: accountId },
+    data: { isActive },
+  });
+  revalidatePath("/accounting");
+  revalidatePath("/accounting/ledger");
   return { success: true };
 }
 

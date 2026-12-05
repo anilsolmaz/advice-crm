@@ -31,22 +31,46 @@ export async function createFinancialAccount(input: {
   dueDay?: number | null;
 }) {
   await requireAccounting();
-  if (!input.name.trim()) return { success: false, error: "Hesap adı zorunludur." };
+  const trimmedName = input.name.trim();
+  if (!trimmedName) return { success: false, error: "Hesap adı zorunludur." };
 
-  await prisma.financialAccount.create({
-    data: {
-      name: input.name.trim(),
-      type: input.type,
-      bankName: input.bankName?.trim() || null,
-      iban: input.iban?.trim() || null,
-      currency: input.currency || "TRY",
-      creditLimit: input.creditLimit ? Number(input.creditLimit) : null,
-      statementDay: input.statementDay ? Number(input.statementDay) : null,
-      dueDay: input.dueDay ? Number(input.dueDay) : null,
-    },
+  const result = await prisma.$transaction(async (tx) => {
+    await acquireTxLock(tx, `fin_acc:${trimmedName.toLowerCase()}`);
+
+    const duplicate = await tx.financialAccount.findFirst({
+      where: {
+        isActive: true,
+        name: { equals: trimmedName, mode: "insensitive" },
+      },
+      select: { id: true },
+    });
+    if (duplicate) {
+      return {
+        success: false as const,
+        error: `"${trimmedName}" adında aktif bir hesap zaten mevcut.`,
+      };
+    }
+
+    await tx.financialAccount.create({
+      data: {
+        name: trimmedName,
+        type: input.type,
+        bankName: input.bankName?.trim() || null,
+        iban: input.iban?.trim() || null,
+        currency: input.currency || "TRY",
+        creditLimit: input.creditLimit ? Number(input.creditLimit) : null,
+        statementDay: input.statementDay ? Number(input.statementDay) : null,
+        dueDay: input.dueDay ? Number(input.dueDay) : null,
+      },
+    });
+
+    return { success: true as const };
   });
 
+  if (!result.success) return result;
+
   revalidatePath("/accounting/ledger");
+  revalidatePath("/accounting");
   return { success: true };
 }
 
