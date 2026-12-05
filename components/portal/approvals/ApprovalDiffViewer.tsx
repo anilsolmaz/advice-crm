@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { CheckCircle2, Clock, AlertCircle, Calendar, ShieldCheck, ExternalLink } from "lucide-react";
 import type { PendingApproval } from "@prisma/client";
-import { formatDate } from "@/lib/utils/date";
+import { LocalDateTime } from "@/components/common/LocalDateTime";
 
 interface Props {
   approvals: PendingApproval[];
@@ -85,9 +85,29 @@ export function ApprovalDiffViewer({ approvals }: Props) {
                     </a>
                   )}
                 </div>
-                <div className="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
-                  <Calendar className="h-3.5 w-3.5" />
-                  <span>Talep Tarihi: {formatDate(approval.createdAt)}</span>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-0.5">
+                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                  <span>
+                    Talep Tarihi:{" "}
+                    <strong className="font-semibold text-slate-700">
+                      <LocalDateTime
+                        value={approval.createdAt}
+                        variant="datetime"
+                        showTimezone
+                      />
+                    </strong>
+                  </span>
+                  {approval.reviewedAt && (
+                    <span>
+                      · Değerlendirme:{" "}
+                      <strong className="font-semibold text-slate-700">
+                        <LocalDateTime
+                          value={approval.reviewedAt}
+                          variant="datetime"
+                        />
+                      </strong>
+                    </span>
+                  )}
                 </div>
               </div>
 

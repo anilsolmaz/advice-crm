@@ -18,7 +18,7 @@ import type { CRMAdvisorNote, CRMStudentDetail } from "@/types/crm";
 import { PROGRAM_LABELS } from "@/types/crm";
 import { EmailComposeModal } from "@/components/crm/common/EmailComposeModal";
 import { createAdvisorNote, toggleNotePin } from "@/actions/crm/notes";
-import { formatDateTime } from "@/lib/utils/date";
+import { LocalDateTime } from "@/components/common/LocalDateTime";
 import { cn } from "@/lib/utils/cn";
 
 function SubmitButton() {
@@ -142,7 +142,7 @@ export function HistoryTab({ notes, studentId, student }: Props) {
                         {(note.authorName || "Danışman").replace(/\s*\(\s*Danışman\s*\)/gi, "")}
                       </span>
                       <span className="tabular-nums font-mono">
-                        {formatDateTime(note.createdAt)}
+                        <LocalDateTime value={note.createdAt} variant="datetime-short" />
                       </span>
                     </div>
                   </div>
@@ -179,7 +179,7 @@ export function HistoryTab({ notes, studentId, student }: Props) {
                     <div className="flex items-center gap-2">
                       <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 tabular-nums">
                         <Clock className="h-3 w-3 text-slate-400" />
-                        {formatDateTime(note.createdAt)}
+                        <LocalDateTime value={note.createdAt} variant="datetime-short" />
                       </span>
                       <button
                         type="button"

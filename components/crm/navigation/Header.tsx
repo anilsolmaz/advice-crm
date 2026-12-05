@@ -25,6 +25,7 @@ import {
 } from "@/components/crm/approvals/PendingApprovalsDrawer";
 import { NewLeadModal } from "@/components/crm/leads/NewLeadModal";
 import { GlobalSearchTrigger } from "@/components/crm/navigation/GlobalSearchModal";
+import { LocalDateTime } from "@/components/common/LocalDateTime";
 import {
   ShiftHeaderWidget,
   type HeaderShiftContext,
@@ -240,6 +241,11 @@ export default function Header({
                           <p className="text-[11px] text-slate-600 line-clamp-2 mt-0.5">
                             {n.message}
                           </p>
+                          <LocalDateTime
+                            value={n.createdAt}
+                            variant="datetime-short"
+                            className="text-[10px] text-slate-400 mt-1 block font-mono"
+                          />
                         </div>
                       </Link>
                     ))

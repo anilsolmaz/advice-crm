@@ -9,6 +9,7 @@ import {
 } from "@/lib/utils/currency";
 import { PROGRAM_REQUIRED_DOCS, buildProgramSteps } from "@/lib/portal/programConfig";
 import { InteractiveDocumentGrid } from "@/components/portal/documents/InteractiveDocumentGrid";
+import { LocalDateTime } from "@/components/common/LocalDateTime";
 import Link from "next/link";
 import {
   FileText,
@@ -598,7 +599,10 @@ export default async function StudentDashboardPage() {
                 {primaryStudent.advisorNotes[0].note}
               </p>
               <p className="text-[10px] text-amber-700/70">
-                {formatDateShort(primaryStudent.advisorNotes[0].createdAt)}
+                <LocalDateTime
+                  value={primaryStudent.advisorNotes[0].createdAt.toISOString()}
+                  variant="datetime-short"
+                />
               </p>
             </div>
           )}
@@ -626,7 +630,10 @@ export default async function StudentDashboardPage() {
                       </p>
                     )}
                     <p className="text-[10px] text-slate-400">
-                      {formatDateShort(log.createdAt)}
+                      <LocalDateTime
+                        value={log.createdAt.toISOString()}
+                        variant="datetime-short"
+                      />
                     </p>
                   </div>
                 ))}

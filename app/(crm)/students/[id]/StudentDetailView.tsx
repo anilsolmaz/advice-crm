@@ -46,8 +46,9 @@ import {
   type FinancialAccountOption,
   type CollectInstallmentTarget,
 } from "@/components/crm/students/InstallmentCollectModal";
-import { formatDate, formatDateTime } from "@/lib/utils/date";
+import { formatDate } from "@/lib/utils/date";
 import { formatDisplayEmail } from "@/lib/utils/email";
+import { LocalDateTime } from "@/components/common/LocalDateTime";
 import { useSubmitGuard } from "@/lib/hooks/useSubmitGuard";
 import {
   getInstallmentPaidAmount,
@@ -1090,7 +1091,7 @@ export function StudentDetailView({
                           </span>
                           <span className="inline-flex items-center gap-1 font-mono text-slate-400 tabular-nums">
                             <Clock className="h-3 w-3 text-slate-400" />
-                            {formatDateTime(n.createdAt)}
+                            <LocalDateTime value={n.createdAt} variant="datetime-short" />
                           </span>
                         </div>
                       </div>
@@ -1116,7 +1117,7 @@ export function StudentDetailView({
                         </div>
                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 tabular-nums">
                           <Clock className="h-3 w-3 text-slate-400" />
-                          {formatDateTime(n.createdAt)}
+                          <LocalDateTime value={n.createdAt} variant="datetime" showTimezone={false} />
                         </span>
                       </div>
                       <p className="text-xs text-slate-800 leading-relaxed whitespace-pre-wrap break-words">
@@ -1831,12 +1832,17 @@ export function StudentDetailView({
                             </span>
                           </div>
                           <p className="text-[11px] text-slate-500">
-                            Atama Tarihi: {formatDateTime(asg.createdAt)}
+                            Atama Tarihi:{" "}
+                            <LocalDateTime value={asg.createdAt} variant="datetime" showTimezone={false} />
                             {asg.assignedBy?.fullName && (
                               <> · Atayan: <strong>{asg.assignedBy.fullName}</strong></>
                             )}
                             {asg.respondedAt && (
-                              <> · Yanıt Tarihi: <strong>{formatDateTime(asg.respondedAt)}</strong></>
+                              <> · Yanıt Tarihi:{" "}
+                                <strong>
+                                  <LocalDateTime value={asg.respondedAt} variant="datetime" showTimezone={false} />
+                                </strong>
+                              </>
                             )}
                           </p>
                           {asg.studentNote && (
@@ -3769,7 +3775,9 @@ export function StudentDetailView({
                         {log.actorName} ({log.actorRole || "Sistem"})
                       </p>
                     )}
-                    <p>{formatDateTime(log.createdAt)}</p>
+                    <p>
+                      <LocalDateTime value={log.createdAt} variant="datetime" showTimezone />
+                    </p>
                   </div>
                 </div>
               ))}

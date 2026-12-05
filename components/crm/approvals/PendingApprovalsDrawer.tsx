@@ -7,7 +7,7 @@ import { useState, useTransition, useEffect } from "react";
 import { X, Check, UserCheck, Clock, ExternalLink, ArrowRight } from "lucide-react";
 import { commitApprovedChange, rejectStudentChange } from "@/actions/crm/approvals";
 import { ApprovalDocumentPreview } from "@/components/crm/approvals/ApprovalDocumentPreview";
-import { formatDate } from "@/lib/utils/date";
+import { LocalDateTime, LocalTimezoneBadge } from "@/components/common/LocalDateTime";
 
 export interface StagedApprovalItem {
   id: string;
@@ -111,12 +111,15 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <LocalTimezoneBadge className="hidden sm:inline-flex" />
+            <button
+              onClick={onClose}
+              className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         {statusMsg && (
@@ -159,7 +162,9 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
                         ? "İngilizce CV"
                         : APPROVAL_ENTITY_LABELS[item.entityType] || item.entityType}
                     </p>
-                    <p className="text-[10px] text-slate-400 mt-1">{formatDate(item.createdAt)}</p>
+                    <p className="text-[10px] text-slate-400 mt-1 font-mono">
+                      <LocalDateTime value={item.createdAt} variant="datetime-short" />
+                    </p>
                   </button>
                 );
               })}
@@ -177,7 +182,16 @@ export function PendingApprovalsDrawer({ isOpen, onClose, approvals }: Props) {
                           ? "İngilizce CV İncelemesi"
                           : APPROVAL_ENTITY_LABELS[selectedApproval.entityType] || "Talep Detayı"}
                       </h3>
-                      <p className="text-xs text-slate-500">{selectedApproval.studentEmail}</p>
+                      <p className="text-xs text-slate-500">
+                        {selectedApproval.studentEmail} · Talep:{" "}
+                        <strong className="font-semibold text-slate-700">
+                          <LocalDateTime
+                            value={selectedApproval.createdAt}
+                            variant="datetime"
+                            showTimezone
+                          />
+                        </strong>
+                      </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <Link

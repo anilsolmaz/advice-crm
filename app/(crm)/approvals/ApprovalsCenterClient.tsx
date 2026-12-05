@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { commitApprovedChange, rejectStudentChange } from "@/actions/crm/approvals";
 import { ApprovalDocumentPreview } from "@/components/crm/approvals/ApprovalDocumentPreview";
-import { formatDate, formatDateTime } from "@/lib/utils/date";
+import { LocalDateTime, LocalTimezoneBadge } from "@/components/common/LocalDateTime";
 import { cn } from "@/lib/utils/cn";
 
 export interface ApprovalItem {
@@ -164,7 +164,7 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
           </button>
         </div>
 
-        {feedback && (
+        {feedback ? (
           <div
             className={cn(
               "flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium",
@@ -180,6 +180,8 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
             )}
             <span>{feedback.msg}</span>
           </div>
+        ) : (
+          <LocalTimezoneBadge />
         )}
       </div>
 
@@ -223,8 +225,8 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
                         <p className="text-[11px] text-slate-400">{item.studentEmail}</p>
                       </div>
                     </div>
-                    <span className="text-[10px] text-slate-400 font-mono">
-                      {formatDate(item.createdAt)}
+                    <span className="text-[10px] text-slate-400 font-mono text-right shrink-0">
+                      <LocalDateTime value={item.createdAt} variant="datetime-short" />
                     </span>
                   </div>
 
@@ -249,13 +251,46 @@ export function ApprovalsCenterClient({ initialApprovals }: { initialApprovals: 
               {/* Header */}
               <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-lg bg-amber-50 border border-amber-200 px-2 py-0.5 text-xs font-bold text-amber-700">
-                      Onay Bekleyen Talep
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={cn(
+                        "rounded-lg border px-2 py-0.5 text-xs font-bold",
+                        current.status === "APPROVED"
+                          ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                          : current.status === "REVISION_REQUESTED"
+                          ? "bg-rose-50 border-rose-200 text-rose-700"
+                          : "bg-amber-50 border-amber-200 text-amber-700",
+                      )}
+                    >
+                      {current.status === "APPROVED"
+                        ? "Onaylandı"
+                        : current.status === "REVISION_REQUESTED"
+                        ? "Revize İstendi"
+                        : "Onay Bekleyen Talep"}
                     </span>
-                    <span className="text-xs text-slate-400">
-                      Oluşturulma: {formatDateTime(current.createdAt)}
+                    <span className="text-xs text-slate-500">
+                      Oluşturulma:{" "}
+                      <strong className="font-semibold text-slate-700">
+                        <LocalDateTime
+                          value={current.createdAt}
+                          variant="datetime"
+                          showTimezone
+                        />
+                      </strong>
                     </span>
+                    {current.reviewedAt && (
+                      <span className="text-xs text-slate-500">
+                        · İnceleme:{" "}
+                        <strong className="font-semibold text-slate-700">
+                          <LocalDateTime
+                            value={current.reviewedAt}
+                            variant="datetime"
+                            showTimezone
+                          />
+                        </strong>
+                        {current.reviewerName ? ` (${current.reviewerName})` : ""}
+                      </span>
+                    )}
                   </div>
                   <h2 className="text-lg font-bold text-slate-900 mt-1">
                     {current.studentName} —{" "}

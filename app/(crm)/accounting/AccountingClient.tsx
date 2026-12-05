@@ -19,7 +19,7 @@ import {
   deleteAccountingEntry,
   type AccountingEntryInput,
 } from "@/actions/crm/accounting";
-import { formatDate } from "@/lib/utils/date";
+import { LocalDateTime } from "@/components/common/LocalDateTime";
 import { PAYMENT_METHOD_LABELS } from "@/lib/utils/currency";
 import type { Currency } from "@/types/crm";
 import { CURRENCY_SYMBOLS } from "@/types/crm";
@@ -450,8 +450,8 @@ export default function AccountingClient({
                   const pmLabel = PAYMENT_METHOD_LABELS[pm] || pm;
                   return (
                   <tr key={e.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 text-slate-500 whitespace-nowrap">
-                      {formatDate(e.transactionDate)}
+                    <td className="px-4 py-3 text-slate-500 whitespace-nowrap font-mono text-xs">
+                      <LocalDateTime value={e.transactionDate} variant="datetime-short" />
                     </td>
                     <td className="px-4 py-3">
                       <span
