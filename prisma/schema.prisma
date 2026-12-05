@@ -1500,6 +1500,8 @@ model WorkShift {
   breakMinutes   Int       @default(0)
   breakStartedAt DateTime?
   autoClosed     Boolean   @default(false)
+  startIp        String?
+  endIp          String?
   notes          String?
   createdAt      DateTime  @default(now())
 
@@ -1549,4 +1551,13 @@ model NotificationDeliveryLog {
   @@index([studentId])
   @@index([status])
   @@map("notification_delivery_logs")
+}
+
+model SystemSetting {
+  key       String   @id
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+  updatedBy String?  @db.Uuid
+
+  @@map("system_settings")
 }

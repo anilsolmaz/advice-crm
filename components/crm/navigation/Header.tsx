@@ -25,6 +25,10 @@ import {
 } from "@/components/crm/approvals/PendingApprovalsDrawer";
 import { NewLeadModal } from "@/components/crm/leads/NewLeadModal";
 import { GlobalSearchTrigger } from "@/components/crm/navigation/GlobalSearchModal";
+import {
+  ShiftHeaderWidget,
+  type HeaderShiftContext,
+} from "@/components/crm/navigation/ShiftHeaderWidget";
 
 const PATH_LABELS: Record<string, string> = {
   dashboard: "Genel Bakış",
@@ -95,12 +99,14 @@ interface HeaderProps {
   user: AuthUser;
   pendingApprovals?: StagedApprovalItem[];
   notifications?: HeaderNotificationItem[];
+  shiftContext?: HeaderShiftContext;
 }
 
 export default function Header({
   user,
   pendingApprovals = [],
   notifications = [],
+  shiftContext,
 }: HeaderProps) {
   const pathname = usePathname();
   const crumbs = buildBreadcrumbs(pathname);
@@ -149,6 +155,7 @@ export default function Header({
         {/* Right actions */}
         <div className="flex items-center gap-3">
           <GlobalSearchTrigger />
+          {shiftContext && <ShiftHeaderWidget shiftContext={shiftContext} />}
           {user.role !== "ACCOUNTING" && (
             <button
               type="button"

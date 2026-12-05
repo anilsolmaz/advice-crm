@@ -52,6 +52,7 @@ export interface HrActiveShiftRow {
   startedAt: string;
   breakMinutes: number;
   onBreak: boolean;
+  startIp: string | null;
 }
 
 export interface HrLeaveRow {
@@ -348,6 +349,11 @@ export function HrWorkspaceClient({
                       })}{" "}
                       · Mola: {s.breakMinutes} dk
                     </p>
+                    {s.startIp && (
+                      <p className="font-mono text-[10px] text-slate-400 mt-0.5">
+                        IP: {s.startIp}
+                      </p>
+                    )}
                   </div>
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${

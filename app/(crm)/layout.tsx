@@ -1,10 +1,19 @@
 // app/(crm)/layout.tsx
 // CRM shell layout — wraps all staff/advisor/accounting pages.
+import { headers } from "next/headers";
 import { requireStaff } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { isWatOnlyMode } from "@/lib/config/features";
+import { autoCloseStaleShifts } from "@/actions/crm/hr";
+import { getClientIpFromHeaders } from "@/lib/security/clientIp";
+import {
+  getShiftIpPolicy,
+  evaluateShiftIpAccess,
+} from "@/lib/security/shiftIpPolicy";
 import Sidebar from "@/components/crm/navigation/Sidebar";
 import Header, { type HeaderNotificationItem } from "@/components/crm/navigation/Header";
+import type { HeaderShiftContext } from "@/components/crm/navigation/ShiftHeaderWidget";
+import { ShiftReminderBar } from "@/components/crm/navigation/ShiftReminderBar";
 import type { StagedApprovalItem } from "@/components/crm/approvals/PendingApprovalsDrawer";
 
 export default async function CRMLayout({
@@ -20,7 +29,17 @@ export default async function CRMLayout({
     ...(isAdvisor ? { student: { advisorId: user.id } } : {}),
   };
 
-  const [pendingApprovalsCount, pendingApprovalsRaw, notificationsRaw] = await Promise.all([
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+
+  const [
+    pendingApprovalsCount,
+    pendingApprovalsRaw,
+    notificationsRaw,
+    openShiftInitial,
+    todayShiftCount,
+    shiftIpPolicy,
+  ] = await Promise.all([
     prisma.pendingApproval.count({
       where: approvalWhere,
     }),
@@ -41,7 +60,51 @@ export default async function CRMLayout({
       orderBy: { createdAt: "desc" },
       take: 15,
     }),
+    prisma.workShift.findFirst({
+      where: { userId: user.id, endedAt: null },
+      orderBy: { startedAt: "desc" },
+    }),
+    prisma.workShift.count({
+      where: { userId: user.id, startedAt: { gte: startOfToday } },
+    }),
+    getShiftIpPolicy(),
   ]);
+
+  let openShiftRaw = openShiftInitial;
+  if (openShiftRaw && openShiftRaw.startedAt < startOfToday) {
+    await autoCloseStaleShifts();
+    openShiftRaw = null;
+  }
+
+  const clientIp = getClientIpFromHeaders(headers());
+  const officeAccess = evaluateShiftIpAccess({
+    policy: shiftIpPolicy,
+    clientIp,
+    role: user.role,
+    workMode: "OFFICE",
+    action: "START",
+  });
+
+  const shiftContext: HeaderShiftContext = {
+    openShift: openShiftRaw
+      ? {
+          id: openShiftRaw.id,
+          workMode: openShiftRaw.workMode,
+          startedAt: openShiftRaw.startedAt.toISOString(),
+          breakMinutes: openShiftRaw.breakMinutes,
+          breakStartedAt: openShiftRaw.breakStartedAt
+            ? openShiftRaw.breakStartedAt.toISOString()
+            : null,
+          onBreak: Boolean(openShiftRaw.breakStartedAt),
+        }
+      : null,
+    hasShiftToday: todayShiftCount > 0,
+    ipRestrictionEnabled: shiftIpPolicy.enabled,
+    ipAllowedForOfficeStart: officeAccess.allowed,
+    allowRemoteWithoutIp: shiftIpPolicy.allowRemoteWithoutIp,
+    clientIp,
+    isAdmin: user.role === "ADMIN",
+  };
 
   const pendingApprovals: StagedApprovalItem[] = pendingApprovalsRaw.map((a) => ({
     id: a.id,
@@ -81,8 +144,12 @@ export default async function CRMLayout({
           user={user}
           pendingApprovals={pendingApprovals}
           notifications={notifications}
+          shiftContext={shiftContext}
         />
-        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-6 print:p-0 print:overflow-visible">{children}</main>
+        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-6 print:p-0 print:overflow-visible">
+          <ShiftReminderBar shiftContext={shiftContext} />
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -26,6 +26,7 @@ import {
   Sparkles,
   ClipboardList,
   ShieldCheck,
+  Wifi,
 } from "lucide-react";
 import { formatTurkishPhone } from "@/lib/utils/phone";
 import { createStaffUser, toggleUserStatus, type UserActionState } from "@/actions/crm/users";
@@ -35,6 +36,8 @@ import {
   simulateMetaLeadPull,
   type IntegrationStatus,
 } from "@/actions/crm/integrations";
+import type { ShiftIpPolicy } from "@/lib/security/shiftIpPolicy";
+import { ShiftIpSettingsPanel } from "@/components/crm/settings/ShiftIpSettingsPanel";
 import { ROLE_LABELS } from "@/lib/auth/roles";
 import { formatDate } from "@/lib/utils/date";
 import { cn } from "@/lib/utils/cn";
@@ -61,10 +64,21 @@ interface Props {
   customRoles?: any[];
   currentUserId: string;
   integrationStatus: IntegrationStatus;
+  shiftIpPolicy: ShiftIpPolicy;
+  detectedClientIp: string | null;
 }
 
-export default function SettingsClient({ initialUsers, customRoles = [], currentUserId, integrationStatus }: Props) {
-  const [activeTab, setActiveTab] = useState<"USERS" | "ROLES" | "INTEGRATIONS" | "CHECKLIST">("USERS");
+export default function SettingsClient({
+  initialUsers,
+  customRoles = [],
+  currentUserId,
+  integrationStatus,
+  shiftIpPolicy,
+  detectedClientIp,
+}: Props) {
+  const [activeTab, setActiveTab] = useState<
+    "USERS" | "ROLES" | "INTEGRATIONS" | "SHIFT_SECURITY" | "CHECKLIST"
+  >("USERS");
   const [roleName, setRoleName] = useState("");
   const [roleDesc, setRoleDesc] = useState("");
   const [roleBase, setRoleBase] = useState<"ADVISOR" | "ACCOUNTING" | "ADMIN">("ADVISOR");
@@ -169,6 +183,29 @@ export default function SettingsClient({ initialUsers, customRoles = [], current
         >
           <Sliders className="h-4 w-4" />
           Entegrasyonlar & API Yapılandırması
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("SHIFT_SECURITY")}
+          className={cn(
+            "flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-bold transition-colors",
+            activeTab === "SHIFT_SECURITY"
+              ? "border-brand-900 text-brand-900"
+              : "border-transparent text-slate-500 hover:text-slate-800"
+          )}
+        >
+          <Wifi className="h-4 w-4" />
+          Mesai &amp; IP Güvenliği
+          <span
+            className={cn(
+              "rounded-lg px-1.5 py-0.5 text-[10px] font-extrabold",
+              shiftIpPolicy.enabled
+                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                : "bg-slate-100 text-slate-500 border border-slate-200"
+            )}
+          >
+            {shiftIpPolicy.enabled ? "Aktif" : "Pasif"}
+          </span>
         </button>
         <button
           type="button"
@@ -773,6 +810,14 @@ export default function SettingsClient({ initialUsers, customRoles = [], current
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── TAB 4: SHIFT & OFFICE IP SECURITY ────────────────────────────── */}
+      {activeTab === "SHIFT_SECURITY" && (
+        <ShiftIpSettingsPanel
+          initialPolicy={shiftIpPolicy}
+          detectedClientIp={detectedClientIp}
+        />
       )}
 
       {/* ── CREATE USER MODAL ────────────────────────────────────────────── */}

@@ -191,6 +191,7 @@ export default async function HrPage() {
     startedAt: s.startedAt.toISOString(),
     breakMinutes: s.breakMinutes,
     onBreak: Boolean(s.breakStartedAt),
+    startIp: s.startIp,
   }));
 
   const serializedLeaves: HrLeaveRow[] = leaveRequests.map((l) => ({

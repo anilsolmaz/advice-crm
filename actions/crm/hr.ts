@@ -2,8 +2,21 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { requireStaff, requireAdmin } from "@/lib/auth/session";
+import {
+  getClientIpFromHeaders,
+  isValidIpOrCidr,
+  normalizeIp,
+} from "@/lib/security/clientIp";
+import {
+  getShiftIpPolicy,
+  evaluateShiftIpAccess,
+  invalidateShiftIpPolicyCache,
+  SHIFT_IP_POLICY_KEY,
+  type ShiftIpPolicy,
+} from "@/lib/security/shiftIpPolicy";
 
 // Auto-close any open shifts from previous days at 23:59 (Gece otomatik kapanış)
 export async function autoCloseStaleShifts() {
@@ -50,18 +63,34 @@ export async function startWorkShift(workMode: "OFFICE" | "REMOTE", notes?: stri
     return { success: false, error: "Zaten aktif bir mesainiz bulunuyor." };
   }
 
+  const clientIp = getClientIpFromHeaders(headers());
+  const policy = await getShiftIpPolicy();
+  const access = evaluateShiftIpAccess({
+    policy,
+    clientIp,
+    role: staff.role,
+    workMode,
+    action: "START",
+  });
+  if (!access.allowed) {
+    return { success: false, error: access.reason };
+  }
+
   await prisma.workShift.create({
     data: {
       userId: staff.id,
       workMode,
       startedAt: new Date(),
+      startIp: clientIp,
       notes: notes?.trim() || null,
     },
   });
 
+  revalidatePath("/dashboard");
   revalidatePath("/hr");
   revalidatePath("/profile");
   revalidatePath("/settings/profile");
+  revalidatePath("/", "layout");
   return { success: true };
 }
 
@@ -91,9 +120,11 @@ export async function toggleShiftBreak(shiftId: string) {
     });
   }
 
+  revalidatePath("/dashboard");
   revalidatePath("/hr");
   revalidatePath("/profile");
   revalidatePath("/settings/profile");
+  revalidatePath("/", "layout");
   return { success: true };
 }
 
@@ -103,6 +134,18 @@ export async function endWorkShift(shiftId: string) {
     where: { id: shiftId, userId: staff.id, endedAt: null },
   });
   if (!shift) return { success: false, error: "Aktif mesai bulunamadı." };
+
+  const clientIp = getClientIpFromHeaders(headers());
+  const policy = await getShiftIpPolicy();
+  const access = evaluateShiftIpAccess({
+    policy,
+    clientIp,
+    role: staff.role,
+    action: "END",
+  });
+  if (!access.allowed) {
+    return { success: false, error: access.reason };
+  }
 
   let extraBreak = 0;
   if (shift.breakStartedAt) {
@@ -116,14 +159,17 @@ export async function endWorkShift(shiftId: string) {
     where: { id: shift.id },
     data: {
       endedAt: new Date(),
+      endIp: clientIp,
       breakStartedAt: null,
       breakMinutes: shift.breakMinutes + extraBreak,
     },
   });
 
+  revalidatePath("/dashboard");
   revalidatePath("/hr");
   revalidatePath("/profile");
   revalidatePath("/settings/profile");
+  revalidatePath("/", "layout");
   return { success: true };
 }
 
@@ -177,4 +223,75 @@ export async function reviewLeaveRequest(
   revalidatePath("/profile");
   revalidatePath("/settings/profile");
   return { success: true };
+}
+
+export async function saveShiftIpPolicy(input: ShiftIpPolicy) {
+  const admin = await requireAdmin();
+
+  const seen = new Set<string>();
+  const cleanedIps: string[] = [];
+
+  for (const rawEntry of input.allowedIps || []) {
+    const trimmed = rawEntry.trim();
+    if (!trimmed) continue;
+
+    if (!isValidIpOrCidr(trimmed)) {
+      return {
+        success: false,
+        error: `Geçersiz IP veya CIDR formatı: ${trimmed}`,
+      };
+    }
+
+    let normalizedEntry = trimmed;
+    if (trimmed.includes("/")) {
+      const [ipPart, prefixPart] = trimmed.split("/");
+      const normIp = normalizeIp(ipPart);
+      normalizedEntry = `${normIp}/${prefixPart}`;
+    } else {
+      normalizedEntry = normalizeIp(trimmed) || trimmed;
+    }
+
+    const dedupeKey = normalizedEntry.toLowerCase();
+    if (!seen.has(dedupeKey)) {
+      seen.add(dedupeKey);
+      cleanedIps.push(normalizedEntry);
+    }
+  }
+
+  if (input.enabled && cleanedIps.length === 0) {
+    return {
+      success: false,
+      error: "IP kısıtlamasını etkinleştirmek için en az bir ofis IP adresi eklemelisiniz.",
+    };
+  }
+
+  const policy: ShiftIpPolicy = {
+    enabled: Boolean(input.enabled),
+    allowedIps: cleanedIps,
+    allowRemoteWithoutIp: Boolean(input.allowRemoteWithoutIp),
+    exemptAdmins: Boolean(input.exemptAdmins),
+    enforceOnEndShift: Boolean(input.enforceOnEndShift),
+  };
+
+  await prisma.systemSetting.upsert({
+    where: { key: SHIFT_IP_POLICY_KEY },
+    create: {
+      key: SHIFT_IP_POLICY_KEY,
+      value: JSON.stringify(policy),
+      updatedBy: admin.id,
+    },
+    update: {
+      value: JSON.stringify(policy),
+      updatedBy: admin.id,
+    },
+  });
+
+  invalidateShiftIpPolicyCache();
+
+  revalidatePath("/settings");
+  revalidatePath("/hr");
+  revalidatePath("/dashboard");
+  revalidatePath("/", "layout");
+
+  return { success: true, policy };
 }
