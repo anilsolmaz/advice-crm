@@ -8,7 +8,6 @@ export const SHIFT_IP_POLICY_KEY = "shift_ip_policy";
 export interface ShiftIpPolicy {
   enabled: boolean;
   allowedIps: string[];
-  allowRemoteWithoutIp: boolean;
   exemptAdmins: boolean;
   enforceOnEndShift: boolean;
 }
@@ -16,7 +15,6 @@ export interface ShiftIpPolicy {
 export const DEFAULT_SHIFT_IP_POLICY: ShiftIpPolicy = {
   enabled: false,
   allowedIps: [],
-  allowRemoteWithoutIp: false,
   exemptAdmins: true,
   enforceOnEndShift: false,
 };
@@ -50,7 +48,6 @@ export async function getShiftIpPolicy(): Promise<ShiftIpPolicy> {
       const policy: ShiftIpPolicy = {
         enabled: Boolean(parsed.enabled),
         allowedIps,
-        allowRemoteWithoutIp: Boolean(parsed.allowRemoteWithoutIp),
         exemptAdmins:
           typeof parsed.exemptAdmins === "boolean"
             ? parsed.exemptAdmins
@@ -82,10 +79,9 @@ export function evaluateShiftIpAccess(params: {
   policy: ShiftIpPolicy;
   clientIp: string | null;
   role: string;
-  workMode?: "OFFICE" | "REMOTE";
   action: "START" | "END";
 }): { allowed: boolean; reason?: string } {
-  const { policy, clientIp, role, workMode, action } = params;
+  const { policy, clientIp, role, action } = params;
 
   if (!policy.enabled) {
     return { allowed: true };
@@ -96,10 +92,6 @@ export function evaluateShiftIpAccess(params: {
   }
 
   if (role === "ADMIN" && policy.exemptAdmins) {
-    return { allowed: true };
-  }
-
-  if (action === "START" && workMode === "REMOTE" && policy.allowRemoteWithoutIp) {
     return { allowed: true };
   }
 

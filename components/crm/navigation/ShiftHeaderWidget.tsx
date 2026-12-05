@@ -8,7 +8,6 @@ import {
   Clock,
   Coffee,
   Building2,
-  Home,
   Square,
   CheckCircle2,
   ShieldCheck,
@@ -36,7 +35,6 @@ export interface HeaderShiftContext {
   hasShiftToday: boolean;
   ipRestrictionEnabled: boolean;
   ipAllowedForOfficeStart: boolean;
-  allowRemoteWithoutIp: boolean;
   clientIp: string | null;
   isAdmin: boolean;
 }
@@ -119,14 +117,14 @@ export function ShiftHeaderWidget({
     };
   }, [open]);
 
-  function handleStart(mode: "OFFICE" | "REMOTE") {
+  function handleStart() {
     setFeedback(null);
     startTransition(async () => {
-      const res = await startWorkShift(mode);
+      const res = await startWorkShift();
       if (res.success) {
         setFeedback({
           type: "success",
-          message: `${mode === "OFFICE" ? "Ofis" : "Evden"} mesaisi başlatıldı.`,
+          message: "Mesai başlatıldı.",
         });
         router.refresh();
       } else {
@@ -182,10 +180,6 @@ export function ShiftHeaderWidget({
   }
 
   const netMins = openShift ? calcNetMinutes(openShift, nowMs) : 0;
-  const showRemoteButton =
-    !shiftContext.ipRestrictionEnabled ||
-    shiftContext.allowRemoteWithoutIp ||
-    shiftContext.isAdmin;
 
   return (
     <div ref={containerRef} className="relative">
@@ -332,24 +326,12 @@ export function ShiftHeaderWidget({
                 <button
                   type="button"
                   disabled={isPending}
-                  onClick={() => handleStart("OFFICE")}
+                  onClick={handleStart}
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-brand-800 disabled:opacity-50 transition-colors"
                 >
                   <Building2 className="h-4 w-4" />
-                  {isPending ? "Başlatılıyor…" : "Ofis Mesaisi Başlat"}
+                  {isPending ? "Başlatılıyor…" : "Mesaiyi Başlat"}
                 </button>
-
-                {showRemoteButton && (
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => handleStart("REMOTE")}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
-                  >
-                    <Home className="h-4 w-4 text-slate-500" />
-                    Evden Başlat
-                  </button>
-                )}
               </div>
             ) : (
               <div className="space-y-3">
@@ -382,13 +364,6 @@ export function ShiftHeaderWidget({
                       {openShift.breakMinutes} dk
                     </p>
                   </div>
-                </div>
-
-                <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-1.5 text-[11px] text-slate-600">
-                  <span>Çalışma Modu</span>
-                  <span className="rounded-lg border border-brand-200 bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700">
-                    {openShift.workMode === "OFFICE" ? "Ofis" : "Evden"}
-                  </span>
                 </div>
 
                 {/* Shift Controls */}

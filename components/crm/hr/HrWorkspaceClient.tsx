@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import {
   Clock,
   Coffee,
-  Home,
   Building2,
   Play,
   Square,
@@ -132,10 +131,10 @@ export function HrWorkspaceClient({
     setTimeout(() => setToast(null), 3500);
   }
 
-  function handleStartShift(mode: "OFFICE" | "REMOTE") {
+  function handleStartShift() {
     startTransition(async () => {
-      const res = await startWorkShift(mode);
-      notify(res.success ? `${mode === "OFFICE" ? "Ofis" : "Evden"} mesaisi başlatıldı.` : res.error || "Hata");
+      const res = await startWorkShift();
+      notify(res.success ? "Mesai başlatıldı." : res.error || "Hata");
       router.refresh();
     });
   }
@@ -204,7 +203,7 @@ export function HrWorkspaceClient({
             Mesai, İzinler, Danışman Performansı &amp; Tıkanan Süreçler
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Ofis/ev mesai takibi (gece otomatik kapanışlı), kıdeme göre izin bakiyesi, ekip takvimi ve danışman KPI analizi.
+            Günlük mesai takibi (gece otomatik kapanışlı), kıdeme göre izin bakiyesi, ekip takvimi ve danışman KPI analizi.
           </p>
         </div>
 
@@ -214,7 +213,7 @@ export function HrWorkspaceClient({
             <>
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-700">
                 <Clock className="h-3.5 w-3.5" />
-                {myOpenShift.workMode === "OFFICE" ? "Ofiste" : "Evden"} ·{" "}
+                Mesaide ·{" "}
                 {new Date(myOpenShift.startedAt).toLocaleTimeString("tr-TR", {
                   hour: "2-digit",
                   minute: "2-digit",
@@ -241,26 +240,15 @@ export function HrWorkspaceClient({
               </button>
             </>
           ) : (
-            <>
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={() => handleStartShift("OFFICE")}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
-              >
-                <Building2 className="h-3.5 w-3.5 text-sky-400" />
-                Ofis Mesaisi Başlat
-              </button>
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={() => handleStartShift("REMOTE")}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-700"
-              >
-                <Home className="h-3.5 w-3.5" />
-                Evden Başlat
-              </button>
-            </>
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={handleStartShift}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
+            >
+              <Building2 className="h-3.5 w-3.5 text-sky-400" />
+              Mesaiyi Başlat
+            </button>
           )}
         </div>
       </div>
@@ -359,12 +347,10 @@ export function HrWorkspaceClient({
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                       s.onBreak
                         ? "bg-amber-100 text-amber-800"
-                        : s.workMode === "OFFICE"
-                          ? "bg-emerald-100 text-emerald-700"
-                          : "bg-brand-100 text-brand-700"
+                        : "bg-emerald-100 text-emerald-700"
                     }`}
                   >
-                    {s.onBreak ? "Molada" : s.workMode === "OFFICE" ? "Ofiste" : "Evden"}
+                    {s.onBreak ? "Molada" : "Mesaide"}
                   </span>
                 </div>
               ))}

@@ -7,7 +7,6 @@ import {
   Clock,
   Coffee,
   Building2,
-  Home,
   Square,
   CalendarDays,
   Plus,
@@ -83,14 +82,10 @@ export function MyHrSection({
     setTimeout(() => setToast(null), 3500);
   }
 
-  function handleStartShift(mode: "OFFICE" | "REMOTE") {
+  function handleStartShift() {
     startTransition(async () => {
-      const res = await startWorkShift(mode);
-      notify(
-        res.success
-          ? `${mode === "OFFICE" ? "Ofis" : "Evden"} mesaisi başlatıldı.`
-          : res.error || "Hata",
-      );
+      const res = await startWorkShift();
+      notify(res.success ? "Mesai başlatıldı." : res.error || "Hata");
       router.refresh();
     });
   }
@@ -168,7 +163,7 @@ export function MyHrSection({
             <>
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-700 border border-emerald-200">
                 <Clock className="h-3.5 w-3.5" />
-                {myOpenShift.workMode === "OFFICE" ? "Ofiste" : "Evden"} ·{" "}
+                Mesaide ·{" "}
                 {new Date(myOpenShift.startedAt).toLocaleTimeString("tr-TR", {
                   hour: "2-digit",
                   minute: "2-digit",
@@ -195,26 +190,15 @@ export function MyHrSection({
               </button>
             </>
           ) : (
-            <>
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={() => handleStartShift("OFFICE")}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
-              >
-                <Building2 className="h-3.5 w-3.5 text-sky-400" />
-                Ofis Mesaisi Başlat
-              </button>
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={() => handleStartShift("REMOTE")}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-700"
-              >
-                <Home className="h-3.5 w-3.5" />
-                Evden Başlat
-              </button>
-            </>
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={handleStartShift}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
+            >
+              <Building2 className="h-3.5 w-3.5 text-sky-400" />
+              Mesaiyi Başlat
+            </button>
           )}
         </div>
       </div>

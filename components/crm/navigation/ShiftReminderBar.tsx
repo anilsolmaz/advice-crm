@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   Clock,
   Building2,
-  Home,
   X,
   AlertCircle,
   ShieldAlert,
@@ -47,11 +46,6 @@ export function ShiftReminderBar({
     return null;
   }
 
-  const showRemoteButton =
-    !shiftContext.ipRestrictionEnabled ||
-    shiftContext.allowRemoteWithoutIp ||
-    shiftContext.isAdmin;
-
   const isRestrictedOutsideOffice =
     shiftContext.ipRestrictionEnabled && !shiftContext.ipAllowedForOfficeStart;
 
@@ -64,10 +58,10 @@ export function ShiftReminderBar({
     }
   }
 
-  function handleStart(mode: "OFFICE" | "REMOTE") {
+  function handleStart() {
     setErrorMsg(null);
     startTransition(async () => {
-      const res = await startWorkShift(mode);
+      const res = await startWorkShift();
       if (res.success) {
         router.refresh();
       } else {
@@ -107,24 +101,12 @@ export function ShiftReminderBar({
           <button
             type="button"
             disabled={isPending}
-            onClick={() => handleStart("OFFICE")}
+            onClick={handleStart}
             className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-brand-800 disabled:opacity-50 transition-colors"
           >
             <Building2 className="h-3.5 w-3.5" />
-            {isPending ? "Başlatılıyor…" : "Ofis Mesaisi Başlat"}
+            {isPending ? "Başlatılıyor…" : "Mesaiyi Başlat"}
           </button>
-
-          {showRemoteButton && (
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => handleStart("REMOTE")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
-            >
-              <Home className="h-3.5 w-3.5 text-slate-500" />
-              Evden Başlat
-            </button>
-          )}
 
           <button
             type="button"

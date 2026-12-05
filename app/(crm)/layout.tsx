@@ -81,7 +81,6 @@ export default async function CRMLayout({
     policy: shiftIpPolicy,
     clientIp,
     role: user.role,
-    workMode: "OFFICE",
     action: "START",
   });
 
@@ -101,7 +100,6 @@ export default async function CRMLayout({
     hasShiftToday: todayShiftCount > 0,
     ipRestrictionEnabled: shiftIpPolicy.enabled,
     ipAllowedForOfficeStart: officeAccess.allowed,
-    allowRemoteWithoutIp: shiftIpPolicy.allowRemoteWithoutIp,
     clientIp,
     isAdmin: user.role === "ADMIN",
   };

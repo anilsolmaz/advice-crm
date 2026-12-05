@@ -52,7 +52,7 @@ export async function autoCloseStaleShifts() {
   }
 }
 
-export async function startWorkShift(workMode: "OFFICE" | "REMOTE", notes?: string) {
+export async function startWorkShift(notes?: string) {
   const staff = await requireStaff();
   await autoCloseStaleShifts();
 
@@ -69,7 +69,6 @@ export async function startWorkShift(workMode: "OFFICE" | "REMOTE", notes?: stri
     policy,
     clientIp,
     role: staff.role,
-    workMode,
     action: "START",
   });
   if (!access.allowed) {
@@ -79,7 +78,7 @@ export async function startWorkShift(workMode: "OFFICE" | "REMOTE", notes?: stri
   await prisma.workShift.create({
     data: {
       userId: staff.id,
-      workMode,
+      workMode: "OFFICE",
       startedAt: new Date(),
       startIp: clientIp,
       notes: notes?.trim() || null,
@@ -268,7 +267,6 @@ export async function saveShiftIpPolicy(input: ShiftIpPolicy) {
   const policy: ShiftIpPolicy = {
     enabled: Boolean(input.enabled),
     allowedIps: cleanedIps,
-    allowRemoteWithoutIp: Boolean(input.allowRemoteWithoutIp),
     exemptAdmins: Boolean(input.exemptAdmins),
     enforceOnEndShift: Boolean(input.enforceOnEndShift),
   };

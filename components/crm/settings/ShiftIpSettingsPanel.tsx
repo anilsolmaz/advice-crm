@@ -294,28 +294,6 @@ export function ShiftIpSettingsPanel({
             <label className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 cursor-pointer hover:bg-slate-50">
               <input
                 type="checkbox"
-                checked={policy.allowRemoteWithoutIp}
-                onChange={(e) =>
-                  setPolicy((prev) => ({
-                    ...prev,
-                    allowRemoteWithoutIp: e.target.checked,
-                  }))
-                }
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-600"
-              />
-              <div>
-                <p className="text-xs font-bold text-slate-800">
-                  Evden (Remote) mesaiye ofis dışı izin ver
-                </p>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Kapalı tutulursa danışmanlar dışarıdan &quot;Evden Başlat&quot; ile de mesai açamaz.
-                </p>
-              </div>
-            </label>
-
-            <label className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 cursor-pointer hover:bg-slate-50">
-              <input
-                type="checkbox"
                 checked={policy.enforceOnEndShift}
                 onChange={(e) =>
                   setPolicy((prev) => ({
