@@ -351,9 +351,10 @@ export async function GET(request: Request) {
   });
 
   const arrayBuffer = await wb.xlsx.writeBuffer();
+  const buffer = Buffer.from(arrayBuffer);
   const dateStr = now.toISOString().slice(0, 10);
 
-  return new NextResponse(new Uint8Array(arrayBuffer), {
+  return new NextResponse(new Uint8Array(buffer), {
     status: 200,
     headers: {
       "Content-Type":
