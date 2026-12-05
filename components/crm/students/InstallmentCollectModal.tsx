@@ -1,10 +1,11 @@
 // components/crm/students/InstallmentCollectModal.tsx
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { X, Landmark, Banknote, CreditCard, Calculator, AlertCircle } from "lucide-react";
 import type { Currency } from "@prisma/client";
 import { recordInstallmentCollection } from "@/actions/crm/students";
+import { useSubmitGuard } from "@/lib/hooks/useSubmitGuard";
 import {
   getInstallmentPaidAmount,
   getInstallmentRemainingAmount,
@@ -65,7 +66,7 @@ export function InstallmentCollectModal({
   const [exchangeRate, setExchangeRate] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { isSubmitting, runGuarded } = useSubmitGuard();
 
   const isCrossCurrency = collectedCurrency !== planCurrency;
   const parsedAmount = Number(collectedAmount);
@@ -106,7 +107,7 @@ export function InstallmentCollectModal({
       return;
     }
 
-    startTransition(async () => {
+    void runGuarded(async () => {
       const res = await recordInstallmentCollection({
         installmentId: installment.id,
         paymentMethod,
@@ -347,10 +348,10 @@ export function InstallmentCollectModal({
             </button>
             <button
               type="submit"
-              disabled={isPending}
+              disabled={isSubmitting}
               className="rounded-xl bg-emerald-600 px-5 py-2 font-bold text-white shadow-xs hover:bg-emerald-700 disabled:opacity-50"
             >
-              {isPending ? "Kaydediliyor..." : "Tahsilatı Kaydet & Onayla"}
+              {isSubmitting ? "Kaydediliyor..." : "Tahsilatı Kaydet & Onayla"}
             </button>
           </div>
         </form>

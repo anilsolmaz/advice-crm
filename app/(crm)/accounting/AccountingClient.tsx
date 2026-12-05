@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useSubmitGuard } from "@/lib/hooks/useSubmitGuard";
 import {
   Wallet,
   TrendingUp,
@@ -70,7 +72,10 @@ export default function AccountingClient({
   const [countryFilter, setCountryFilter] = useState("ALL");
   const [advisorFilter, setAdvisorFilter] = useState("ALL");
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const createGuard = useSubmitGuard();
+  const deleteGuard = useSubmitGuard();
 
   const [form, setForm] = useState<AccountingEntryInput>({
     type: "INCOME",
@@ -88,27 +93,79 @@ export default function AccountingClient({
     isPaid: true,
   });
 
-  const totalIncome = entries
-    .filter((e) => e.type === "INCOME")
-    .reduce((sum, e) => sum + e.amount, 0);
-  const totalExpense = entries
-    .filter((e) => e.type === "EXPENSE")
-    .reduce((sum, e) => sum + e.amount, 0);
-  const totalCommission = entries
-    .filter((e) => e.type === "COMMISSION")
-    .reduce((sum, e) => sum + e.amount, 0);
-  const netBalance = totalIncome + totalCommission - totalExpense;
+  const CURRENCY_ORDER: Currency[] = ["USD", "EUR", "GBP", "TRY"];
 
-  const filteredLedger = entries.filter((e) => {
-    if (typeFilter !== "ALL" && e.type !== typeFilter) return false;
-    if (channelFilter !== "ALL") {
-      const pm = e.paymentMethod || "BANK_TRANSFER";
-      if (channelFilter === "CASH") {
-        if (pm !== "CASH" && pm !== "CASH_ELDEN") return false;
-      } else if (pm !== channelFilter) {
-        return false;
-      }
+  function channelMatches(e: AccountingEntryRow): boolean {
+    if (channelFilter === "ALL") return true;
+    const pm = e.paymentMethod || "BANK_TRANSFER";
+    if (channelFilter === "CASH") {
+      return pm === "CASH" || pm === "CASH_ELDEN";
     }
+    return pm === channelFilter;
+  }
+
+  function sumByCurrency(
+    rows: AccountingEntryRow[],
+    getAmt: (r: AccountingEntryRow) => number,
+  ): Partial<Record<Currency, number>> {
+    const map: Partial<Record<Currency, number>> = {};
+    for (const r of rows) {
+      const val = Number(getAmt(r)) || 0;
+      if (!Number.isFinite(val) || val === 0) continue;
+      map[r.currency] = Math.round(((map[r.currency] ?? 0) + val) * 100) / 100;
+    }
+    return map;
+  }
+
+  function formatCurrencyEntries(
+    map: Partial<Record<Currency, number>>,
+    emptyLabel = "$0",
+  ): { currency: Currency; formatted: string; raw: number }[] {
+    const list = CURRENCY_ORDER.filter(
+      (c) => Math.abs(map[c] ?? 0) > 0.001,
+    ).map((c) => {
+      const val = map[c] ?? 0;
+      const sign = val < 0 ? "-" : "";
+      const absStr = Math.abs(val).toLocaleString("tr-TR", {
+        minimumFractionDigits: Math.abs(val) % 1 === 0 ? 0 : 2,
+        maximumFractionDigits: 2,
+      });
+      return { currency: c, formatted: `${sign}${CURRENCY_SYMBOLS[c]}${absStr}`, raw: val };
+    });
+    if (list.length === 0) {
+      return [{ currency: "USD", formatted: emptyLabel, raw: 0 }];
+    }
+    return list;
+  }
+
+  const channelEntries = entries.filter(channelMatches);
+
+  const incomeByCurrency = sumByCurrency(
+    channelEntries.filter((e) => e.type === "INCOME"),
+    (e) => e.amount,
+  );
+  const expenseByCurrency = sumByCurrency(
+    channelEntries.filter((e) => e.type === "EXPENSE"),
+    (e) => e.amount,
+  );
+  const commissionByCurrency = sumByCurrency(
+    channelEntries.filter((e) => e.type === "COMMISSION"),
+    (e) => e.amount,
+  );
+
+  const netByCurrency: Partial<Record<Currency, number>> = {};
+  for (const c of CURRENCY_ORDER) {
+    const net =
+      (incomeByCurrency[c] ?? 0) +
+      (commissionByCurrency[c] ?? 0) -
+      (expenseByCurrency[c] ?? 0);
+    if (Math.abs(net) > 0.001) {
+      netByCurrency[c] = Math.round(net * 100) / 100;
+    }
+  }
+
+  const filteredLedger = channelEntries.filter((e) => {
+    if (typeFilter !== "ALL" && e.type !== typeFilter) return false;
     return true;
   });
 
@@ -137,18 +194,15 @@ export default function AccountingClient({
     (s, r) => s + (r.weeksSold || 0),
     0,
   );
-  const totalGrossSales = schoolReportRows.reduce(
-    (s, r) => s + (r.grossAmount || r.amount || 0),
-    0,
+  const grossByCurrency = sumByCurrency(
+    schoolReportRows,
+    (r) => r.grossAmount || r.amount || 0,
   );
-  const totalNetSales = schoolReportRows.reduce(
-    (s, r) => s + (r.netAmount || 0),
-    0,
+  const netSalesByCurrency = sumByCurrency(
+    schoolReportRows,
+    (r) => r.netAmount || 0,
   );
-  const totalSchoolCommissions = schoolReportRows.reduce(
-    (s, r) => s + r.amount,
-    0,
-  );
+  const schoolCommByCurrency = sumByCurrency(schoolReportRows, (r) => r.amount);
 
   const countries = Array.from(
     new Set(schools.map((s) => s.country).filter(Boolean)),
@@ -156,11 +210,12 @@ export default function AccountingClient({
 
   function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    startTransition(async () => {
+    void createGuard.runGuarded(async () => {
       const res = await createAccountingEntry(form);
       if (res.success) {
         setIsAddOpen(false);
         setForm({ ...form, description: "", amount: 1000 });
+        router.refresh();
       } else {
         alert(res.error);
       }
@@ -170,8 +225,13 @@ export default function AccountingClient({
   function handleDelete(id: string) {
     if (!confirm("Bu muhasebe kaydını silmek istediğinize emin misiniz?"))
       return;
-    startTransition(async () => {
-      await deleteAccountingEntry(id);
+    void deleteGuard.runGuarded(async () => {
+      const res = await deleteAccountingEntry(id);
+      if (res.success) {
+        router.refresh();
+      } else {
+        alert(res.error);
+      }
     });
   }
 
@@ -212,54 +272,75 @@ export default function AccountingClient({
         </div>
       </div>
 
-      {/* 4 Summary Metric Cards */}
+      {/* 4 Summary Metric Cards (strictly separated per currency) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase text-emerald-800">
               Alınan (Tahsilat / Gelir)
+              {channelFilter !== "ALL" && (
+                <span className="ml-1 text-[10px] font-semibold text-emerald-700">
+                  · {channelFilter === "BANK_TRANSFER" ? "Banka" : channelFilter === "CASH" ? "Nakit" : "Kart"}
+                </span>
+              )}
             </span>
-            <TrendingUp className="h-4 w-4 text-emerald-600" />
+            <TrendingUp className="h-4 w-4 text-emerald-600 shrink-0" />
           </div>
-          <p className="mt-2 text-2xl font-black text-emerald-950">
-            ${totalIncome.toLocaleString()}
-          </p>
+          <div className="mt-2 space-y-0.5">
+            {formatCurrencyEntries(incomeByCurrency).map((item) => (
+              <p key={item.currency} className="text-xl sm:text-2xl font-black text-emerald-950 leading-tight">
+                {item.formatted}
+              </p>
+            ))}
+          </div>
         </div>
 
         <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase text-rose-800">
               Verilen (Gider / Ödeme)
             </span>
-            <TrendingDown className="h-4 w-4 text-rose-600" />
+            <TrendingDown className="h-4 w-4 text-rose-600 shrink-0" />
           </div>
-          <p className="mt-2 text-2xl font-black text-rose-950">
-            ${totalExpense.toLocaleString()}
-          </p>
+          <div className="mt-2 space-y-0.5">
+            {formatCurrencyEntries(expenseByCurrency).map((item) => (
+              <p key={item.currency} className="text-xl sm:text-2xl font-black text-rose-950 leading-tight">
+                {item.formatted}
+              </p>
+            ))}
+          </div>
         </div>
 
         <div className="rounded-2xl border border-brand-200 bg-brand-50/60 p-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase text-brand-800">
               Komisyon Gelirleri (Okul + WAT)
             </span>
-            <Percent className="h-4 w-4 text-brand-600" />
+            <Percent className="h-4 w-4 text-brand-600 shrink-0" />
           </div>
-          <p className="mt-2 text-2xl font-black text-brand-950">
-            ${totalCommission.toLocaleString()}
-          </p>
+          <div className="mt-2 space-y-0.5">
+            {formatCurrencyEntries(commissionByCurrency).map((item) => (
+              <p key={item.currency} className="text-xl sm:text-2xl font-black text-brand-950 leading-tight">
+                {item.formatted}
+              </p>
+            ))}
+          </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-brand-900 p-4 text-white">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase text-sky-300">
               Net Kasa / Bakiye
             </span>
-            <Wallet className="h-4 w-4 text-sky-400" />
+            <Wallet className="h-4 w-4 text-sky-400 shrink-0" />
           </div>
-          <p className="mt-2 text-2xl font-black text-white">
-            ${netBalance.toLocaleString()}
-          </p>
+          <div className="mt-2 space-y-0.5">
+            {formatCurrencyEntries(netByCurrency).map((item) => (
+              <p key={item.currency} className="text-xl sm:text-2xl font-black text-white leading-tight">
+                {item.formatted}
+              </p>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -438,8 +519,9 @@ export default function AccountingClient({
                     <td className="px-4 py-3 text-right">
                       <button
                         type="button"
+                        disabled={deleteGuard.isSubmitting}
                         onClick={() => handleDelete(e.id)}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -502,9 +584,9 @@ export default function AccountingClient({
                 Toplam Satılan Hafta: {totalWeeksSold} Hafta
               </span>
               <span className="rounded-xl bg-emerald-50 px-3 py-1.5 font-black text-emerald-900">
-                Toplam Gross: €{totalGrossSales.toLocaleString()} · Net: €
-                {totalNetSales.toLocaleString()} · Komisyon: €
-                {totalSchoolCommissions.toLocaleString()}
+                Toplam Gross: {formatCurrencyEntries(grossByCurrency, "€0").map((x) => x.formatted).join(" + ")} · Net:{" "}
+                {formatCurrencyEntries(netSalesByCurrency, "€0").map((x) => x.formatted).join(" + ")} · Komisyon:{" "}
+                {formatCurrencyEntries(schoolCommByCurrency, "€0").map((x) => x.formatted).join(" + ")}
               </span>
             </div>
           </div>
@@ -789,10 +871,10 @@ export default function AccountingClient({
                 </button>
                 <button
                   type="submit"
-                  disabled={isPending}
-                  className="rounded-xl bg-brand-900 px-5 py-2 font-bold text-white"
+                  disabled={isPending || createGuard.isSubmitting}
+                  className="rounded-xl bg-brand-900 px-5 py-2 font-bold text-white disabled:opacity-50"
                 >
-                  {isPending ? "Kaydediliyor…" : "Kaydı Ekle"}
+                  {isPending || createGuard.isSubmitting ? "Kaydediliyor…" : "Kaydı Ekle"}
                 </button>
               </div>
             </form>

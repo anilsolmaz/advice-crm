@@ -48,6 +48,7 @@ import {
 } from "@/components/crm/students/InstallmentCollectModal";
 import { formatDate, formatDateTime } from "@/lib/utils/date";
 import { formatDisplayEmail } from "@/lib/utils/email";
+import { useSubmitGuard } from "@/lib/hooks/useSubmitGuard";
 import {
   getInstallmentPaidAmount,
   getInstallmentRemainingAmount,
@@ -144,6 +145,7 @@ export function StudentDetailView({
     | "logs"
   >(isWatStudent ? "personal" : "notes");
   const [isPending, startTransition] = useTransition();
+  const actionGuard = useSubmitGuard();
   const [noteText, setNoteText] = useState("");
   const [noteTitle, setNoteTitle] = useState("Görüşme Notu");
   const [showEmailModal, setShowEmailModal] = useState(false);
@@ -409,7 +411,7 @@ export function StudentDetailView({
   }, [payments]);
 
   function handleRevertInstallment(installmentId: string) {
-    startTransition(async () => {
+    void actionGuard.runGuarded(async () => {
       const res = await toggleInstallmentPaid(installmentId, false);
       if (!res.success && res.error) {
         alert(res.error);
@@ -433,7 +435,7 @@ export function StudentDetailView({
   }
 
   function handleSaveWatAccommodation() {
-    startTransition(async () => {
+    void actionGuard.runGuarded(async () => {
       const res = await recordWatAccommodationSale(
         student.id,
         accSold,
@@ -733,9 +735,9 @@ export function StudentDetailView({
             </button>
             <button
               type="button"
-              disabled={isPending}
+              disabled={isPending || actionGuard.isSubmitting}
               onClick={() => {
-                startTransition(async () => {
+                void actionGuard.runGuarded(async () => {
                   const res = await enrollExistingStudentInNewProgram({
                     sourceStudentId: student.id,
                     program: newProgramForm.program as any,
@@ -750,7 +752,7 @@ export function StudentDetailView({
                   }
                 });
               }}
-              className="rounded-xl bg-brand-900 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800"
+              className="rounded-xl bg-brand-900 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800 disabled:opacity-50"
             >
               Yeni Program Kaydını Oluştur &amp; Dosyaya Git →
             </button>
@@ -3218,10 +3220,10 @@ export function StudentDetailView({
                   </button>
                   <button
                     type="button"
-                    disabled={isPending || isMismatch}
+                    disabled={isPending || actionGuard.isSubmitting || isMismatch}
                     onClick={() => {
                       setPaymentError(null);
-                      startTransition(async () => {
+                      void actionGuard.runGuarded(async () => {
                         const res = await createStudentPaymentPlan({
                           studentId: student.id,
                           description: newPaymentForm.description,
@@ -3247,7 +3249,7 @@ export function StudentDetailView({
                     }}
                     className="rounded-lg bg-brand-900 px-4 py-1.5 font-bold text-white hover:bg-brand-800 disabled:opacity-40"
                   >
-                    Ödeme Planını Oluştur
+                    {actionGuard.isSubmitting ? "Oluşturuluyor…" : "Ödeme Planını Oluştur"}
                   </button>
                 </div>
               </div>

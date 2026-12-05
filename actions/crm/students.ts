@@ -3,6 +3,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { acquireTxLock } from "@/lib/prisma/advisoryLock";
 import {
   requireStaff,
   isAdvisorOrAdmin,
@@ -318,57 +319,85 @@ export async function recordInstallmentCollection(input: {
     return { success: false, error: "Geçersiz ödeme kanalı (Banka / Nakit / Kart)." };
   }
 
-  const inst = await prisma.installment.findUnique({
-    where: { id: input.installmentId },
-    include: {
-      payment: {
-        include: {
-          installments: true,
-          student: { include: { user: true } },
+  const channelLabel = PAYMENT_METHOD_LABELS[input.paymentMethod] || input.paymentMethod;
+
+  const txResult = await prisma.$transaction(async (tx) => {
+    await acquireTxLock(tx, `inst:${input.installmentId}`);
+
+    const inst = await tx.installment.findUnique({
+      where: { id: input.installmentId },
+      include: {
+        payment: {
+          include: {
+            installments: true,
+            student: { include: { user: true } },
+          },
         },
       },
-    },
-  });
+    });
 
-  if (!inst) {
-    return { success: false, error: "Taksit kaydı bulunamadı." };
-  }
+    if (!inst) {
+      return { success: false as const, error: "Taksit kaydı bulunamadı." };
+    }
 
-  const planCurrency = inst.currency;
-  const isCrossCurrency = input.collectedCurrency !== planCurrency;
-  let rateUsed = 1;
-  let equivalentAmount = round2(collectedAmount);
+    if (inst.isPaid) {
+      return { success: false as const, error: "Bu taksit zaten tamamen tahsil edilmiş." };
+    }
 
-  if (isCrossCurrency) {
-    const rawRate = Number(input.exchangeRate);
-    if (!Number.isFinite(rawRate) || rawRate <= 0) {
+    const planCurrency = inst.currency;
+    const isCrossCurrency = input.collectedCurrency !== planCurrency;
+    let rateUsed = 1;
+    let equivalentAmount = round2(collectedAmount);
+
+    if (isCrossCurrency) {
+      const rawRate = Number(input.exchangeRate);
+      if (!Number.isFinite(rawRate) || rawRate <= 0) {
+        return {
+          success: false as const,
+          error: "Farklı para birimiyle tahsilatta manuel döviz kuru zorunludur.",
+        };
+      }
+      rateUsed = rawRate;
+      if (planCurrency === "TRY" && input.collectedCurrency !== "TRY") {
+        equivalentAmount = round2(collectedAmount * rawRate);
+      } else {
+        equivalentAmount = round2(collectedAmount / rawRate);
+      }
+    }
+
+    if (equivalentAmount <= 0) {
       return {
-        success: false,
-        error: "Farklı para birimiyle tahsilatta manuel döviz kuru zorunludur.",
+        success: false as const,
+        error: "Hesaplanan karşılık tutar 0'dan büyük olmalıdır.",
       };
     }
-    rateUsed = rawRate;
-    if (planCurrency === "TRY" && input.collectedCurrency !== "TRY") {
-      equivalentAmount = round2(collectedAmount * rawRate);
-    } else {
-      equivalentAmount = round2(collectedAmount / rawRate);
+
+    const twentySecondsAgo = new Date(Date.now() - 20_000);
+    const recentDup = await tx.accountingEntry.findFirst({
+      where: {
+        installmentId: inst.id,
+        originalAmount: collectedAmount,
+        originalCurrency: input.collectedCurrency,
+        createdAt: { gte: twentySecondsAgo },
+      },
+      select: { id: true },
+    });
+
+    if (recentDup) {
+      return {
+        success: false as const,
+        error: "Bu taksit için aynı tahsilat az önce işlendi (mükerrer işlem engellendi).",
+      };
     }
-  }
 
-  if (equivalentAmount <= 0) {
-    return { success: false, error: "Hesaplanan karşılık tutar 0'dan büyük olmalıdır." };
-  }
+    const prevPaid = getInstallmentPaidAmount(inst);
+    const targetTotal = Number(inst.amount);
+    const newPaidTotal = round2(prevPaid + equivalentAmount);
+    const isNowFullyPaid = newPaidTotal >= targetTotal - 0.01;
+    const fxSummary = isCrossCurrency
+      ? ` (${collectedAmount.toLocaleString("tr-TR")} ${input.collectedCurrency} · Kur: ${rateUsed} → ${equivalentAmount.toLocaleString("tr-TR")} ${planCurrency})`
+      : "";
 
-  const prevPaid = getInstallmentPaidAmount(inst);
-  const targetTotal = Number(inst.amount);
-  const newPaidTotal = round2(prevPaid + equivalentAmount);
-  const isNowFullyPaid = newPaidTotal >= targetTotal - 0.01;
-  const channelLabel = PAYMENT_METHOD_LABELS[input.paymentMethod] || input.paymentMethod;
-  const fxSummary = isCrossCurrency
-    ? ` (${collectedAmount.toLocaleString("tr-TR")} ${input.collectedCurrency} · Kur: ${rateUsed} → ${equivalentAmount.toLocaleString("tr-TR")} ${planCurrency})`
-    : "";
-
-  const updated = await prisma.$transaction(async (tx) => {
     const nextNotes =
       input.notes && input.notes.trim()
         ? inst.notes === "Ön Kayıt Ücreti"
@@ -464,8 +493,15 @@ export async function recordInstallmentCollection(input: {
       },
     });
 
-    return updatedInst;
+    return { success: true as const, updatedInst, fxSummary };
   });
+
+  if (!txResult.success) {
+    return { success: false, error: txResult.error };
+  }
+
+  const updated = txResult.updatedInst;
+  const fxSummary = txResult.fxSummary;
 
   if (updated.payment?.student?.user) {
     const studentUser = updated.payment.student.user;
@@ -516,11 +552,16 @@ export async function toggleInstallmentPaid(
   }
 
   const updated = await prisma.$transaction(async (tx) => {
+    await acquireTxLock(tx, `inst:${installmentId}`);
+
     const currentInst = await tx.installment.findUnique({
       where: { id: installmentId },
     });
     if (!currentInst) {
       throw new Error("Taksit kaydı bulunamadı.");
+    }
+    if (currentInst.isPaid === isPaid) {
+      return null;
     }
 
     const inst = await tx.installment.update({
@@ -644,6 +685,10 @@ export async function toggleInstallmentPaid(
 
     return inst;
   });
+
+  if (!updated) {
+    return { success: true };
+  }
 
   if (isPaid && updated.payment?.student?.user) {
     const studentUser = updated.payment.student.user;
@@ -1034,32 +1079,60 @@ export async function createStudentPaymentPlan(params: {
 
   const allPaid = installmentsData.every((i) => i.isPaid);
   const anyPaid = installmentsData.some((i) => i.isPaid);
+  const planDesc = params.description || "Program Danışmanlık & Kayıt Bedeli";
 
-  await prisma.payment.create({
-    data: {
-      studentId: params.studentId,
-      description: params.description || "Program Danışmanlık & Kayıt Bedeli",
-      totalAmount: total,
-      currency: params.currency,
-      status: allPaid ? "PAID" : anyPaid ? "PARTIALLY_PAID" : "PENDING",
-      dueDate: start,
-      installments: {
-        create: installmentsData,
+  const planResult = await prisma.$transaction(async (tx) => {
+    await acquireTxLock(tx, `plan:${params.studentId}`);
+    const thirtySecondsAgo = new Date(Date.now() - 30_000);
+    const recentPlan = await tx.payment.findFirst({
+      where: {
+        studentId: params.studentId,
+        description: planDesc,
+        totalAmount: total,
+        currency: params.currency,
+        createdAt: { gte: thirtySecondsAgo },
       },
-    },
+      select: { id: true },
+    });
+    if (recentPlan) {
+      return {
+        success: false as const,
+        error: "Aynı ödeme planı az önce oluşturuldu (mükerrer kayıt engellendi).",
+      };
+    }
+
+    await tx.payment.create({
+      data: {
+        studentId: params.studentId,
+        description: planDesc,
+        totalAmount: total,
+        currency: params.currency,
+        status: allPaid ? "PAID" : anyPaid ? "PARTIALLY_PAID" : "PENDING",
+        dueDate: start,
+        installments: {
+          create: installmentsData,
+        },
+      },
+    });
+
+    await tx.activityLog.create({
+      data: {
+        studentId: params.studentId,
+        actorId: advisor.id,
+        actorName: advisor.fullName,
+        actorRole: advisor.role,
+        actionType: "PAYMENT_PLAN_CREATED",
+        title: `Yeni Ödeme Planı Oluşturuldu: ${total} ${params.currency} (${installmentsData.length} Kalem)`,
+        description: planDesc,
+      },
+    });
+
+    return { success: true as const };
   });
 
-  await prisma.activityLog.create({
-    data: {
-      studentId: params.studentId,
-      actorId: advisor.id,
-      actorName: advisor.fullName,
-      actorRole: advisor.role,
-      actionType: "PAYMENT_PLAN_CREATED",
-      title: `Yeni Ödeme Planı Oluşturuldu: ${total} ${params.currency} (${installmentsData.length} Kalem)`,
-      description: params.description || "Program Danışmanlık & Kayıt Bedeli",
-    },
-  });
+  if (!planResult.success) {
+    return planResult;
+  }
 
   revalidatePath(`/students/${params.studentId}`);
   revalidatePath("/odemelerim");
@@ -1313,7 +1386,28 @@ export async function enrollExistingStudentInNewProgram(params: {
     params.enrollmentLabel?.trim() ||
     `${programNameMap[params.program] || params.program} ${params.termYear}`;
 
-  const newEnrollment = await prisma.$transaction(async (tx) => {
+  const enrollResult = await prisma.$transaction(async (tx) => {
+    await acquireTxLock(
+      tx,
+      `enroll:${params.sourceStudentId}:${params.program}:${params.termYear}`,
+    );
+    const thirtySecondsAgo = new Date(Date.now() - 30_000);
+    const recentEnrollment = await tx.student.findFirst({
+      where: {
+        userId: sourceStudent.userId,
+        program: params.program,
+        termYear: Number(params.termYear) || new Date().getFullYear(),
+        createdAt: { gte: thirtySecondsAgo },
+      },
+      select: { id: true },
+    });
+    if (recentEnrollment) {
+      return {
+        success: false as const,
+        error: "Bu program kaydı az önce zaten oluşturuldu (mükerrer kayıt engellendi).",
+      };
+    }
+
     const created = await tx.student.create({
       data: {
         userId: sourceStudent.userId,
@@ -1390,8 +1484,13 @@ export async function enrollExistingStudentInNewProgram(params: {
       },
     });
 
-    return created;
+    return { success: true as const, created };
   });
+
+  if (!enrollResult.success) {
+    return enrollResult;
+  }
+  const newEnrollment = enrollResult.created;
 
   revalidatePath("/students");
   revalidatePath("/wat/students");

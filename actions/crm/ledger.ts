@@ -3,6 +3,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { acquireTxLock } from "@/lib/prisma/advisoryLock";
 import { requireAccounting } from "@/lib/auth/session";
 import type { Currency } from "@prisma/client";
 
@@ -97,60 +98,88 @@ export async function createLedgerEntry(input: {
         ? "COMMISSION_INVOICE"
         : "INSTALLMENT";
 
-  await prisma.ledgerTransaction.create({
-    data: {
-      transactionDate: txDate,
-      description: input.description.trim(),
-      departmentId: input.departmentId || null,
-      studentId: input.studentId || null,
-      referenceType,
-      currency: input.currency || account.currency,
-      exchangeRate: input.exchangeRate ? Number(input.exchangeRate) : 1,
-      status: "POSTED",
-      createdById: staff.id,
-      lines: {
-        create: isExpense
-          ? [
-              {
-                accountCode: "EXPENSE",
-                direction: "DEBIT",
-                amount,
-                currency: input.currency || account.currency,
-                notes: input.notes?.trim() || null,
-              },
-              {
-                accountId: account.id,
-                accountCode: assetCode,
-                direction: "CREDIT",
-                amount,
-                currency: input.currency || account.currency,
-                notes: input.notes?.trim() || null,
-              },
-            ]
-          : [
-              {
-                accountId: account.id,
-                accountCode: assetCode,
-                direction: "DEBIT",
-                amount,
-                currency: input.currency || account.currency,
-                notes: input.notes?.trim() || null,
-              },
-              {
-                accountCode: counterCode,
-                direction: "CREDIT",
-                amount,
-                currency: input.currency || account.currency,
-                isDeferredRevenue: input.kind === "DEFERRED_COLLECTION",
-                notes:
-                  input.kind === "PASS_THROUGH"
-                    ? `${input.notes ? input.notes + " · " : ""}Aktarılan tutar (gelir sayılmaz)`
-                    : input.notes?.trim() || null,
-              },
-            ],
+  const result = await prisma.$transaction(async (tx) => {
+    await acquireTxLock(tx, `ledger:${staff.id}:${input.accountId}:${amount}`);
+    const thirtySecondsAgo = new Date(Date.now() - 30_000);
+    const duplicate = await tx.ledgerTransaction.findFirst({
+      where: {
+        createdById: staff.id,
+        description: input.description.trim(),
+        currency: input.currency || account.currency,
+        studentId: input.studentId || null,
+        createdAt: { gte: thirtySecondsAgo },
+        lines: {
+          some: { amount },
+        },
       },
-    },
+      select: { id: true },
+    });
+    if (duplicate) {
+      return {
+        success: false as const,
+        error: "Aynı çift taraflı muhasebe kaydı az önce işlendi (mükerrer kayıt engellendi).",
+      };
+    }
+
+    await tx.ledgerTransaction.create({
+      data: {
+        transactionDate: txDate,
+        description: input.description.trim(),
+        departmentId: input.departmentId || null,
+        studentId: input.studentId || null,
+        referenceType,
+        currency: input.currency || account.currency,
+        exchangeRate: input.exchangeRate ? Number(input.exchangeRate) : 1,
+        status: "POSTED",
+        createdById: staff.id,
+        lines: {
+          create: isExpense
+            ? [
+                {
+                  accountCode: "EXPENSE",
+                  direction: "DEBIT",
+                  amount,
+                  currency: input.currency || account.currency,
+                  notes: input.notes?.trim() || null,
+                },
+                {
+                  accountId: account.id,
+                  accountCode: assetCode,
+                  direction: "CREDIT",
+                  amount,
+                  currency: input.currency || account.currency,
+                  notes: input.notes?.trim() || null,
+                },
+              ]
+            : [
+                {
+                  accountId: account.id,
+                  accountCode: assetCode,
+                  direction: "DEBIT",
+                  amount,
+                  currency: input.currency || account.currency,
+                  notes: input.notes?.trim() || null,
+                },
+                {
+                  accountCode: counterCode,
+                  direction: "CREDIT",
+                  amount,
+                  currency: input.currency || account.currency,
+                  isDeferredRevenue: input.kind === "DEFERRED_COLLECTION",
+                  notes:
+                    input.kind === "PASS_THROUGH"
+                      ? `${input.notes ? input.notes + " · " : ""}Aktarılan tutar (gelir sayılmaz)`
+                      : input.notes?.trim() || null,
+                },
+              ],
+        },
+      },
+    });
+
+    return { success: true as const };
   });
+
+  if (!result.success) return result;
 
   revalidatePath("/accounting/ledger");
   return { success: true };
@@ -159,21 +188,6 @@ export async function createLedgerEntry(input: {
 // Recognize Deferred Revenue -> Earned Revenue (Kazanılmamış -> Kazanılmış gelir geçişi)
 export async function recognizeDeferredRevenue(transactionId: string) {
   const staff = await requireAccounting();
-  const original = await prisma.ledgerTransaction.findUnique({
-    where: { id: transactionId },
-    include: { lines: true },
-  });
-  if (!original || original.status === "VOIDED") {
-    return { success: false, error: "Geçerli bir hareket bulunamadı." };
-  }
-
-  const deferredLine = original.lines.find(
-    (l) => l.accountCode === "DEFERRED_REVENUE" && l.direction === "CREDIT",
-  );
-  if (!deferredLine) {
-    return { success: false, error: "Bu harekette kazanılmamış gelir satırı yok." };
-  }
-
   const now = new Date();
   try {
     await assertPeriodUnlocked(now);
@@ -181,7 +195,27 @@ export async function recognizeDeferredRevenue(transactionId: string) {
     return { success: false, error: (err as Error).message };
   }
 
-  await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
+    await acquireTxLock(tx, `ledger_rec:${transactionId}`);
+
+    const original = await tx.ledgerTransaction.findUnique({
+      where: { id: transactionId },
+      include: { lines: true },
+    });
+    if (!original || original.status === "VOIDED") {
+      return { success: false as const, error: "Geçerli bir hareket bulunamadı." };
+    }
+
+    const deferredLine = original.lines.find(
+      (l) => l.accountCode === "DEFERRED_REVENUE" && l.direction === "CREDIT",
+    );
+    if (!deferredLine) {
+      return { success: false as const, error: "Bu harekette kazanılmamış gelir satırı yok." };
+    }
+    if (!deferredLine.isDeferredRevenue) {
+      return { success: false as const, error: "Bu hareket zaten kazanılmış gelire aktarılmış." };
+    }
+
     await tx.ledgerLine.update({
       where: { id: deferredLine.id },
       data: { isDeferredRevenue: false },
@@ -217,7 +251,11 @@ export async function recognizeDeferredRevenue(transactionId: string) {
         },
       },
     });
+
+    return { success: true as const };
   });
+
+  if (!result.success) return result;
 
   revalidatePath("/accounting/ledger");
   return { success: true };
@@ -230,27 +268,35 @@ export async function voidLedgerTransaction(transactionId: string, voidReason: s
     return { success: false, error: "İptal sebebi yazılması zorunludur." };
   }
 
-  const txRecord = await prisma.ledgerTransaction.findUnique({
-    where: { id: transactionId },
-  });
-  if (!txRecord) return { success: false, error: "Kayıt bulunamadı." };
-  if (txRecord.status === "VOIDED") {
-    return { success: false, error: "Bu kayıt zaten iptal edilmiş." };
-  }
+  const result = await prisma.$transaction(async (tx) => {
+    await acquireTxLock(tx, `ledger_void:${transactionId}`);
 
-  try {
-    await assertPeriodUnlocked(txRecord.transactionDate);
-  } catch (err) {
-    return { success: false, error: (err as Error).message };
-  }
+    const txRecord = await tx.ledgerTransaction.findUnique({
+      where: { id: transactionId },
+    });
+    if (!txRecord) return { success: false as const, error: "Kayıt bulunamadı." };
+    if (txRecord.status === "VOIDED") {
+      return { success: false as const, error: "Bu kayıt zaten iptal edilmiş." };
+    }
 
-  await prisma.ledgerTransaction.update({
-    where: { id: transactionId },
-    data: {
-      status: "VOIDED",
-      voidReason: voidReason.trim(),
-    },
+    try {
+      await assertPeriodUnlocked(txRecord.transactionDate);
+    } catch (err) {
+      return { success: false as const, error: (err as Error).message };
+    }
+
+    await tx.ledgerTransaction.update({
+      where: { id: transactionId },
+      data: {
+        status: "VOIDED",
+        voidReason: voidReason.trim(),
+      },
+    });
+
+    return { success: true as const };
   });
+
+  if (!result.success) return result;
 
   revalidatePath("/accounting/ledger");
   return { success: true };

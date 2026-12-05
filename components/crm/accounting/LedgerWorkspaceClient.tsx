@@ -4,6 +4,7 @@
 import { useState, useMemo, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSubmitGuard } from "@/lib/hooks/useSubmitGuard";
 import {
   Landmark,
   Plus,
@@ -121,6 +122,7 @@ export function LedgerWorkspaceClient({
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const submitGuard = useSubmitGuard();
   const [tab, setTab] = useState<"ledger" | "accounts" | "student_cari" | "periods">("ledger");
   const [deptFilter, setDeptFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "POSTED" | "VOIDED">("ALL");
@@ -238,7 +240,7 @@ export function LedgerWorkspaceClient({
 
   function handleCreateEntry(e: React.FormEvent) {
     e.preventDefault();
-    startTransition(async () => {
+    void submitGuard.runGuarded(async () => {
       const res = await createLedgerEntry({
         kind: entryForm.kind,
         description: entryForm.description,
@@ -263,7 +265,7 @@ export function LedgerWorkspaceClient({
 
   function handleCreateAccount(e: React.FormEvent) {
     e.preventDefault();
-    startTransition(async () => {
+    void submitGuard.runGuarded(async () => {
       const res = await createFinancialAccount({
         name: accForm.name,
         type: accForm.type,
@@ -282,7 +284,7 @@ export function LedgerWorkspaceClient({
   }
 
   function handleRecognize(txId: string) {
-    startTransition(async () => {
+    void submitGuard.runGuarded(async () => {
       const res = await recognizeDeferredRevenue(txId);
       if (res.success) {
         notify("Kazanılmamış gelir, kazanılmış gelire aktarıldı.");
@@ -296,7 +298,7 @@ export function LedgerWorkspaceClient({
   function handleVoidConfirm(e: React.FormEvent) {
     e.preventDefault();
     if (!voidTarget) return;
-    startTransition(async () => {
+    void submitGuard.runGuarded(async () => {
       const res = await voidLedgerTransaction(voidTarget.id, voidReason);
       if (res.success) {
         setVoidTarget(null);
@@ -538,7 +540,7 @@ export function LedgerWorkspaceClient({
                         {!isVoided && tx.hasOpenDeferred && (
                           <button
                             type="button"
-                            disabled={isPending}
+                            disabled={isPending || submitGuard.isSubmitting}
                             onClick={() => handleRecognize(tx.id)}
                             className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100"
                           >
@@ -885,8 +887,8 @@ export function LedgerWorkspaceClient({
               </button>
               <button
                 type="submit"
-                disabled={isPending}
-                className="rounded-xl bg-brand-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800"
+                disabled={isPending || submitGuard.isSubmitting}
+                className="rounded-xl bg-brand-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50"
               >
                 Kaydı İşle
               </button>
@@ -963,8 +965,8 @@ export function LedgerWorkspaceClient({
               </button>
               <button
                 type="submit"
-                disabled={isPending}
-                className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white"
+                disabled={isPending || submitGuard.isSubmitting}
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
               >
                 Kaydet
               </button>
@@ -1009,8 +1011,8 @@ export function LedgerWorkspaceClient({
               </button>
               <button
                 type="submit"
-                disabled={isPending}
-                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white"
+                disabled={isPending || submitGuard.isSubmitting}
+                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
               >
                 İptal Kaydı Oluştur
               </button>

@@ -1,8 +1,9 @@
 // components/crm/students/modal/tabs/PaymentsTab.tsx
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useSubmitGuard } from "@/lib/hooks/useSubmitGuard";
 import { Check, Clock, AlertCircle, CheckCircle2 } from "lucide-react";
 import type { CRMPayment } from "@/types/crm";
 import { PAYMENT_STATUS_LABELS, CURRENCY_SYMBOLS } from "@/types/crm";
@@ -31,7 +32,7 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
   const [toast, setToast] = useState<string | null>(null);
   const [collectTarget, setCollectTarget] =
     useState<CollectInstallmentTarget | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { isSubmitting, runGuarded } = useSubmitGuard();
 
   useEffect(() => {
     setLocalPayments(payments);
@@ -46,7 +47,7 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
   );
 
   function handleRevert(installmentId: string) {
-    startTransition(async () => {
+    void runGuarded(async () => {
       const res = await toggleInstallmentPaid(installmentId, false);
       if (res.success) {
         setToast("Taksit ödemesi geri alındı.");
@@ -195,7 +196,7 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
                           <button
                             type="button"
                             onClick={() => setCollectTarget(inst)}
-                            disabled={isPending}
+                            disabled={isSubmitting}
                             className="rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700 transition-colors disabled:opacity-50"
                           >
                             {isPartial ? "Kalanı Gir" : "Tahsilat Gir"}
@@ -205,7 +206,7 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
                           <button
                             type="button"
                             onClick={() => handleRevert(inst.id)}
-                            disabled={isPending}
+                            disabled={isSubmitting}
                             className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-500 hover:bg-slate-50 transition-colors disabled:opacity-50"
                           >
                             Geri Al

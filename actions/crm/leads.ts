@@ -3,6 +3,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { acquireTxLock } from "@/lib/prisma/advisoryLock";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireStaff, isAdvisorOrAdmin } from "@/lib/auth/session";
 import bcrypt from "bcryptjs";
@@ -120,6 +121,22 @@ export async function createLead(
   const formattedNotes = notes
     ? `[${formatTrDateTime()} · ${advisor.fullName} · İlk Kayıt (${sourceLabel})]: ${notes}`
     : null;
+
+  const recentDuplicate = await prisma.lead.findFirst({
+    where: {
+      fullName,
+      program,
+      advisorId: assignedAdvisorId,
+      createdAt: { gte: new Date(Date.now() - 30_000) },
+    },
+    select: { id: true },
+  });
+  if (recentDuplicate) {
+    return {
+      success: false,
+      error: "Bu aday kaydı az önce zaten oluşturuldu (mükerrer gönderim engellendi).",
+    };
+  }
 
   await prisma.lead.create({
     data: {
@@ -652,7 +669,20 @@ export async function convertLeadToStudent(
     VISA_CONSULTING: "Vize Danışmanlığı",
   };
 
+  let alreadyRegistered = false;
+
   await prisma.$transaction(async (tx) => {
+    await acquireTxLock(tx, `lead_convert:${leadId}`);
+
+    const freshLead = await tx.lead.findUnique({
+      where: { id: leadId },
+      select: { status: true },
+    });
+    if (freshLead?.status === "REGISTERED") {
+      alreadyRegistered = true;
+      return;
+    }
+
     if (!existingUser) {
       await tx.user.create({
         data: {
@@ -784,6 +814,10 @@ export async function convertLeadToStudent(
       },
     });
   });
+
+  if (alreadyRegistered) {
+    return { success: false, error: "Bu aday zaten öğrenciye dönüştürülmüş." };
+  }
 
   // Automatic Welcome Email from editable EmailTemplate (especially for WAT)
   if (!normalizedEmail.includes("@advice.internal")) {

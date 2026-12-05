@@ -3,6 +3,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { acquireTxLock } from "@/lib/prisma/advisoryLock";
 import { requireAccounting, hasAccountingAccess } from "@/lib/auth/session";
 import { syncCommissionToLedger } from "@/lib/accounting/ledgerSync";
 import type { Currency } from "@prisma/client";
@@ -45,41 +46,87 @@ export async function createAccountingEntry(
     return { success: false, error: "Açıklama ve tutar zorunludur." };
   }
 
-  const entry = await prisma.accountingEntry.create({
-    data: {
-      type: input.type || "INCOME",
-      category: input.category || "TUITION",
-      studentId: input.studentId || null,
-      partnerSchoolId: input.partnerSchoolId || null,
-      advisorId: input.advisorId || user.id,
-      description: input.description,
-      amount: Number(input.amount),
-      currency: input.currency || "USD",
-      paymentMethod: input.paymentMethod || "BANK_TRANSFER",
-      originalCurrency: input.originalCurrency || null,
-      originalAmount: input.originalAmount ? Number(input.originalAmount) : null,
-      exchangeRate: input.exchangeRate ? Number(input.exchangeRate) : null,
-      accountId: input.accountId || null,
-      weeksSold: input.weeksSold ? Number(input.weeksSold) : null,
-      grossAmount: input.grossAmount ? Number(input.grossAmount) : null,
-      netAmount: input.netAmount ? Number(input.netAmount) : null,
-      transactionDate: input.transactionDate ? new Date(input.transactionDate) : new Date(),
-      dueDate: input.dueDate ? new Date(input.dueDate) : null,
-      isPaid: input.isPaid ?? true,
-      notes: input.notes || null,
-    },
+  const amountNum = Number(input.amount);
+  if (!Number.isFinite(amountNum) || amountNum <= 0) {
+    return { success: false, error: "Geçerli ve pozitif bir tutar giriniz." };
+  }
+
+  const entryType = input.type || "INCOME";
+  const category = input.category || "TUITION";
+  const currency = input.currency || "USD";
+  const paymentMethod = input.paymentMethod || "BANK_TRANSFER";
+  const descTrimmed = input.description.trim();
+
+  const result = await prisma.$transaction(async (tx) => {
+    await acquireTxLock(
+      tx,
+      `acct_create:${user.id}:${input.studentId || "none"}:${currency}:${amountNum}`,
+    );
+
+    const thirtySecondsAgo = new Date(Date.now() - 30_000);
+    const duplicate = await tx.accountingEntry.findFirst({
+      where: {
+        type: entryType,
+        category,
+        studentId: input.studentId || null,
+        amount: amountNum,
+        currency,
+        paymentMethod,
+        description: descTrimmed,
+        createdAt: { gte: thirtySecondsAgo },
+      },
+      select: { id: true },
+    });
+
+    if (duplicate) {
+      return {
+        success: false as const,
+        error: "Aynı muhasebe kaydı az önce zaten oluşturuldu (mükerrer kayıt engellendi).",
+      };
+    }
+
+    const entry = await tx.accountingEntry.create({
+      data: {
+        type: entryType,
+        category,
+        studentId: input.studentId || null,
+        partnerSchoolId: input.partnerSchoolId || null,
+        advisorId: input.advisorId || user.id,
+        description: descTrimmed,
+        amount: amountNum,
+        currency,
+        paymentMethod,
+        originalCurrency: input.originalCurrency || null,
+        originalAmount: input.originalAmount ? Number(input.originalAmount) : null,
+        exchangeRate: input.exchangeRate ? Number(input.exchangeRate) : null,
+        accountId: input.accountId || null,
+        weeksSold: input.weeksSold ? Number(input.weeksSold) : null,
+        grossAmount: input.grossAmount ? Number(input.grossAmount) : null,
+        netAmount: input.netAmount ? Number(input.netAmount) : null,
+        transactionDate: input.transactionDate ? new Date(input.transactionDate) : new Date(),
+        dueDate: input.dueDate ? new Date(input.dueDate) : null,
+        isPaid: input.isPaid ?? true,
+        notes: input.notes || null,
+      },
+    });
+
+    return { success: true as const, id: entry.id };
   });
+
+  if (!result.success) {
+    return result;
+  }
 
   revalidatePath("/accounting");
   if (input.studentId) revalidatePath(`/students/${input.studentId}`);
-  return { success: true, id: entry.id };
+  return { success: true, id: result.id };
 }
 
 export async function deleteAccountingEntry(
   entryId: string,
 ): Promise<AccountingActionResult> {
   await requireAccounting();
-  await prisma.accountingEntry.delete({ where: { id: entryId } });
+  await prisma.accountingEntry.deleteMany({ where: { id: entryId } });
   revalidatePath("/accounting");
   return { success: true };
 }
