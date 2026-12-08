@@ -490,6 +490,21 @@ export async function recordInstallmentCollection(input: {
         description: isCrossCurrency
           ? `Manuel Kur: ${rateUsed} · Düşülen Karşılık: ${equivalentAmount} ${planCurrency} (Taksit Toplam Ödenen: ${newPaidTotal}/${targetTotal} ${planCurrency})`
           : `Taksit Tutarı: ${equivalentAmount} ${planCurrency}`,
+        metadata: {
+          paymentId: updatedInst.paymentId,
+          installmentId: updatedInst.id,
+          sequence: updatedInst.sequence,
+          amount: equivalentAmount,
+          currency: planCurrency,
+          collectedAmount,
+          collectedCurrency: input.collectedCurrency,
+          exchangeRate: rateUsed,
+          paymentMethod: input.paymentMethod,
+          accountId: input.accountId || null,
+          newPaidTotal,
+          targetTotal,
+          notes: input.notes?.trim() || null,
+        },
       },
     });
 
@@ -534,6 +549,7 @@ export async function recordInstallmentCollection(input: {
   revalidatePath("/programim");
   revalidatePath("/accounting");
   revalidatePath("/accounting/ledger");
+  revalidatePath("/accounting/denetim");
   return { success: true };
 }
 
@@ -644,6 +660,14 @@ export async function toggleInstallmentPaid(
           actionType: "INSTALLMENT_PAID",
           title: `${inst.sequence}. Taksit Ödemesi Onaylandı (${Number(inst.amount)} ${inst.currency})`,
           description: `${inst.payment.description} · Ödeme Yöntemi: ${inst.paymentMethod || "BANK_TRANSFER"}`,
+          metadata: {
+            paymentId: inst.paymentId,
+            installmentId: inst.id,
+            sequence: inst.sequence,
+            amount: Number(inst.amount),
+            currency: inst.currency,
+            paymentMethod: inst.paymentMethod || "BANK_TRANSFER",
+          },
         },
       });
     } else {
@@ -666,6 +690,14 @@ export async function toggleInstallmentPaid(
           actionType: "INSTALLMENT_REVERTED",
           title: `${inst.sequence}. Taksit Ödemesi Geri Alındı (${Number(inst.amount)} ${inst.currency})`,
           description: `${inst.payment.description}`,
+          metadata: {
+            paymentId: inst.paymentId,
+            installmentId: inst.id,
+            sequence: inst.sequence,
+            amount: Number(inst.amount),
+            currency: inst.currency,
+            revertedEntryCount: revertEntryIds.length,
+          },
         },
       });
     }
@@ -721,6 +753,7 @@ export async function toggleInstallmentPaid(
   revalidatePath("/programim");
   revalidatePath("/accounting");
   revalidatePath("/accounting/ledger");
+  revalidatePath("/accounting/denetim");
   return { success: true };
 }
 
@@ -990,8 +1023,25 @@ export async function createStudentPaymentPlan(params: {
   customInstallments?: { amount: number; dueDate: string; notes?: string }[];
 }): Promise<StudentActionState> {
   const advisor = await requireStaff();
-  if (!hasAccountingAccess(advisor)) {
-    return { success: false, error: "Ödeme planı oluşturma için muhasebe yetkisi gereklidir." };
+  if (!isAdvisorOrAdmin(advisor) && !hasAccountingAccess(advisor)) {
+    return {
+      success: false,
+      error: "Ödeme planı oluşturma için danışman veya muhasebe yetkisi gereklidir.",
+    };
+  }
+
+  const student = await prisma.student.findUnique({
+    where: { id: params.studentId },
+    select: { id: true, program: true, advisorId: true },
+  });
+  if (!student) {
+    return { success: false, error: "Öğrenci bulunamadı." };
+  }
+  if (!hasAccountingAccess(advisor) && !canStaffAccessStudent(advisor, student)) {
+    return {
+      success: false,
+      error: "Bu öğrenci için ödeme planı oluşturma yetkiniz bulunmamaktadır.",
+    };
   }
 
   const total = Number(params.totalAmount) || 0;
@@ -1020,7 +1070,7 @@ export async function createStudentPaymentPlan(params: {
 
   let seq = 1;
   if (preReg > 0) {
-    const isPaid = Boolean(params.preRegistrationPaid);
+    const isPaid = hasAccountingAccess(advisor) && Boolean(params.preRegistrationPaid);
     installmentsData.push({
       sequence: seq++,
       amount: preReg,
@@ -1101,7 +1151,7 @@ export async function createStudentPaymentPlan(params: {
       };
     }
 
-    await tx.payment.create({
+    const createdPayment = await tx.payment.create({
       data: {
         studentId: params.studentId,
         description: planDesc,
@@ -1124,6 +1174,15 @@ export async function createStudentPaymentPlan(params: {
         actionType: "PAYMENT_PLAN_CREATED",
         title: `Yeni Ödeme Planı Oluşturuldu: ${total} ${params.currency} (${installmentsData.length} Kalem)`,
         description: planDesc,
+        metadata: {
+          paymentId: createdPayment.id,
+          amount: total,
+          currency: params.currency,
+          installmentCount: installmentsData.length,
+          preRegistrationFee: preReg,
+          preRegistrationPaid:
+            hasAccountingAccess(advisor) && Boolean(params.preRegistrationPaid),
+        },
       },
     });
 
@@ -1137,6 +1196,454 @@ export async function createStudentPaymentPlan(params: {
   revalidatePath(`/students/${params.studentId}`);
   revalidatePath("/odemelerim");
   revalidatePath("/accounting");
+  revalidatePath("/accounting/denetim");
+  return { success: true };
+}
+
+// ── updateStudentPaymentPlan (Advisor / Accounting edits payment plan) ────────
+
+const VALID_PAYMENT_CURRENCIES = new Set<Currency>(["USD", "EUR", "GBP", "TRY"]);
+
+export async function updateStudentPaymentPlan(params: {
+  paymentId: string;
+  description: string;
+  currency: Currency;
+  installments: Array<{
+    id?: string;
+    amount: number;
+    dueDate: string;
+    notes?: string | null;
+  }>;
+}): Promise<StudentActionState> {
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff) && !hasAccountingAccess(staff)) {
+    return {
+      success: false,
+      error: "Ödeme planı düzenleme için danışman veya muhasebe yetkisi gereklidir.",
+    };
+  }
+
+  const target = await prisma.payment.findUnique({
+    where: { id: params.paymentId },
+    select: {
+      id: true,
+      studentId: true,
+      student: { select: { id: true, program: true, advisorId: true } },
+    },
+  });
+  if (!target) {
+    return { success: false, error: "Ödeme planı bulunamadı." };
+  }
+  if (!hasAccountingAccess(staff) && !canStaffAccessStudent(staff, target.student)) {
+    return {
+      success: false,
+      error: "Bu öğrencinin ödeme planını düzenleme yetkiniz bulunmamaktadır.",
+    };
+  }
+
+  const cleanDesc = (params.description || "").trim();
+  if (!cleanDesc) {
+    return { success: false, error: "Ödeme planı açıklaması boş olamaz." };
+  }
+  if (!VALID_PAYMENT_CURRENCIES.has(params.currency)) {
+    return { success: false, error: "Geçersiz para birimi." };
+  }
+  if (!Array.isArray(params.installments) || params.installments.length === 0) {
+    return { success: false, error: "Ödeme planında en az 1 taksit bulunmalıdır." };
+  }
+
+  const txResult = await prisma.$transaction(async (tx) => {
+    await acquireTxLock(tx, `plan:${target.studentId}`);
+
+    const payment = await tx.payment.findUnique({
+      where: { id: params.paymentId },
+      include: {
+        installments: { orderBy: { sequence: "asc" } },
+      },
+    });
+    if (!payment) {
+      return { success: false as const, error: "Ödeme planı bulunamadı." };
+    }
+
+    const hasAnyCollected = payment.installments.some(
+      (inst) => inst.isPaid || getInstallmentPaidAmount(inst) > 0,
+    );
+    if (hasAnyCollected && params.currency !== payment.currency) {
+      return {
+        success: false as const,
+        error: "Tahsilat yapılmış bir ödeme planının para birimi değiştirilemez.",
+      };
+    }
+
+    const existingById = new Map(payment.installments.map((inst) => [inst.id, inst]));
+    const submittedIds = new Set<string>();
+
+    const operations: Array<
+      | {
+          kind: "existing_paid";
+          id: string;
+          sequence: number;
+          amount: number;
+          dueDate: Date;
+          isPaid: true;
+          paidAmount: number;
+        }
+      | {
+          kind: "existing_partial";
+          id: string;
+          sequence: number;
+          amount: number;
+          dueDate: Date;
+          notes: string | null;
+          isPaid: boolean;
+          paidAmount: number;
+          paidAt: Date | null;
+        }
+      | {
+          kind: "existing_unpaid";
+          id: string;
+          sequence: number;
+          amount: number;
+          dueDate: Date;
+          notes: string | null;
+          isPaid: false;
+          paidAmount: 0;
+        }
+      | {
+          kind: "create";
+          sequence: number;
+          amount: number;
+          dueDate: Date;
+          notes: string | null;
+          isPaid: false;
+          paidAmount: 0;
+        }
+    > = [];
+
+    for (let idx = 0; idx < params.installments.length; idx++) {
+      const item = params.installments[idx];
+      const seq = idx + 1;
+      const amt = round2(Number(item.amount));
+      const parsedDate = item.dueDate ? new Date(item.dueDate) : new Date(NaN);
+      const cleanNotes = item.notes?.trim() || null;
+
+      if (item.id) {
+        if (submittedIds.has(item.id)) {
+          return { success: false as const, error: "Yinelenen taksit kaydı gönderildi." };
+        }
+        const ex = existingById.get(item.id);
+        if (!ex) {
+          return { success: false as const, error: "Geçersiz taksit kaydı." };
+        }
+        submittedIds.add(item.id);
+
+        const exPaid = getInstallmentPaidAmount(ex);
+        if (ex.isPaid) {
+          if (!Number.isFinite(amt) || Math.abs(amt - Number(ex.amount)) > 0.01) {
+            return {
+              success: false as const,
+              error: "Ödenmiş taksit tutarı değiştirilemez.",
+            };
+          }
+          operations.push({
+            kind: "existing_paid",
+            id: ex.id,
+            sequence: seq,
+            amount: Number(ex.amount),
+            dueDate: ex.dueDate,
+            isPaid: true,
+            paidAmount: exPaid,
+          });
+        } else if (exPaid > 0) {
+          if (!Number.isFinite(amt) || amt < exPaid - 0.005) {
+            return {
+              success: false as const,
+              error: `Kısmi ödenmiş taksit tutarı ödenen tutardan (${exPaid} ${params.currency}) düşük olamaz.`,
+            };
+          }
+          if (Number.isNaN(parsedDate.getTime())) {
+            return { success: false as const, error: "Geçerli bir vade tarihi giriniz." };
+          }
+          const becomesPaid = Math.abs(amt - exPaid) <= 0.01;
+          operations.push({
+            kind: "existing_partial",
+            id: ex.id,
+            sequence: seq,
+            amount: amt,
+            dueDate: parsedDate,
+            notes: cleanNotes,
+            isPaid: becomesPaid,
+            paidAmount: exPaid,
+            paidAt: ex.paidAt ?? null,
+          });
+        } else {
+          if (!Number.isFinite(amt) || amt <= 0) {
+            return { success: false as const, error: "Her taksit tutarı 0'dan büyük olmalıdır." };
+          }
+          if (Number.isNaN(parsedDate.getTime())) {
+            return { success: false as const, error: "Geçerli bir vade tarihi giriniz." };
+          }
+          operations.push({
+            kind: "existing_unpaid",
+            id: ex.id,
+            sequence: seq,
+            amount: amt,
+            dueDate: parsedDate,
+            notes: cleanNotes,
+            isPaid: false,
+            paidAmount: 0,
+          });
+        }
+      } else {
+        if (!Number.isFinite(amt) || amt <= 0) {
+          return { success: false as const, error: "Her taksit tutarı 0'dan büyük olmalıdır." };
+        }
+        if (Number.isNaN(parsedDate.getTime())) {
+          return { success: false as const, error: "Geçerli bir vade tarihi giriniz." };
+        }
+        operations.push({
+          kind: "create",
+          sequence: seq,
+          amount: amt,
+          dueDate: parsedDate,
+          notes: cleanNotes,
+          isPaid: false,
+          paidAmount: 0,
+        });
+      }
+    }
+
+    for (const ex of payment.installments) {
+      if (!submittedIds.has(ex.id) && (ex.isPaid || getInstallmentPaidAmount(ex) > 0)) {
+        return {
+          success: false as const,
+          error: "Ödenmiş veya kısmi tahsilat yapılmış taksitler silinemez.",
+        };
+      }
+    }
+
+    const toDeleteIds = payment.installments
+      .filter((ex) => !submittedIds.has(ex.id))
+      .map((ex) => ex.id);
+
+    if (toDeleteIds.length > 0) {
+      const entryCount = await tx.accountingEntry.count({
+        where: { installmentId: { in: toDeleteIds } },
+      });
+      if (entryCount > 0) {
+        return {
+          success: false as const,
+          error: "Muhasebe kaydı bulunan taksitler silinemez.",
+        };
+      }
+      await tx.installment.deleteMany({
+        where: {
+          id: { in: toDeleteIds },
+          paymentId: payment.id,
+          isPaid: false,
+        },
+      });
+    }
+
+    for (const op of operations) {
+      if (op.kind === "existing_paid") {
+        const existingRow = existingById.get(op.id)!;
+        if (existingRow.sequence !== op.sequence) {
+          await tx.installment.update({
+            where: { id: op.id },
+            data: { sequence: op.sequence },
+          });
+        }
+      } else if (op.kind === "existing_partial") {
+        await tx.installment.update({
+          where: { id: op.id },
+          data: {
+            sequence: op.sequence,
+            amount: op.amount,
+            dueDate: op.dueDate,
+            notes: op.notes,
+            isPaid: op.isPaid,
+            status: op.isPaid ? "PAID" : "PENDING",
+            paidAt: op.isPaid ? op.paidAt ?? new Date() : null,
+          },
+        });
+      } else if (op.kind === "existing_unpaid") {
+        await tx.installment.update({
+          where: { id: op.id },
+          data: {
+            sequence: op.sequence,
+            amount: op.amount,
+            currency: params.currency,
+            dueDate: op.dueDate,
+            notes: op.notes,
+          },
+        });
+      } else {
+        await tx.installment.create({
+          data: {
+            paymentId: payment.id,
+            sequence: op.sequence,
+            amount: op.amount,
+            currency: params.currency,
+            dueDate: op.dueDate,
+            isPaid: false,
+            status: "PENDING",
+            notes: op.notes || undefined,
+          },
+        });
+      }
+    }
+
+    const newTotal = round2(operations.reduce((s, r) => s + r.amount, 0));
+    const allPaid = operations.every((r) => r.isPaid);
+    const anyPaid = operations.some((r) => r.isPaid || r.paidAmount > 0);
+    const nextStatus = allPaid ? "PAID" : anyPaid ? "PARTIALLY_PAID" : "PENDING";
+    const earliestDueDate = operations.reduce(
+      (min, r) => (r.dueDate < min ? r.dueDate : min),
+      operations[0].dueDate,
+    );
+
+    await tx.payment.update({
+      where: { id: payment.id },
+      data: {
+        description: cleanDesc,
+        currency: params.currency,
+        totalAmount: newTotal,
+        status: nextStatus,
+        dueDate: earliestDueDate,
+      },
+    });
+
+    await tx.activityLog.create({
+      data: {
+        studentId: payment.studentId,
+        actorId: staff.id,
+        actorName: staff.fullName,
+        actorRole: staff.role,
+        actionType: "PAYMENT_PLAN_UPDATED",
+        title: `Ödeme Planı Güncellendi: ${newTotal} ${params.currency} (${operations.length} Kalem)`,
+        description: `${cleanDesc} (Önceki: ${Number(payment.totalAmount)} ${payment.currency})`,
+        metadata: {
+          paymentId: payment.id,
+          amount: newTotal,
+          currency: params.currency,
+          previousTotal: Number(payment.totalAmount),
+          previousCurrency: payment.currency,
+          newTotal,
+          installmentCount: operations.length,
+          removedCount: toDeleteIds.length,
+        },
+      },
+    });
+
+    return { success: true as const };
+  });
+
+  if (!txResult.success) {
+    return txResult;
+  }
+
+  revalidateStudentPaths(target.studentId);
+  revalidatePath(`/students/${target.studentId}/makbuz`);
+  revalidatePath("/odemelerim");
+  revalidatePath("/accounting");
+  revalidatePath("/accounting/ledger");
+  revalidatePath("/accounting/denetim");
+  return { success: true };
+}
+
+// ── deleteStudentPaymentPlan (Delete unpaid payment plan) ─────────────────────
+
+export async function deleteStudentPaymentPlan(
+  paymentId: string,
+): Promise<StudentActionState> {
+  const staff = await requireStaff();
+  if (!isAdvisorOrAdmin(staff) && !hasAccountingAccess(staff)) {
+    return {
+      success: false,
+      error: "Ödeme planı silme için danışman veya muhasebe yetkisi gereklidir.",
+    };
+  }
+
+  const target = await prisma.payment.findUnique({
+    where: { id: paymentId },
+    select: {
+      id: true,
+      studentId: true,
+      student: { select: { id: true, program: true, advisorId: true } },
+    },
+  });
+  if (!target) {
+    return { success: false, error: "Ödeme planı bulunamadı." };
+  }
+  if (!hasAccountingAccess(staff) && !canStaffAccessStudent(staff, target.student)) {
+    return {
+      success: false,
+      error: "Bu öğrencinin ödeme planını silme yetkiniz bulunmamaktadır.",
+    };
+  }
+
+  const txResult = await prisma.$transaction(async (tx) => {
+    await acquireTxLock(tx, `plan:${target.studentId}`);
+
+    const payment = await tx.payment.findUnique({
+      where: { id: paymentId },
+      include: { installments: true },
+    });
+    if (!payment) {
+      return { success: false as const, error: "Ödeme planı bulunamadı." };
+    }
+
+    const instIds = payment.installments.map((inst) => inst.id);
+    const hasAnyCollected = payment.installments.some(
+      (inst) => inst.isPaid || getInstallmentPaidAmount(inst) > 0,
+    );
+    const entryCount =
+      instIds.length > 0
+        ? await tx.accountingEntry.count({ where: { installmentId: { in: instIds } } })
+        : 0;
+
+    if (hasAnyCollected || entryCount > 0) {
+      return {
+        success: false as const,
+        error:
+          "Tahsilat yapılmış bir ödeme planı silinemez. Önce muhasebeden tahsilatların geri alınması gerekir.",
+      };
+    }
+
+    await tx.payment.delete({ where: { id: payment.id } });
+
+    await tx.activityLog.create({
+      data: {
+        studentId: payment.studentId,
+        actorId: staff.id,
+        actorName: staff.fullName,
+        actorRole: staff.role,
+        actionType: "PAYMENT_PLAN_DELETED",
+        title: `Ödeme Planı Silindi: ${Number(payment.totalAmount)} ${payment.currency}`,
+        description: payment.description,
+        metadata: {
+          paymentId: payment.id,
+          amount: Number(payment.totalAmount),
+          currency: payment.currency,
+          installmentCount: payment.installments.length,
+        },
+      },
+    });
+
+    return { success: true as const };
+  });
+
+  if (!txResult.success) {
+    return txResult;
+  }
+
+  revalidateStudentPaths(target.studentId);
+  revalidatePath(`/students/${target.studentId}/makbuz`);
+  revalidatePath("/odemelerim");
+  revalidatePath("/accounting");
+  revalidatePath("/accounting/ledger");
+  revalidatePath("/accounting/denetim");
   return { success: true };
 }
 

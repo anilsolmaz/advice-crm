@@ -12,6 +12,7 @@ import {
   Clock,
   AlertTriangle,
   Receipt,
+  ShieldCheck,
 } from "lucide-react";
 import type { Currency } from "@prisma/client";
 import { LocalTimezoneBadge } from "@/components/common/LocalDateTime";
@@ -27,13 +28,15 @@ import {
 } from "@/components/crm/accounting/ReceivablesTab";
 import { CashflowTab } from "@/components/crm/accounting/CashflowTab";
 import { AddAccountingEntryModal } from "@/components/crm/accounting/AddAccountingEntryModal";
+import { FinancialAuditPanel } from "@/components/crm/accounting/FinancialAuditPanel";
+import type { FinancialAuditRow } from "@/lib/accounting/financialAudit";
 import type { FinancialAccountOption } from "@/components/crm/students/InstallmentCollectModal";
 import type {
   AccountingEntryRow,
   AccountingInstallmentRow,
 } from "@/components/crm/accounting/types";
 
-type ActiveTab = "LEDGER" | "RECEIVABLES" | "SCHOOL_REPORT";
+type ActiveTab = "LEDGER" | "RECEIVABLES" | "SCHOOL_REPORT" | "AUDIT";
 
 interface Props {
   serverNowIso: string;
@@ -43,6 +46,8 @@ interface Props {
   students: { id: string; fullName: string }[];
   schools: { id: string; name: string; country: string }[];
   advisors: { id: string; fullName: string }[];
+  isAdmin?: boolean;
+  auditEvents?: FinancialAuditRow[];
 }
 
 export default function AccountingClient({
@@ -53,6 +58,8 @@ export default function AccountingClient({
   students,
   schools,
   advisors,
+  isAdmin = false,
+  auditEvents = [],
 }: Props) {
   const [activeTab, setActiveTab] = useState<ActiveTab>("LEDGER");
   const [receivablesSignal, setReceivablesSignal] = useState<{
@@ -361,6 +368,24 @@ export default function AccountingClient({
           <Building2 className="h-4 w-4" />
           Okul &amp; Komisyon
         </button>
+
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => setActiveTab("AUDIT")}
+            className={`flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-xs sm:text-sm font-bold transition-colors ${
+              activeTab === "AUDIT"
+                ? "border-brand-900 text-brand-900"
+                : "border-transparent text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            <ShieldCheck className="h-4 w-4 text-emerald-600" />
+            Finansal Denetim
+            <span className="rounded-full bg-brand-900 px-2 py-0.5 text-[10px] font-bold text-white">
+              Admin
+            </span>
+          </button>
+        )}
       </div>
 
       {activeTab === "LEDGER" && (
@@ -373,6 +398,10 @@ export default function AccountingClient({
           financialAccounts={financialAccounts}
           externalStatusSignal={receivablesSignal}
         />
+      )}
+
+      {isAdmin && activeTab === "AUDIT" && (
+        <FinancialAuditPanel events={auditEvents} />
       )}
 
       {activeTab === "SCHOOL_REPORT" && (

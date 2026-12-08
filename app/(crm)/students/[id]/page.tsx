@@ -1,6 +1,6 @@
 // app/(crm)/students/[id]/page.tsx
 import { notFound, redirect } from "next/navigation";
-import { requireStaff, canStaffAccessStudent } from "@/lib/auth/session";
+import { requireStaff, canStaffAccessStudent, hasAccountingAccess } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { StudentDetailView } from "./StudentDetailView";
 
@@ -137,6 +137,7 @@ export default async function StudentDetailPage({ params }: Props) {
         hourlyWage: String(j.hourlyWage),
       }))}
       financialAccounts={financialAccounts}
+      canManageAccounting={hasAccountingAccess(user)}
     />
   );
 }

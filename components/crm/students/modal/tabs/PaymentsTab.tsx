@@ -4,10 +4,14 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSubmitGuard } from "@/lib/hooks/useSubmitGuard";
-import { Check, Clock, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Check, Clock, AlertCircle, CheckCircle2, Pencil, Trash2 } from "lucide-react";
 import type { CRMPayment } from "@/types/crm";
 import { PAYMENT_STATUS_LABELS, CURRENCY_SYMBOLS } from "@/types/crm";
-import { toggleInstallmentPaid } from "@/actions/crm/students";
+import {
+  toggleInstallmentPaid,
+  deleteStudentPaymentPlan,
+} from "@/actions/crm/students";
+import { PaymentPlanEditor } from "@/components/crm/students/PaymentPlanEditor";
 import {
   InstallmentCollectModal,
   type CollectInstallmentTarget,
@@ -30,6 +34,8 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
   const router = useRouter();
   const [localPayments, setLocalPayments] = useState<CRMPayment[]>(payments);
   const [toast, setToast] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
   const [collectTarget, setCollectTarget] =
     useState<CollectInstallmentTarget | null>(null);
   const { isSubmitting, runGuarded } = useSubmitGuard();
@@ -68,6 +74,12 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
         </div>
       )}
 
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700">
+          {error}
+        </div>
+      )}
+
       {/* ── Summary cards ───────────────────────────────────────── */}
       {Object.keys(totalByCurrency).length > 0 && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -94,13 +106,19 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
         </div>
       )}
 
-      {localPayments.map((payment) => (
+      {localPayments.map((payment) => {
+        const hasAnyCollected = payment.installments.some(
+          (inst) => inst.isPaid || getInstallmentPaidAmount(inst) > 0,
+        );
+        const isEditingThis = editingPaymentId === payment.id;
+
+        return (
         <div
           key={payment.id}
           className="rounded-xl border border-slate-100 bg-white overflow-hidden"
         >
           {/* Payment header */}
-          <div className="flex items-center justify-between border-b border-slate-50 bg-slate-50 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-50 bg-slate-50 px-4 py-3">
             <div>
               <p className="text-sm font-semibold text-slate-800">
                 {payment.description}
@@ -109,21 +127,85 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
                 Toplam: {formatCurrency(payment.totalAmount, payment.currency)}
               </p>
             </div>
-            <span
-              className={cn(
-                "rounded-full px-2.5 py-0.5 text-xs font-medium",
-                payment.status === "PAID"
-                  ? "bg-emerald-100 text-emerald-700"
-                  : payment.status === "OVERDUE"
-                  ? "bg-rose-100 text-rose-700"
-                  : "bg-amber-100 text-amber-700",
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={cn(
+                  "rounded-full px-2.5 py-0.5 text-xs font-medium",
+                  payment.status === "PAID"
+                    ? "bg-emerald-100 text-emerald-700"
+                    : payment.status === "OVERDUE"
+                    ? "bg-rose-100 text-rose-700"
+                    : "bg-amber-100 text-amber-700",
+                )}
+              >
+                {PAYMENT_STATUS_LABELS[payment.status]}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setEditingPaymentId(isEditingThis ? null : payment.id);
+                }}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors",
+                  isEditingThis
+                    ? "border-brand-300 bg-brand-100 text-brand-900"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100",
+                )}
+              >
+                <Pencil className="h-3 w-3" />
+                {isEditingThis ? "Kapat" : "Düzenle"}
+              </button>
+              {!hasAnyCollected && (
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => {
+                    if (
+                      !window.confirm(
+                        "Bu ödeme planını silmek istediğinize emin misiniz?",
+                      )
+                    ) {
+                      return;
+                    }
+                    setError(null);
+                    void runGuarded(async () => {
+                      const res = await deleteStudentPaymentPlan(payment.id);
+                      if (res.success) {
+                        if (editingPaymentId === payment.id) {
+                          setEditingPaymentId(null);
+                        }
+                        setToast("Ödeme planı silindi.");
+                        setTimeout(() => setToast(null), 3000);
+                        router.refresh();
+                      } else {
+                        setError(res.error);
+                      }
+                    });
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-white px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50 transition-colors"
+                >
+                  <Trash2 className="h-3 w-3" />
+                  Sil
+                </button>
               )}
-            >
-              {PAYMENT_STATUS_LABELS[payment.status]}
-            </span>
+            </div>
           </div>
 
-          {/* Installments table */}
+          {isEditingThis ? (
+            <div className="p-4">
+              <PaymentPlanEditor
+                payment={payment}
+                onCancel={() => setEditingPaymentId(null)}
+                onSaved={(msg) => {
+                  setEditingPaymentId(null);
+                  setToast(msg);
+                  setTimeout(() => setToast(null), 3000);
+                  router.refresh();
+                }}
+              />
+            </div>
+          ) : (
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-50">
@@ -219,8 +301,10 @@ export function PaymentsTab({ payments, studentId: _studentId }: Props) {
               })}
             </tbody>
           </table>
+          )}
         </div>
-      ))}
+        );
+      })}
 
       {collectTarget && (
         <InstallmentCollectModal

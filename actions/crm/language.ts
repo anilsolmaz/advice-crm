@@ -275,10 +275,20 @@ export async function recordLanguageDirectPayment(input: {
     actorRole: staff.role,
     actionType: "PAYMENT_RECORDED",
     title: `${labelMap[input.itemCategory]} tahsil edildi (${input.amount} ${input.currency})`,
+    metadata: {
+      itemCategory: input.itemCategory,
+      amount: Number(input.amount),
+      currency: input.currency,
+      paymentMethod: input.paymentMethod || "BANK_TRANSFER",
+      partnerSchoolId: input.partnerSchoolId || null,
+      weeksSold: input.weeksSold ? Number(input.weeksSold) : null,
+      notes: input.notes || null,
+    },
   });
 
   revalidateLanguage(input.studentId);
   revalidatePath("/accounting");
+  revalidatePath("/accounting/denetim");
   return { success: true };
 }
 

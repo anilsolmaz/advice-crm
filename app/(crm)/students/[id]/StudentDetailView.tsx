@@ -31,6 +31,7 @@ import {
   DollarSign,
   Link2,
   Trash2,
+  Pencil,
 } from "lucide-react";
 import type { Program } from "@prisma/client";
 import {
@@ -46,6 +47,7 @@ import {
   type FinancialAccountOption,
   type CollectInstallmentTarget,
 } from "@/components/crm/students/InstallmentCollectModal";
+import { PaymentPlanEditor } from "@/components/crm/students/PaymentPlanEditor";
 import { formatDate } from "@/lib/utils/date";
 import { formatDisplayEmail } from "@/lib/utils/email";
 import { LocalDateTime } from "@/components/common/LocalDateTime";
@@ -66,6 +68,7 @@ import {
   reviewStudentDocument,
   uploadDocumentByAdvisor,
   createStudentPaymentPlan,
+  deleteStudentPaymentPlan,
   enrollExistingStudentInNewProgram,
   deleteStudent,
 } from "@/actions/crm/students";
@@ -122,6 +125,7 @@ interface Props {
     hourlyWage: string;
   }[];
   financialAccounts?: FinancialAccountOption[];
+  canManageAccounting?: boolean;
 }
 
 export function StudentDetailView({
@@ -130,6 +134,7 @@ export function StudentDetailView({
   staffList = [],
   availableWatJobs = [],
   financialAccounts = [],
+  canManageAccounting = false,
 }: Props) {
   const router = useRouter();
   const isWatStudent = student.program === "WORK_AND_TRAVEL";
@@ -156,6 +161,7 @@ export function StudentDetailView({
   const [docReminderMsg, setDocReminderMsg] = useState<string | null>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [paymentToast, setPaymentToast] = useState<string | null>(null);
+  const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
   const [showNewProgramModal, setShowNewProgramModal] = useState(false);
   const [newProgramForm, setNewProgramForm] = useState({
     program: "LANGUAGE_SCHOOL" as Program,
@@ -257,7 +263,7 @@ export function StudentDetailView({
     description: "Work & Travel Program Bedeli",
     totalAmount: "3000",
     preRegistrationFee: "750",
-    preRegistrationPaid: true,
+    preRegistrationPaid: canManageAccounting,
     currency: "USD" as "USD" | "EUR" | "GBP" | "TRY",
     installmentCount: 3,
     firstDueDate: new Date().toISOString().slice(0, 10),
@@ -3013,18 +3019,26 @@ export function StudentDetailView({
                 <Plus className="h-3.5 w-3.5" />
                 Yeni Ödeme / Taksit Planı Ekle
               </button>
-              <Link
-                href="/accounting"
-                className="rounded-xl bg-brand-900 px-3.5 py-2 text-xs font-bold text-white"
-              >
-                Muhasebe Modülüne Git →
-              </Link>
+              {canManageAccounting && (
+                <Link
+                  href="/accounting"
+                  className="rounded-xl bg-brand-900 px-3.5 py-2 text-xs font-bold text-white"
+                >
+                  Muhasebe Modülüne Git →
+                </Link>
+              )}
             </div>
           </div>
 
           {paymentToast && (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800">
               ✓ {paymentToast}
+            </div>
+          )}
+
+          {paymentError && !showNewPaymentForm && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700">
+              {paymentError}
             </div>
           )}
 
@@ -3113,19 +3127,25 @@ export function StudentDetailView({
                       }}
                       className="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 font-bold text-emerald-800"
                     />
-                    <label className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-600">
-                      <input
-                        type="checkbox"
-                        checked={newPaymentForm.preRegistrationPaid}
-                        onChange={(e) =>
-                          setNewPaymentForm({
-                            ...newPaymentForm,
-                            preRegistrationPaid: e.target.checked,
-                          })
-                        }
-                      />
-                      Ön kayıt tahsil edildi
-                    </label>
+                    {canManageAccounting ? (
+                      <label className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-600">
+                        <input
+                          type="checkbox"
+                          checked={newPaymentForm.preRegistrationPaid}
+                          onChange={(e) =>
+                            setNewPaymentForm({
+                              ...newPaymentForm,
+                              preRegistrationPaid: e.target.checked,
+                            })
+                          }
+                        />
+                        Ön kayıt tahsil edildi
+                      </label>
+                    ) : (
+                      <p className="mt-1 text-[10px] text-slate-500">
+                        Ön kayıt tahsilat onayı muhasebe tarafından yapılır.
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="mb-1 block font-semibold text-slate-700">
@@ -3235,7 +3255,9 @@ export function StudentDetailView({
                           description: newPaymentForm.description,
                           totalAmount: totalNum,
                           preRegistrationFee: preRegNum,
-                          preRegistrationPaid: newPaymentForm.preRegistrationPaid,
+                          preRegistrationPaid: canManageAccounting
+                            ? newPaymentForm.preRegistrationPaid
+                            : false,
                           currency: newPaymentForm.currency,
                           installmentCount: customInstallments.length,
                           firstDueDate: newPaymentForm.firstDueDate,
@@ -3263,9 +3285,15 @@ export function StudentDetailView({
           })()}
 
           {payments && payments.length > 0 ? (
-            payments.map((payment: any) => (
+            payments.map((payment: any) => {
+              const hasAnyCollected = (payment.installments || []).some(
+                (inst: any) => inst.isPaid || getInstallmentPaidAmount(inst) > 0,
+              );
+              const isEditingThis = editingPaymentId === payment.id;
+
+              return (
               <div key={payment.id} className="space-y-4">
-                <div className="flex items-center justify-between rounded-xl bg-slate-50 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-4">
                   <div>
                     <p className="text-xs text-slate-400 uppercase tracking-wider">
                       Açıklama
@@ -3274,16 +3302,81 @@ export function StudentDetailView({
                       {payment.description}
                     </p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-xs text-slate-400 uppercase tracking-wider">
-                      Toplam Bedel
-                    </p>
-                    <p className="text-lg font-bold text-slate-900">
-                      {String(payment.totalAmount)} {payment.currency}
-                    </p>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <div className="text-right">
+                      <p className="text-xs text-slate-400 uppercase tracking-wider">
+                        Toplam Bedel
+                      </p>
+                      <p className="text-lg font-bold text-slate-900">
+                        {String(payment.totalAmount)} {payment.currency}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPaymentError(null);
+                          setEditingPaymentId(isEditingThis ? null : payment.id);
+                        }}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors",
+                          isEditingThis
+                            ? "border-brand-300 bg-brand-100 text-brand-900"
+                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100",
+                        )}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        {isEditingThis ? "Düzenlemeyi Kapat" : "Planı Düzenle"}
+                      </button>
+                      {!hasAnyCollected && (
+                        <button
+                          type="button"
+                          disabled={actionGuard.isSubmitting}
+                          onClick={() => {
+                            if (
+                              !window.confirm(
+                                "Bu ödeme planını silmek istediğinize emin misiniz?",
+                              )
+                            ) {
+                              return;
+                            }
+                            setPaymentError(null);
+                            void actionGuard.runGuarded(async () => {
+                              const res = await deleteStudentPaymentPlan(payment.id);
+                              if (res.success) {
+                                if (editingPaymentId === payment.id) {
+                                  setEditingPaymentId(null);
+                                }
+                                setPaymentToast("Ödeme planı silindi.");
+                                setTimeout(() => setPaymentToast(null), 3500);
+                                router.refresh();
+                              } else {
+                                setPaymentError(res.error);
+                              }
+                            });
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50 transition-colors"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Sil
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
 
+                {isEditingThis ? (
+                  <PaymentPlanEditor
+                    payment={payment}
+                    onCancel={() => setEditingPaymentId(null)}
+                    onSaved={(msg) => {
+                      setEditingPaymentId(null);
+                      setPaymentToast(msg);
+                      setTimeout(() => setPaymentToast(null), 3500);
+                      router.refresh();
+                    }}
+                  />
+                ) : (
                 <div className="overflow-hidden rounded-xl border border-slate-100">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 border-b border-slate-100">
@@ -3428,7 +3521,7 @@ export function StudentDetailView({
                                   Makbuzu Mail Gönder
                                 </button>
                               )}
-                              {!inst.isPaid && (
+                              {canManageAccounting && !inst.isPaid && (
                                 <button
                                   type="button"
                                   onClick={() => setCollectTargetInst(inst)}
@@ -3438,7 +3531,7 @@ export function StudentDetailView({
                                   {isPartiallyPaid ? "Kalanı Tahsil Et" : "Tahsilat Gir"}
                                 </button>
                               )}
-                              {instPaidAmt > 0 && (
+                              {canManageAccounting && instPaidAmt > 0 && (
                                 <button
                                   type="button"
                                   onClick={() => handleRevertInstallment(inst.id)}
@@ -3448,6 +3541,11 @@ export function StudentDetailView({
                                   Geri Al
                                 </button>
                               )}
+                              {!canManageAccounting && instPaidAmt === 0 && (
+                                <span className="text-[11px] text-slate-400">
+                                  Muhasebe onayı bekleniyor
+                                </span>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -3455,8 +3553,10 @@ export function StudentDetailView({
                     </tbody>
                   </table>
                 </div>
+                )}
               </div>
-            ))
+              );
+            })
           ) : (
             <p className="text-xs text-slate-400 text-center py-6">
               Kayıtlı ödeme planı bulunamadı. Sağ üstteki butondan yeni taksit planı ekleyebilirsiniz.

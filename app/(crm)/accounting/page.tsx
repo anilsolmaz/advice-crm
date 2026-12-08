@@ -1,6 +1,7 @@
 // app/(crm)/accounting/page.tsx
 import { requireAccounting } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
+import { fetchFinancialAuditRows } from "@/lib/accounting/financialAuditServer";
 import {
   getInstallmentPaidAmount,
   getInstallmentRemainingAmount,
@@ -15,7 +16,8 @@ import AccountingClient from "./AccountingClient";
 export const dynamic = "force-dynamic";
 
 export default async function AccountingPage() {
-  await requireAccounting();
+  const user = await requireAccounting();
+  const isAdmin = user.role === "ADMIN";
 
   const serverNow = new Date();
   const serverNowIso = serverNow.toISOString();
@@ -176,6 +178,8 @@ export default async function AccountingPage() {
     bankName: a.bankName,
   }));
 
+  const auditEvents = isAdmin ? await fetchFinancialAuditRows(500) : [];
+
   return (
     <AccountingClient
       serverNowIso={serverNowIso}
@@ -192,6 +196,8 @@ export default async function AccountingPage() {
         country: sc.country,
       }))}
       advisors={advisors}
+      isAdmin={isAdmin}
+      auditEvents={auditEvents}
     />
   );
 }

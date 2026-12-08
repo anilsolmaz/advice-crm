@@ -222,6 +222,15 @@ export async function submitStudentInstallmentProof(params: {
         actionType: "PAYMENT_PROOF_UPLOADED",
         title: `${installment.sequence}. Taksit İçin ${methodLabel} Gönderildi`,
         description: `Tutar: ${Number(installment.amount)} ${installment.currency}${params.notes ? ` · Not: ${params.notes}` : ""}`,
+        metadata: {
+          installmentId: installment.id,
+          sequence: installment.sequence,
+          amount: Number(installment.amount),
+          currency: installment.currency,
+          paymentMethod: params.paymentMethod,
+          receiptUrl: params.receiptUrl || null,
+          notes: params.notes || null,
+        },
       },
     });
   });

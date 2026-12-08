@@ -149,6 +149,39 @@ export async function createAccountingEntry(
       });
     }
 
+    const typeLabel =
+      entryType === "INCOME"
+        ? "Gelir"
+        : entryType === "EXPENSE"
+        ? "Gider"
+        : "Komisyon";
+
+    await tx.activityLog.create({
+      data: {
+        studentId: input.studentId || null,
+        actorId: user.id,
+        actorName: user.fullName,
+        actorRole: user.role,
+        actionType: "ACCOUNTING_ENTRY_CREATED",
+        title: `Muhasebe ${typeLabel} Kaydı: ${amountNum.toLocaleString("tr-TR")} ${currency}`,
+        description: descTrimmed,
+        metadata: {
+          entryId: entry.id,
+          entryType,
+          category,
+          amount: amountNum,
+          currency,
+          paymentMethod,
+          originalAmount: input.originalAmount ? Number(input.originalAmount) : null,
+          originalCurrency: input.originalCurrency || null,
+          exchangeRate: input.exchangeRate ? Number(input.exchangeRate) : null,
+          accountId: input.accountId || null,
+          isPaid,
+          notes: input.notes || null,
+        },
+      },
+    });
+
     return { success: true as const, id: entry.id };
   });
 
@@ -158,6 +191,7 @@ export async function createAccountingEntry(
 
   revalidatePath("/accounting");
   revalidatePath("/accounting/ledger");
+  revalidatePath("/accounting/denetim");
   if (input.studentId) revalidatePath(`/students/${input.studentId}`);
   return { success: true, id: result.id };
 }
@@ -165,16 +199,43 @@ export async function createAccountingEntry(
 export async function deleteAccountingEntry(
   entryId: string,
 ): Promise<AccountingActionResult> {
-  await requireAccounting();
+  const user = await requireAccounting();
 
   await prisma.$transaction(async (tx) => {
     await acquireTxLock(tx, `acct_del:${entryId}`);
+    const existing = await tx.accountingEntry.findUnique({
+      where: { id: entryId },
+    });
     await tx.accountingEntry.deleteMany({ where: { id: entryId } });
     await voidManualEntryInLedger(tx, entryId, "Muhasebe hareketi silindi");
+
+    if (existing) {
+      await tx.activityLog.create({
+        data: {
+          studentId: existing.studentId,
+          actorId: user.id,
+          actorName: user.fullName,
+          actorRole: user.role,
+          actionType: "ACCOUNTING_ENTRY_DELETED",
+          title: `Muhasebe Kaydı Silindi: ${Number(existing.amount).toLocaleString("tr-TR")} ${existing.currency}`,
+          description: existing.description,
+          metadata: {
+            entryId: existing.id,
+            entryType: existing.type,
+            category: existing.category,
+            amount: Number(existing.amount),
+            currency: existing.currency,
+            paymentMethod: existing.paymentMethod,
+            notes: existing.notes,
+          },
+        },
+      });
+    }
   });
 
   revalidatePath("/accounting");
   revalidatePath("/accounting/ledger");
+  revalidatePath("/accounting/denetim");
   return { success: true };
 }
 
@@ -321,10 +382,32 @@ export async function recordWatAccommodationSale(
       active: accommodationSold && commValue > 0,
       actorId: user.id,
     });
+
+    await tx.activityLog.create({
+      data: {
+        studentId,
+        actorId: user.id,
+        actorName: user.fullName,
+        actorRole: user.role,
+        actionType: "ACCOMMODATION_COMMISSION_UPDATED",
+        title:
+          accommodationSold && commValue > 0
+            ? `WAT Konaklama Komisyonu Kaydedildi: ${commValue} USD`
+            : "WAT Konaklama Komisyonu Kaldırıldı",
+        description: notes || student.user.fullName,
+        metadata: {
+          amount: commValue,
+          currency: "USD",
+          accommodationSold,
+          notes: notes || null,
+        },
+      },
+    });
   });
 
   revalidatePath(`/students/${studentId}`);
   revalidatePath("/accounting");
   revalidatePath("/accounting/ledger");
+  revalidatePath("/accounting/denetim");
   return { success: true };
 }

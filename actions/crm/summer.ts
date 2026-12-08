@@ -391,11 +391,20 @@ export async function confirmSummerInstallment(
         actionType: "INSTALLMENT_PAID",
         title: `${inst.sequence}. taksit onaylandı (${Number(inst.amount)} ${inst.currency})`,
         description: `Yöntem: ${paymentMethod}`,
+        metadata: {
+          paymentId: inst.paymentId,
+          installmentId: inst.id,
+          sequence: inst.sequence,
+          amount: Number(inst.amount),
+          currency: inst.currency,
+          paymentMethod,
+        },
       },
     });
   });
 
   revalidateSummer(inst.payment.studentId);
+  revalidatePath("/accounting/denetim");
   return { success: true };
 }
 
@@ -866,6 +875,13 @@ export async function notifyPaymentByParent(params: {
     actorName: guardian.fullName,
     actionType: "PAYMENT_PROOF_UPLOADED",
     title: `Veli ${inst.sequence}. taksit ödemesini bildirdi (${Number(inst.amount)} ${inst.currency})`,
+    metadata: {
+      installmentId: inst.id,
+      sequence: inst.sequence,
+      amount: Number(inst.amount),
+      currency: inst.currency,
+      guardianName: guardian.fullName,
+    },
   });
 
   revalidateSummer(inst.payment.studentId);

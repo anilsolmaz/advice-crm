@@ -200,12 +200,34 @@ export async function createLedgerEntry(input: {
       },
     });
 
+    await tx.activityLog.create({
+      data: {
+        studentId: input.studentId || null,
+        actorId: staff.id,
+        actorName: staff.fullName,
+        actorRole: staff.role,
+        actionType: "LEDGER_ENTRY_CREATED",
+        title: `Defter Hareketi: ${amount.toLocaleString("tr-TR")} ${input.currency || account.currency}`,
+        description: input.description.trim(),
+        metadata: {
+          kind: input.kind,
+          amount,
+          currency: input.currency || account.currency,
+          exchangeRate: input.exchangeRate ? Number(input.exchangeRate) : 1,
+          accountId: account.id,
+          accountName: account.name,
+          notes: input.notes?.trim() || null,
+        },
+      },
+    });
+
     return { success: true as const };
   });
 
   if (!result.success) return result;
 
   revalidatePath("/accounting/ledger");
+  revalidatePath("/accounting/denetim");
   return { success: true };
 }
 
@@ -276,18 +298,36 @@ export async function recognizeDeferredRevenue(transactionId: string) {
       },
     });
 
+    await tx.activityLog.create({
+      data: {
+        studentId: original.studentId,
+        actorId: staff.id,
+        actorName: staff.fullName,
+        actorRole: staff.role,
+        actionType: "REVENUE_RECOGNIZED",
+        title: `Gelir Tahakkuku: ${Number(deferredLine.amount).toLocaleString("tr-TR")} ${original.currency}`,
+        description: original.description,
+        metadata: {
+          originalTransactionId: original.id,
+          amount: Number(deferredLine.amount),
+          currency: original.currency,
+        },
+      },
+    });
+
     return { success: true as const };
   });
 
   if (!result.success) return result;
 
   revalidatePath("/accounting/ledger");
+  revalidatePath("/accounting/denetim");
   return { success: true };
 }
 
 // Void instead of delete (Silme yerine iptal kaydı)
 export async function voidLedgerTransaction(transactionId: string, voidReason: string) {
-  await requireAccounting();
+  const staff = await requireAccounting();
   if (!voidReason.trim()) {
     return { success: false, error: "İptal sebebi yazılması zorunludur." };
   }
@@ -317,12 +357,30 @@ export async function voidLedgerTransaction(transactionId: string, voidReason: s
       },
     });
 
+    await tx.activityLog.create({
+      data: {
+        studentId: txRecord.studentId,
+        actorId: staff.id,
+        actorName: staff.fullName,
+        actorRole: staff.role,
+        actionType: "LEDGER_ENTRY_VOIDED",
+        title: `Defter Kaydı İptal Edildi: ${txRecord.description}`,
+        description: `İptal Sebebi: ${voidReason.trim()}`,
+        metadata: {
+          transactionId: txRecord.id,
+          currency: txRecord.currency,
+          reason: voidReason.trim(),
+        },
+      },
+    });
+
     return { success: true as const };
   });
 
   if (!result.success) return result;
 
   revalidatePath("/accounting/ledger");
+  revalidatePath("/accounting/denetim");
   return { success: true };
 }
 
@@ -351,6 +409,24 @@ export async function toggleAccountingPeriodLock(input: {
     },
   });
 
+  await prisma.activityLog.create({
+    data: {
+      actorId: staff.id,
+      actorName: staff.fullName,
+      actorRole: staff.role,
+      actionType: "ACCOUNTING_PERIOD_LOCKED",
+      title: `${input.month.toString().padStart(2, "0")}/${input.year} Dönemi ${input.lock ? "Kilitlendi" : "Kilidi Açıldı"}`,
+      description: input.notes?.trim() || null,
+      metadata: {
+        year: input.year,
+        month: input.month,
+        isLocked: input.lock,
+        notes: input.notes?.trim() || null,
+      },
+    },
+  });
+
   revalidatePath("/accounting/ledger");
+  revalidatePath("/accounting/denetim");
   return { success: true };
 }
